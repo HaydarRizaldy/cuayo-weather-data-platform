@@ -97,6 +97,8 @@ Choices: Duren Sawit rather than Cakung (Cakung's first village is named "Jatine
 
 **Retired 2026-12-17 (19, kept with `is_active = false` and `monitored_until`):** Kemayoran, Tebet Timur, Cengkareng Barat, Pisangan Baru, Bekasijaya, Sagara Makmur, Sukmajaya, Batu Tulis, Balaraja (Kab. Tangerang, not in the list), Karang Pilang (Surabaya edge), Serangan (Denpasar island village), Padang, Pontianak, Balikpapan, Banjarmasin, Manado, Kupang, Ambon, Jayapura. **No rows deleted:** their ~1 day of forecasts and 1 year of reanalysis stay, and their seed rows keep every relationship test valid. Collection and the dashboard use active locations only.
 
+**Operational notes from the change:** (1) adding columns to the seed needs `python -m transform seed --full-refresh` once per database (a plain `dbt build` fails to load it); (2) classic Evidence hangs rather than fails on a broken source query, so CI and the daily build now run `scripts/check_dashboard_sources.py` first and time-limit Evidence.
+
 **Coverage trade-off:** no WIT location remains active (Ambon, Jayapura retired); WITA only via Makassar and Denpasar. Timezone correctness stays covered by unit tests, `dim_datetime` checks and the retired villages' history.
 
 Village codes in Ambon use the `20xx` series (e.g. `81.71.02.2001`), not `10xx`; some district codes don't exist (e.g. Depok `32.76.01`, `32.76.02`), so every code is checked against the API before it's added.
