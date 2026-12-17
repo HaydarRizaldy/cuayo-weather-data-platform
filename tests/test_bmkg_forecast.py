@@ -115,6 +115,9 @@ def test_f8_running_twice_adds_nothing(db, bmkg_payload):
     assert first.statuses[JAKARTA.adm4] == "success"
     assert second.statuses[JAKARTA.adm4] == "unchanged"
     assert _count(db, "raw.bmkg_forecast") == 1
+    assert _count(db, "raw.bmkg_forecast_step") == len(
+        ForecastPayload.model_validate(bmkg_payload).steps
+    )
     assert _count(db, "ops.ingestion_run") == 2
 
 
@@ -183,6 +186,7 @@ def test_f5_failed_insert_leaves_nothing_behind(db, bmkg_payload, monkeypatch):
         bmkg_forecast.run(db, c, [JAKARTA], **NO_SLEEP)
     db.rollback()
     assert _count(db, "raw.bmkg_forecast") == 0  # the insert was rolled back with it
+    assert _count(db, "raw.bmkg_forecast_step") == 0
 
     monkeypatch.undo()
     with make_client() as c:

@@ -15,6 +15,11 @@ def bmkg_payload() -> dict:
 
 
 @pytest.fixture
+def openmeteo_payload() -> dict:
+    return json.loads((FIXTURES / "recorded" / "openmeteo_archive_jakarta.json").read_text())
+
+
+@pytest.fixture
 def db():
     """A clean Postgres for tests that need one (TEST_DATABASE_URL). Skipped otherwise.
 
@@ -31,6 +36,9 @@ def db():
     conn = connect(url)
     migrate(conn)
     with conn.transaction():
-        conn.execute("truncate raw.bmkg_forecast, raw.quarantine, ops.ingestion_run")
+        conn.execute(
+            "truncate raw.bmkg_forecast, raw.bmkg_forecast_step, raw.openmeteo_response,"
+            " raw.openmeteo_hourly, raw.quarantine, ops.ingestion_run"
+        )
     yield conn
     conn.close()

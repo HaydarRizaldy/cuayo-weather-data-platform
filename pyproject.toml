@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "End-to-end data platform for Indonesian weather: BMKG forecasts, Open-Meteo reanalysis, BMKG earthquakes."
 requires-python = ">=3.12"
 dependencies = [
+    "dagster>=1.13",
     "httpx>=0.28",
     "psycopg[binary]>=3.2",
     "pydantic>=2.9",
@@ -11,6 +12,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "dagster-webserver>=1.13",
     "pytest>=8.3",
     "respx>=0.22",
     "ruff>=0.8",

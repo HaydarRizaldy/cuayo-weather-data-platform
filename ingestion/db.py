@@ -10,7 +10,11 @@ from ingestion.config import MIGRATIONS_DIR, database_url
 
 
 def connect(url: str | None = None) -> psycopg.Connection:
-    return psycopg.connect(url or database_url(), autocommit=False)
+    """Autocommit connection: every write goes through an explicit `conn.transaction()`
+    block, which then commits on exit. (Without autocommit, a read outside a block opens
+    an implicit transaction and later blocks become savepoints that only commit when the
+    connection closes, so a killed run would lose all of its work.)"""
+    return psycopg.connect(url or database_url(), autocommit=True)
 
 
 def migrate(conn: psycopg.Connection) -> list[str]:
@@ -21,7 +25,6 @@ def migrate(conn: psycopg.Connection) -> list[str]:
             " name text primary key, applied_at timestamptz not null default now())"
         )
     applied = {r[0] for r in conn.execute("select name from public.schema_migrations")}
-    conn.commit()
     newly = []
     for path in sorted(MIGRATIONS_DIR.glob("[0-9][0-9][0-9]_*.sql")):
         if path.name in applied:
@@ -34,7 +37,13 @@ def migrate(conn: psycopg.Connection) -> list[str]:
 
 
 def main() -> None:
-    with connect() as conn:
+    # DDL over a direct connection (Neon's pooled endpoint is for app traffic).
+    import os
+
+    from ingestion.config import _load_dotenv
+
+    _load_dotenv()
+    with connect(os.environ.get("DATABASE_URL_UNPOOLED") or None) as conn:
         done = migrate(conn)
     print("applied: " + (", ".join(done) if done else "nothing (up to date)"))
 

@@ -99,16 +99,70 @@ def collect_location(
         return "quarantined"
 
     with conn.transaction():
-        cur = conn.execute(
+        row = conn.execute(
             "insert into raw.bmkg_forecast (adm4, analysis_date, payload_sha256, payload,"
             " http_status, run_id) values (%s,%s,%s,%s,%s,%s)"
-            " on conflict (adm4, analysis_date, payload_sha256) do nothing",
+            " on conflict (adm4, analysis_date, payload_sha256) do nothing returning id",
             (loc.adm4, issued, payload_hash(body), Jsonb(body), res.status, run_id),
-        )
-        rows = cur.rowcount
-        status = "success" if rows else "unchanged"
-        _log(conn, run_id, loc.adm4, started, status, rows=rows, attempts=res.attempts)
+        ).fetchone()
+        steps = insert_steps(conn, loc.adm4, parsed, row[0]) if row else 0
+        status = "success" if row else "unchanged"
+        _log(conn, run_id, loc.adm4, started, status, rows=steps, attempts=res.attempts)
     return status
+
+
+STEP_COLUMNS = (
+    "adm4, analysis_date, valid_at, local_datetime, t, hu, tcc, tp, weather, weather_desc,"
+    " weather_desc_en, ws, wd_deg, vs_text, forecast_id"
+)
+
+
+def insert_steps(conn: psycopg.Connection, adm4: str, parsed: ForecastPayload, forecast_id) -> int:
+    """Typed copy of every step (PRD §11). Returns the number of new step rows."""
+    issued = parsed.analysis_date
+    rows = [
+        (
+            adm4,
+            issued,
+            datetime.fromisoformat(st.datetime),
+            datetime.fromisoformat(st.local_datetime),
+            st.t,
+            st.hu,
+            st.tcc,
+            st.tp,
+            st.weather,
+            getattr(st, "weather_desc", None),
+            getattr(st, "weather_desc_en", None),
+            st.ws,
+            st.wd_deg,
+            st.vs_text,
+            forecast_id,
+        )
+        for st in parsed.steps
+    ]
+    with conn.cursor() as cur:
+        cur.executemany(
+            f"insert into raw.bmkg_forecast_step ({STEP_COLUMNS})"
+            " values (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)"
+            " on conflict (adm4, analysis_date, valid_at) do nothing",
+            rows,
+        )
+        return cur.rowcount if cur.rowcount >= 0 else 0
+
+
+def reparse(conn: psycopg.Connection) -> int:
+    """Build typed steps for stored payloads that don't have them yet (one-off after
+    migration 002, or after a parser fix). Safe to re-run."""
+    todo = conn.execute(
+        "select f.id, f.adm4, f.payload from raw.bmkg_forecast f"
+        " where f.payload is not null and not exists"
+        " (select 1 from raw.bmkg_forecast_step s where s.forecast_id = f.id) order by f.id"
+    ).fetchall()
+    total = 0
+    for fid, adm4, payload in todo:
+        with conn.transaction():
+            total += insert_steps(conn, adm4, ForecastPayload.model_validate(payload), fid)
+    return total
 
 
 def run(
@@ -129,6 +183,10 @@ def run(
 
 
 def main() -> int:
+    if "--reparse" in sys.argv:
+        with connect() as conn:
+            print(f"reparsed: {reparse(conn)} new step rows")
+        return 0
     locations = load_locations()
     with connect() as conn, make_client() as client:
         summary = run(conn, client, locations)

@@ -5,7 +5,7 @@ collected every hour, loaded idempotently into PostgreSQL (Neon), and — in lat
 modelled with dbt, orchestrated with Dagster, and published as a live Evidence dashboard that
 asks **how accurate BMKG's 3-day forecasts are**.
 
-Status: **M0–M1 done** (collector + tests). See [PRD.md](PRD.md) for the full plan.
+Status: **M0–M3 done** — hourly BMKG collection, 1-year Open-Meteo backfill + daily updates, Dagster jobs on GitHub Actions. See [PRD.md](PRD.md) for the full plan.
 
 ## Run it
 
@@ -13,7 +13,9 @@ Status: **M0–M1 done** (collector + tests). See [PRD.md](PRD.md) for the full 
 uv sync                                   # Python deps
 neon init --project-id <id> --org-id <id> # writes DATABASE_URL to .env.local (git-ignored)
 uv run python -m ingestion.db             # apply migrations
-uv run python -m ingestion.bmkg_forecast  # collect once
+uv run python -m ingestion.bmkg_forecast  # collect BMKG once
+uv run python -m ingestion.openmeteo      # Open-Meteo (first run backfills 365 days)
+uv run dagster dev -m orchestration.definitions  # Dagster UI with the asset graph
 uv run pytest -q                          # tests; DB tests need TEST_DATABASE_URL (a Neon test branch)
 ```
 
@@ -24,7 +26,10 @@ uv run pytest -q                          # tests; DB tests need TEST_DATABASE_U
 - `migrations/001_init.sql` — `raw.bmkg_forecast`, `raw.quarantine`, `ops.ingestion_run`.
 - Tests for retries (5xx, timeouts, 429 `Retry-After`), schema-change quarantine, mid-load
   failure rollback, and "run twice, add nothing".
-- `.github/workflows/ingest.yml` (hourly at :17) and `ci.yml` (lint + tests on Postgres).
+- `ingestion/openmeteo.py` — reanalysis by per-location watermark, upserted so revisions land.
+- `ingestion/maintenance.py` — raw JSONB kept 90 days; typed tables keep everything.
+- `orchestration/definitions.py` — Dagster assets, jobs and schedules.
+- `.github/workflows/`: `ingest.yml` (hourly at :17), `daily.yml` (01:37 UTC), `ci.yml` (lint + tests).
 
 ## Data sources
 

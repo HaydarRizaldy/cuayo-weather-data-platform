@@ -1,7 +1,7 @@
 name: ingest
 
-# Hourly BMKG forecast collection. Odd minute on purpose: GitHub's scheduler is
-# busiest (and most delayed) at the top of the hour.
+# Hourly BMKG forecast collection via Dagster. Odd minute on purpose: GitHub's
+# scheduler is busiest (and most delayed) at the top of the hour.
 on:
   schedule:
     - cron: "17 * * * *"
@@ -14,16 +14,15 @@ concurrency:
 jobs:
   bmkg-forecast:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync --frozen --no-dev
       - name: Apply migrations
         run: uv run python -m ingestion.db
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      - name: Collect BMKG forecasts
-        run: uv run python -m ingestion.bmkg_forecast
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Collect BMKG forecasts (Dagster)
+        run: uv run dagster job execute -m orchestration.definitions -j bmkg_forecast_job

@@ -1,6 +1,6 @@
-# PRD — Cuayo Weather Data Platform (v1.4)
+# PRD — Cuayo Weather Data Platform (v1.5)
 
-Status: in build · M0–M1 done 2026-12-17 · Neon tooling set up (§4a) · v1.4
+Status: in build · M0–M3 done 2026-12-17 · Neon tooling set up (§4a) · v1.5
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
@@ -160,7 +160,7 @@ ERD and dbt-docs lineage go in `docs/`.
 ## 6. Idempotency and incremental loading
 
 - **BMKG forecast:** the API has no "changed since", so each run fetches the current forecast for every location; `INSERT … ON CONFLICT DO NOTHING` stores an unchanged forecast once. **Running the same job twice adds zero rows** (acceptance test).
-- **Open-Meteo:** per-location watermark (latest date loaded). Each run fetches from watermark − 7 days to yesterday and upserts, so provisional recent values get replaced when revised. Daily partitions allow re-running a single day.
+- **Open-Meteo:** per-location watermark (latest hour loaded). Each run fetches from watermark − 7 days to yesterday and upserts, changing only rows whose values differ (`updated_at` shows revisions). Hours where Open-Meteo returns all nulls are skipped.
 - **Earthquakes:** fetch the recent-events feeds each run; dedupe on the event key.
 - **dbt:** facts are `incremental` with `unique_key` merge. A full refresh must produce identical row counts and checksums to incremental runs (acceptance test).
 - **Transactions:** one transaction per location load — never half-loaded.
@@ -170,12 +170,16 @@ ERD and dbt-docs lineage go in `docs/`.
 | Asset | Schedule | Notes |
 |---|---|---|
 | `bmkg_forecast_raw` | **hourly at :17** (odd minute: GitHub's scheduler is busiest at :00) | 27 requests per run at ~1/s, ~30 s (limit: 60/min/IP). BMKG updates **twice a day**, so most hourly runs find nothing new (stored once, logged as `unchanged`); hourly polling pins each new version's publish time to within an hour via `first_seen_at`. Once a week of data shows the publish times, narrow to ~4 runs/day around them to save GitHub minutes and Neon compute. |
-| `openmeteo_hourly_raw` | daily, partitioned by day | Backfill supported |
+| `openmeteo_hourly` | **daily 01:37 UTC** (08:37 WIB), with `raw_retention` (`daily_job`) | Watermark-based, not partitioned (see below). Daily runs fetch ~8 days per location (cost ~1 each) |
 | `bmkg_earthquake_raw` | every 1 h (M9) | |
 | dbt assets (`dagster-dbt`) | after raw assets | `dbt build` = run + test |
 | `evidence_build` | daily after dbt | Triggers the Vercel deploy |
 
-Retries: 3 attempts, exponential backoff with jitter. A failing location is logged and the rest continue; the run ends `partial`, not `failed`.
+Retries: per request, 3 attempts with exponential backoff and jitter (`ingestion.http`); per asset, a Dagster `RetryPolicy` (2 retries, 60 s exponential, full jitter) for a run that fails as a whole. A failing location is logged and the rest continue; the asset raises `Failure` (run goes red) only when **every** location failed.
+
+**How it runs (built 2026-12-17):** assets live in `orchestration/definitions.py` and wrap the `ingestion` modules. GitHub Actions is the trigger: `ingest.yml` runs `dagster job execute -j bmkg_forecast_job` hourly at :17; `daily.yml` runs `daily_job` (Open-Meteo + retention) at 01:37 UTC. The Dagster schedules declare the same cadence. Each Actions run uses an ephemeral Dagster instance, so **`ops.ingestion_run` is the durable run log**; Dagster's own run history is only kept locally (`uv run dagster dev -m orchestration.definitions`). Storing Dagster's event log in Neon was rejected: it would add steady storage growth against the free-tier limit for little value.
+
+**Watermark instead of daily partitions (changed from v1.0):** Open-Meteo is loaded per location from its own watermark − 7 days to yesterday, upserted, one transaction per location. That gives the same guarantees partitions would (re-run only what's missing, F6) with one request per location instead of one per location-day, and the first backfill is a single call per location.
 
 ## 8. Failure scenarios (each has an automated test)
 
@@ -186,7 +190,7 @@ Retries: 3 attempts, exponential backoff with jitter. A failing location is logg
 | F3 | Response schema changes | Validation fails → `raw.quarantine`; nothing reaches staging; run flagged | pytest, broken fixture |
 | F4 | Bad values: null key, duplicate, temperature 999, out-of-range timestamp | dbt tests fail the build (`not_null`, `unique`, `accepted_range`, custom timestamp checks) | Bad rows seeded in CI; expected-failure step must fail |
 | F5 | DB insert fails midway | Transaction rolls back; re-run loads cleanly, no duplicates | pytest, error after N rows |
-| F6 | Job killed midway | Re-run is safe; only failed partitions re-run | pytest + Dagster run on test DB |
+| F6 | Job killed midway | Each location commits on its own; a re-run reloads only what's missing and leaves finished locations unchanged | `test_f6_killed_run_is_safe_to_rerun` (pytest, Neon test branch) |
 | F7 | Pipeline silently stops (e.g. 60-day cron disable) | Two checks: no successful fetch in `ops.ingestion_run` for 3 h; no new BMKG `analysis_date` for 18 h (forecasts arrive every ~12 h, so 12 h would flap) | Freshness check in scheduled workflow |
 | F8 | Same job run twice | Zero new rows | pytest |
 
@@ -227,14 +231,23 @@ cuayo-weather-data-platform/
 
 | Session | Milestones | Acceptance check | Status |
 |---|---|---|---|
-| 1 | M0 repo + Neon + migrations; M1 API verification + BMKG collector | Verified facts in §3; collector writes to production; F1, F2, F3, F5, F8 tests pass | **Done locally 2026-12-17** — hourly schedule goes live once the GitHub repo exists |
-| 2–3 | M2 Open-Meteo backfill + watermark, quarantine for all sources; M3 Dagster assets/schedules run by GitHub Actions | 1-year backfill for all 27 locations; F6 passes; scheduled run visible in Dagster and Actions | |
+| 1 | M0 repo + Neon + migrations; M1 API verification + BMKG collector | Verified facts in §3; collector writes to production; F1, F2, F3, F5, F8 tests pass | **Done 2026-12-17**; hourly schedule live on GitHub Actions |
+| 2 | M2 typed forecast table + 90-day raw retention, Open-Meteo backfill + watermark; M3 Dagster assets, jobs, schedules run by GitHub Actions | Backfill for all 27 locations; F6 passes; Dagster jobs run in Actions | **Done 2026-12-17** — see §12a |
 | 4–5 | M4 dbt staging + marts; M5 data tests + freshness; M6 CI complete + dbt docs | `dbt build` passes; full refresh = incremental; F4, F7 pass; CI fails on purpose on bad rows | |
 | 6 | M7 Evidence dashboard on Vercel; M9 earthquakes | Built and previewed privately; **public Vercel link only after BMKG written permission (§3a)**; accuracy page shows "N days collected"; earthquake dedup test passes | |
 | 7 | M8 README, diagrams, draft case study on the portfolio site | Reviewer runs it locally in < 10 min | |
 | ~4 weeks after collection starts | Publish the accuracy finding in the case study | ≥ 4 weeks of forecast-vs-reanalysis pairs | |
 
 First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (forecast horizon + 1-day reanalysis delay).
+
+## 12a. Session 2 results (2026-12-17)
+
+- **Migration 002:** `raw.bmkg_forecast_step` (typed copy of every forecast step), `raw.openmeteo_response`, `raw.openmeteo_hourly`; `ops.ingestion_run` gains a `skipped` status. Migrations now run over `DATABASE_URL_UNPOOLED`.
+- **Backfill:** 236,520 hourly reanalysis rows = 27 locations × 365 days (2025-12-17 → 2026-12-16), in 2 min 47 s. Re-parse of the forecasts collected so far: 787 typed steps.
+- **First data observation:** BMKG omitted rainfall (`tp`) in **36%** of forecast steps so far — worth a data-quality panel and a dbt test on the null rate.
+- **Bug found by the F6 test and fixed:** connections were not autocommit, so a read before a write opened an implicit transaction and each location's "transaction" became a savepoint that only committed when the connection closed — a killed run would have lost everything. Connections are now autocommit, with explicit `conn.transaction()` blocks per location.
+- **Tests:** 28 passing (retries, 429, quarantine, rollback, idempotency, re-published forecasts, missing measures, Open-Meteo window/parse/revisions, F6 killed run, retention, Dagster wiring).
+- **Database size:** 48 MB after the backfill (raw Open-Meteo JSON ~11 MB, pruned after 90 days).
 
 ## 13. Success criteria
 
@@ -255,6 +268,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | 2026-12-17 | Earthquake flow kept as M9 (in scope) |
 | 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
 | 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
+| 2026-12-17 | Open-Meteo loaded by watermark, not daily partitions; Dagster run history not stored in Neon (`ops.ingestion_run` is the run log); connections autocommit with explicit per-location transactions |
 | 2026-12-17 | Added a Jabodetabek set (13 villages, Kemayoran shared) to the 15 national cities → 27 locations; collector uses the direct endpoint `www.bmkg.go.id/publik/cuaca/{adm4}` |
 | 2026-12-17 | Measures other than temperature are optional (BMKG omits `tp` at times); hourly slices are all stored; raw JSONB kept 90 days from M2 (§11) |
 | 2026-12-17 | BMKG written permission required for republishing / third-party integration / commercial use → GitHub repo private, public dashboard gated (§3a) |
@@ -273,4 +287,4 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | `analysis_date` really UTC | Compare `first_seen_at` of new versions with `analysis_date` after a few days of hourly collection |
 | Neon free-tier compute hours vs hourly wake-ups | Check usage in the Neon console after the first week |
 | GitHub repo (public) + `DATABASE_URL` secret | Needed before the hourly schedule can run — awaiting the owner's go-ahead |
-| Migrations on the unpooled URL | Switch `ingestion.db` to `DATABASE_URL_UNPOOLED` in M2 |
+| ~~Migrations on the unpooled URL~~ | Done in M2 |
