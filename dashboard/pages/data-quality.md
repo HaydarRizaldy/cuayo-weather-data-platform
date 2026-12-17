@@ -28,6 +28,8 @@ group by 1, 2
 order by missing_actual desc, city
 ```
 
+<DataLabel kind=derived />
+
 What the numbers on this site stand on: every collection run, every forecast hour that could or
 couldn't be scored, and how often BMKG leaves rainfall out.
 
@@ -66,4 +68,4 @@ be 0), or **negative lead** (forecast time before issue time — excluded).
   <Column id=negative_lead title="Negative lead" />
 </DataTable>
 
-<Attribution accessDate={status[0].access_label} />
+<Attribution accessDate={status[0].access_label} derived={true} />

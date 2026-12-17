@@ -51,6 +51,8 @@ group by 1
 order by 1
 ```
 
+<DataLabel kind=derived />
+
 {#if by_lead.length == 0}
 
 <Alert status=info>
@@ -117,4 +119,4 @@ out** of the scores, never treated as dry.
 
 {/if}
 
-<Attribution accessDate={status[0].access_label} />
+<Attribution accessDate={status[0].access_label} derived={true} />

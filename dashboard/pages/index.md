@@ -6,6 +6,8 @@ title: How accurate are BMKG's forecasts?
 select * from cuayo.data_status
 ```
 
+<DataLabel kind=derived />
+
 CUAYO collects BMKG's public weather forecasts every hour for **27 places** — 15 cities across
 Indonesia's three time zones and 13 villages across Jabodetabek — and compares each forecast
 with what the weather turned out to be, using Open-Meteo reanalysis.
@@ -47,4 +49,4 @@ but have no reanalysis row. They are excluded from accuracy and listed on the Da
 
 Pages: [Accuracy](/accuracy) · [Latest forecast](/forecast) · [Data quality](/data-quality) · [Earthquakes](/earthquakes)
 
-<Attribution accessDate={status[0].access_label} />
+<Attribution accessDate={status[0].access_label} derived={true} />

@@ -13,7 +13,7 @@ union all
 select
     null::text, null::text, null::text, null::boolean, null::boolean,
     null::text, null::text, null::bigint,
-    null::double precision, null::double precision, null::double precision,
+    null::numeric, null::numeric, null::numeric,
     null::bigint, null::bigint, null::bigint, null::bigint, null::bigint, null::bigint,
     true
 where not exists (select 1 from marts.mart_accuracy_daily)

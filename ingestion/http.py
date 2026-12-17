@@ -42,6 +42,36 @@ def _retry_after_seconds(resp: httpx.Response, cap: float) -> float | None:
         return None
 
 
+class RateLimiter:
+    """Thread-safe cap on request starts (every attempt, retries included) per rolling
+    window. BMKG allows 60 requests per minute per IP. Budget (docs/compliance/BMKG.md):
+    forecast collector <= 45/min + earthquake collector <= 9 (3 feeds x 3 attempts) = 54,
+    leaving margin for GitHub runners sharing IPs."""
+
+    def __init__(
+        self, max_calls: int = 50, window_s: float = 60.0, clock=time.monotonic, sleep=time.sleep
+    ):
+        import threading
+        from collections import deque
+
+        self.max_calls, self.window_s = max_calls, window_s
+        self._clock, self._sleep = clock, sleep
+        self._starts: deque[float] = deque()
+        self._lock = threading.Lock()
+
+    def acquire(self) -> None:
+        while True:
+            with self._lock:
+                now = self._clock()
+                while self._starts and now - self._starts[0] >= self.window_s:
+                    self._starts.popleft()
+                if len(self._starts) < self.max_calls:
+                    self._starts.append(now)
+                    return
+                wait = self.window_s - (now - self._starts[0])
+            self._sleep(max(wait, 0.01))
+
+
 def fetch(
     client: httpx.Client,
     url: str,
@@ -51,10 +81,15 @@ def fetch(
     base_delay: float = 2.0,
     max_delay: float = 60.0,
     sleep=time.sleep,
+    limiter: RateLimiter | None = None,
 ) -> FetchResult:
+    """GET with retries. With a `limiter`, EVERY attempt (retries too) waits for a slot,
+    so retries during an outage can't push us past the source's per-minute limit."""
     last_error = "unknown error"
     last_status: int | None = None
     for attempt in range(1, max_attempts + 1):
+        if limiter is not None:
+            limiter.acquire()
         try:
             resp = client.get(url, params=params)
         except (httpx.TimeoutException, httpx.TransportError) as exc:
@@ -79,32 +114,3 @@ def fetch(
 def make_client(timeout: float = 20.0) -> httpx.Client:
     # BMKG's old api.bmkg.go.id host now 301-redirects to www.bmkg.go.id.
     return httpx.Client(timeout=timeout, follow_redirects=True, headers={"User-Agent": USER_AGENT})
-
-
-class RateLimiter:
-    """Thread-safe cap on request starts per rolling window. BMKG allows 60 requests per
-    minute per IP; the collector stays at <= 50 to leave a margin (GitHub runners share
-    IPs with other users)."""
-
-    def __init__(
-        self, max_calls: int = 50, window_s: float = 60.0, clock=time.monotonic, sleep=time.sleep
-    ):
-        import threading
-        from collections import deque
-
-        self.max_calls, self.window_s = max_calls, window_s
-        self._clock, self._sleep = clock, sleep
-        self._starts: deque[float] = deque()
-        self._lock = threading.Lock()
-
-    def acquire(self) -> None:
-        while True:
-            with self._lock:
-                now = self._clock()
-                while self._starts and now - self._starts[0] >= self.window_s:
-                    self._starts.popleft()
-                if len(self._starts) < self.max_calls:
-                    self._starts.append(now)
-                    return
-                wait = self.window_s - (now - self._starts[0])
-            self._sleep(max(wait, 0.01))

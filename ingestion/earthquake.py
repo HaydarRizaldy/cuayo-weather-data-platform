@@ -168,6 +168,8 @@ def collect_feed(conn: psycopg.Connection, client: httpx.Client, feed: str, run_
 
 
 def run(conn, client, *, interval_s: float = 1.1, sleep=time.sleep, **fetch_kw) -> RunSummary:
+    """3 feeds, 1.1 s apart, <= 3 attempts each: at most 9 BMKG requests per run — counted
+    in the per-IP budget alongside the forecast collector (docs/compliance/BMKG.md)."""
     summary = RunSummary(run_id=uuid.uuid4())
     for i, feed in enumerate(FEEDS):
         if i:

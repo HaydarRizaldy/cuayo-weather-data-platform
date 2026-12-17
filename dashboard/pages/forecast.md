@@ -10,6 +10,8 @@ select * from cuayo.data_status
 select distinct city from cuayo.latest_forecast where not _placeholder order by city
 ```
 
+<DataLabel kind=original />
+
 <Dropdown data={cities} name=city value=city defaultValue="Kota Adm. Jakarta Pusat" />
 
 ```sql forecast
@@ -26,11 +28,11 @@ of the forecast — it is not the same as 0 mm.
   <Column id=local_time title="Local time" />
   <Column id=location_name title="Village" />
   <Column id=weather />
-  <Column id=temperature_c title="Temp (°C)" fmt="0" />
-  <Column id=humidity title="Humidity (%)" fmt="0" />
-  <Column id=wind_speed_kmh title="Wind (km/h)" fmt="0.0" />
+  <Column id=temperature_c title="Temp (°C)" />
+  <Column id=humidity title="Humidity (%)" />
+  <Column id=wind_speed_kmh title="Wind (km/h)" />
   <Column id=rainfall title="Rainfall" />
-  <Column id=lead_h title="Lead (h)" />
+  <Column id=lead_h title="Lead (h, CUAYO)" />
 </DataTable>
 
-<Attribution accessDate={status[0].access_label} />
+<Attribution accessDate={status[0].access_label} reanalysis={false} />

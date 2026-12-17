@@ -1,6 +1,6 @@
-# PRD — Cuayo Weather Data Platform (v1.8)
+# PRD — Cuayo Weather Data Platform (v1.9)
 
-Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard private until BMKG permits); M8 open · Neon tooling set up (§4a) · v1.8
+Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · v1.9
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
@@ -38,25 +38,26 @@ An end-to-end data platform that collects BMKG weather forecasts for 27 Indonesi
 | Attribution | Required wording **"Sumber: BMKG"**, plus the source title, access date, author (if available) and a direct link to the source (BMKG docs). See §3a. | CC BY 4.0 ("Weather data by Open-Meteo.com", with link) | Same BMKG rule |
 | Units | `t` °C, `hu` %, `tcc` %, `tp` mm, `wd_deg` °, **`ws` km/h** (km/jam); visibility is **`vs_text`, in km** — `vs` is not the field to use (confirmed by the owner). **Measures can be missing:** on 2026-12-17, `tp` was absent for 10 of 15 locations (even with \"Hujan Ringan\"); missing = unknown → null, never 0. Only `datetime`, `local_datetime`, `analysis_date` and `t` are required | as above | `Kedalaman` in km, `Magnitude` as text |
 
-## 3a. BMKG terms: attribution and written permission ⚠️
+## 3a. BMKG terms: compliance (updated 2026-12-17)
 
-BMKG requires **written permission** for **republishing** its data, **third-party integration**, and **commercial use**. This project touches the first two, so it is a **gate before anything public**:
+**Full record: [`docs/compliance/BMKG.md`](docs/compliance/BMKG.md)** — basis, endpoints, obligations, how each is implemented and tested, change log.
 
-| Activity | Touches | Status / rule |
-|---|---|---|
-| Collecting forecasts into a private database for analysis | Personal use | Proceeding |
-| GitHub repo containing BMKG responses (`tests/fixtures/recorded/*.json`) | Republishing (small sample) | **Repo created private** until permission is confirmed; before going public, either get permission or replace the fixtures with synthetic payloads of the same shape |
-| Live Evidence dashboard on Vercel showing BMKG forecasts and derived accuracy figures | Republishing + third-party integration | **Blocked until written permission** (M7 public deploy gate). The dashboard can be built and previewed privately meanwhile |
-| Portfolio case study with charts/numbers derived from BMKG data | Republishing (derived) | Covered by the same permission request |
-| Commercial use | — | Not planned; the project stays non-commercial |
+**Basis (A review of BMKG's Open Data documentation and Terms of Use):** automated machine-to-machine access through the official Open Data endpoints is permitted; our `publik/cuaca/{kode_wilayah_tingkat_iv}` endpoint is documented on the *Data Prakiraan Cuaca* page; access must respect request limits and not overload BMKG; **no separate written permission is required within the documented Open Data scope**; **attribution (§9.1) and data integrity (§9.4) remain mandatory.** (This supersedes the v1.0–v1.8 assumption that republication needed written permission.)
 
-**Action:** email BMKG requesting written permission for non-commercial, attributed republishing of forecast and earthquake data in a public portfolio dashboard and repository (describe the dashboard, the attribution text and the link). Record the reply and its date in §14. If permission is refused, the public deliverables switch to Open-Meteo-only views plus a private-data write-up, and the BMKG fixtures become synthetic.
+**Maintained obligations:**
+1. ≤ 60 requests/minute/IP with conservative throttling — collector capped at **45 attempts/min, retries included**, plus ≤ 9 earthquake requests per run (worst case 54).
+2. "Sumber: BMKG" on every page/README that shows BMKG data.
+3. Source title, access date and direct source URL.
+4. Original BMKG data clearly distinct from CUAYO's derived results (page labels; derived columns marked).
+5. Data integrity: values stored exactly as published (`numeric`, migration 005), never rounded, corrected or gap-filled; missing stays missing.
 
-**Attribution format** (every page, README and chart that shows BMKG data):
+**Attribution format:**
 
-> Sumber: BMKG — *Prakiraan Cuaca* (Badan Meteorologi, Klimatologi, dan Geofisika), diakses <access date>, https://www.bmkg.go.id/... (direct link to the source page or API endpoint)
+> Sumber: BMKG — *Prakiraan Cuaca*, Badan Meteorologi, Klimatologi, dan Geofisika, diakses <access date>, https://www.bmkg.go.id/publik/cuaca/
 
-Earthquake pages use the same format with the earthquake source title and link. The access date is the date of the data shown (the dashboard prints the latest `first_seen_at`).
+Earthquake pages: *Gempabumi*, https://www.bmkg.go.id/publik/gempa. Derived pages add: "Analysis on this page is by CUAYO, derived from BMKG data; it is not an official BMKG product."
+
+**Public deliverables** (repo, dashboard, case study) are no longer gated on permission; each needs the owner's go-ahead and must keep the attribution and labels. Re-check the basis if use becomes commercial, data is redistributed in bulk, undocumented endpoints are used, or BMKG's terms change.
 
 **Honesty caveat:** Open-Meteo's archive is **reanalysis** (a model's best estimate of the weather that happened), not station readings. The dashboard and case study say "forecast vs reanalysis", never "vs ground truth".
 
@@ -300,7 +301,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 - Scheduled pipeline has run ≥ 4 weeks with freshness passing (gaps explained).
 - Running twice adds zero rows; full refresh = incremental.
 - The case study states one measured accuracy finding, labelled "vs reanalysis", with its data-point count.
-- With BMKG's written permission on record, the dashboard is reachable at a public Vercel URL and carries the §3a attribution on every BMKG page.
+- The dashboard (once the owner decides to publish it) is reachable at a public URL and carries the §3a attribution and original/derived labels on every BMKG page.
 
 ## 14. Decisions log
 
@@ -313,6 +314,8 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | 2026-12-17 | Earthquake flow kept as M9 (in scope) |
 | 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
 | 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
+| 2026-12-17 | BMKG compliance basis (A reading of Open Data docs + Terms): no written permission within documented scope; §9.1 attribution and §9.4 integrity mandatory; record in docs/compliance/BMKG.md |
+| 2026-12-17 | Throttle 45 attempts/min incl. retries (+ ≤ 9 earthquake) < 60/IP; original vs derived labels on every page; measures stored as numeric (migration 005) |
 | 2026-12-17 | Hourly collection: 5 parallel workers with own connections, ≤ 50 requests/min; hourly job skips dbt; daily status report with warning annotations |
 | 2026-12-17 | Dashboard: classic open-source Evidence 40.1.8 (static, pinned) rather than hosted Evidence Studio; private builds only until BMKG permits |
 | 2026-12-17 | Dashboard reads via `cuayo_reader` (marts only); dates/times formatted in Postgres; empty sources return a marked placeholder row |
@@ -322,7 +325,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | 2026-12-17 | Open-Meteo loaded by watermark, not daily partitions; Dagster run history not stored in Neon (`ops.ingestion_run` is the run log); connections autocommit with explicit per-location transactions |
 | 2026-12-17 | Added a Jabodetabek set (13 villages, Kemayoran shared) to the 15 national cities → 27 locations; collector uses the direct endpoint `www.bmkg.go.id/publik/cuaca/{adm4}` |
 | 2026-12-17 | Measures other than temperature are optional (BMKG omits `tp` at times); hourly slices are all stored; raw JSONB kept 90 days from M2 (§11) |
-| 2026-12-17 | BMKG written permission required for republishing / third-party integration / commercial use → GitHub repo private, public dashboard gated (§3a) |
+| 2026-12-17 | ~~BMKG written permission required~~ — superseded the same day (below) |
 | 2026-12-17 | Neon: `production` branch for data, `test` branch for tests |
 | 2026-12-17 | No Docker locally; Docker Compose dropped from v1 |
 | 2026-12-17 | 15 locations fixed (§3) |
@@ -333,7 +336,6 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 | Item | How to close |
 |---|---|
-| **BMKG written permission** (republishing, third-party integration) | Email BMKG (§3a). **Blocks:** making the repo public with real fixtures, and the public M7 dashboard |
 | ~~BMKG rate limit, attribution, units~~ | Closed 2026-12-17 (§3) |
 | BMKG rainfall missing rate rising (36% → 50.5% → 61% on day 1; the 12:00 UTC issue has no `tp` at all) | Watch the daily status report; check whether the 00:00 UTC issue keeps carrying rainfall. If BMKG drops it for good, say so on the dashboard and keep rain scoring on the weather category |
 | GitHub Actions minutes (private repo, 2,000/month) | Verify the hourly job bills 1 min after the speed-up; revisit if CI usage grows |

@@ -17,6 +17,8 @@ from cuayo.earthquakes
 where not _placeholder
 ```
 
+<DataLabel kind=original />
+
 Earthquakes reported by BMKG, collected every hour from its three public feeds — the latest
 event, recent magnitude 5+ events, and recent felt events. One event can appear in several
 feeds and in many hourly runs; it is stored **once**.
@@ -28,7 +30,7 @@ feeds and in many hourly runs; it is stored **once**.
 {#if summary[0].possible_duplicates > 0}
 
 <Alert status=warning>
-<Value data={summary} column=possible_duplicates /> events have another event within 2 minutes
+<Value data={summary} column=possible_duplicates /> events have another event within 2 minutes (a CUAYO check, not BMKG data)
 and 100 km. BMKG gives no event id, so a revised event can look like a new one; these are
 flagged below, not merged.
 </Alert>
@@ -45,13 +47,13 @@ flagged below, not merged.
 
 <DataTable data={quakes} rows=25 search=true>
   <Column id=time_wib title="Time (WIB)" />
-  <Column id=magnitude title="Magnitude" fmt="0.0" />
-  <Column id=depth_km title="Depth (km)" fmt="0" />
+  <Column id=magnitude title="Magnitude" />
+  <Column id=depth_km title="Depth (km)" />
   <Column id=region title="Region" wrap=true />
   <Column id=felt_report title="Felt (MMI)" wrap=true />
   <Column id=tsunami_potential title="BMKG note (Potensi)" wrap=true />
   <Column id=feeds title="Feeds" />
-  <Column id=possible_duplicate title="Possible duplicate" />
+  <Column id=possible_duplicate title="Possible duplicate (CUAYO check)" />
 </DataTable>
 
 {:else}

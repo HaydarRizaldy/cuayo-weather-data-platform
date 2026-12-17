@@ -66,7 +66,8 @@ def _result(summary, extra: dict | None = None) -> MaterializeResult:
 def bmkg_forecast_raw(context: AssetExecutionContext) -> MaterializeResult:
     """BMKG forecasts for every location: raw payload + typed steps
     (raw.bmkg_forecast, raw.bmkg_forecast_step)."""
-    # 5 locations at a time, each on its own connection; <= 50 requests/min (BMKG: 60).
+    # 5 locations at a time, each on its own connection; <= 45 request attempts/min
+    # including retries (BMKG allows 60/IP; earthquakes use <= 9 more).
     with make_client() as client:
         summary = bmkg_forecast.run(None, client, load_locations(), workers=5, conn_factory=connect)
     context.log.info(f"BMKG statuses: {dict(Counter(summary.statuses.values()))}")

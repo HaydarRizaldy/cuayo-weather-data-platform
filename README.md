@@ -52,6 +52,7 @@ npm run sources && npm run build   # static site in dashboard/build
 - **Sumber: BMKG** — *Prakiraan Cuaca* and *Gempabumi* data, Badan Meteorologi, Klimatologi,
   dan Geofisika, https://www.bmkg.go.id/ (forecast API:
   https://api.bmkg.go.id/publik/prakiraan-cuaca). Accessed from 2026-12-17 onward; each stored
-  forecast records when it was fetched. BMKG data is used non-commercially, and republishing it
-  requires BMKG's written permission (see PRD §3a).
+  forecast records when it was fetched. Used non-commercially under BMKG's Open Data terms;
+  values are kept exactly as published, and CUAYO's own analysis is labelled as derived.
+  Compliance record: [docs/compliance/BMKG.md](docs/compliance/BMKG.md).
 - Historical weather (reanalysis): weather data by **Open-Meteo.com**, CC BY 4.0.

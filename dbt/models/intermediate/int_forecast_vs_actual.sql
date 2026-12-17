@@ -44,12 +44,12 @@ select
     -- unknown (null), never a smaller number.
     case
         when a.hours_in_window = 3 and a.precipitation_hours_known = 3
-            -- rounded: inputs are 0.1 mm precision; avoids 0.30000000000000004
-            then round(a.precipitation_sum::numeric, 2)::double precision
+            -- exact decimal sum (numeric inputs since migration 005): no rounding needed
+            then a.precipitation_sum
     end                                             as precipitation_3h_mm,
     case
         when a.hours_in_window = 3 and a.precipitation_hours_known = 3
-            then round(a.precipitation_sum::numeric, 2) >= {{ var('rain_threshold_mm') }}
+            then a.precipitation_sum >= {{ var('rain_threshold_mm') }}
     end                                             as actual_rain                -- null = unknown
 from forecast f
 join actual a using (adm4, valid_at)

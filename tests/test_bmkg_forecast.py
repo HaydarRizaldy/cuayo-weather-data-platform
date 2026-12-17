@@ -291,3 +291,32 @@ def test_concurrent_run_matches_sequential_semantics(db, bmkg_payload):
     assert first.statuses == {JAKARTA.adm4: "success", other.adm4: "success", bad.adm4: "failed"}
     assert second.statuses[JAKARTA.adm4] == "unchanged"
     assert _count(db, "raw.bmkg_forecast") == 2
+
+
+@respx.mock
+def test_retries_count_against_the_rate_limit():
+    """Every attempt takes a limiter slot — retries during an outage can't exceed the
+    per-minute budget."""
+    from ingestion.http import RateLimiter
+
+    calls = {"n": 0}
+
+    class Counting(RateLimiter):
+        def acquire(self):
+            calls["n"] += 1
+
+    respx.get(URL).mock(
+        side_effect=[httpx.Response(503), httpx.Response(503), httpx.Response(200, text="{}")]
+    )
+    with make_client() as c:
+        fetch(c, URL, limiter=Counting(), **NO_SLEEP)
+    assert calls["n"] == 3
+
+
+def test_default_budget_stays_under_bmkg_limit():
+    """Forecast limiter + earthquake worst case must stay below BMKG's 60 requests/min/IP."""
+    from ingestion import earthquake
+    from ingestion.http import RateLimiter
+
+    earthquake_worst = len(earthquake.FEEDS) * 3  # 3 attempts per feed
+    assert RateLimiter().max_calls + earthquake_worst < 60

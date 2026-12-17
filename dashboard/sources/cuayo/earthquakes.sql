@@ -18,6 +18,6 @@ from marts.fct_earthquake
 ) s
 union all
 select null::text, null::text, null::timestamptz, null::double precision, null::double precision,
-       null::double precision, null::double precision, null::text, null::text, null::text,
+       null::numeric, null::numeric, null::text, null::text, null::text,
        null::boolean, null::text, null::boolean, null::text, true
 where not exists (select 1 from marts.fct_earthquake)

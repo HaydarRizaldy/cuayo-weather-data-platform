@@ -1,10 +1,11 @@
-<!-- Required on every page that shows BMKG data (PRD §3a): "Sumber: BMKG", source title,
-     access date, direct link. Open-Meteo credit only on pages that use reanalysis. -->
+<!-- BMKG Terms of Use §9.1 (attribution): "Sumber: BMKG", source title, access date and a
+     direct link, on every page that shows BMKG data. See docs/compliance/BMKG.md. -->
 <script>
 	export let accessDate = '';
 	export let title = 'Prakiraan Cuaca';
 	export let link = 'https://www.bmkg.go.id/publik/cuaca/';
 	export let reanalysis = true;
+	export let derived = false;
 </script>
 
 <div class="mt-10 border-t pt-4 text-sm text-gray-600">
@@ -12,8 +13,13 @@
 		<strong>Sumber: BMKG</strong> — <em>{title}</em>, Badan Meteorologi, Klimatologi, dan
 		Geofisika, diakses {accessDate},
 		<a href={link} target="_blank" rel="noopener">{link}</a>.
-		Used non-commercially; public republication awaits BMKG's written permission.
 	</p>
+	{#if derived}
+		<p class="mt-2">
+			Analysis on this page is by CUAYO, derived from BMKG data; it is not an official BMKG
+			product.
+		</p>
+	{/if}
 	{#if reanalysis}
 		<p class="mt-2">
 			Historical weather: reanalysis from

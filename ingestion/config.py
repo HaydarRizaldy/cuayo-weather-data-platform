@@ -16,7 +16,8 @@ MIGRATIONS_DIR = ROOT / "migrations"
 BMKG_FORECAST_URL = "https://www.bmkg.go.id/publik/cuaca/{adm4}"
 USER_AGENT = "cuayo-weather-data-platform/0.1 (+https://github.com/HaydarRizaldy)"
 
-# BMKG limit: 60 requests/minute/IP. ~1 req/s for 27 locations stays well under it.
+# BMKG limit: 60 requests/minute/IP. Sequential mode paces ~1 req/s; parallel mode uses
+# ingestion.http.RateLimiter (45/min, retries included). See docs/compliance/BMKG.md.
 REQUEST_INTERVAL_S = 1.1
 
 

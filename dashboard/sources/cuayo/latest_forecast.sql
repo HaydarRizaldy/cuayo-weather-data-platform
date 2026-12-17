@@ -16,12 +16,13 @@ select
     f.wind_speed_kmh,
     f.precipitation_mm,
     case when f.precipitation_mm is null then 'not reported'
-         else to_char(f.precipitation_mm, 'FM990.0') || ' mm' end as rainfall,
+         -- exact stored value (no rounding): BMKG Terms §9.4 data integrity
+         else f.precipitation_mm::numeric::text || ' mm' end as rainfall,
     w.weather_desc_en                                         as weather
 from marts.mart_latest_forecast f
 join marts.dim_location l using (adm4)
 left join marts.dim_weather_condition w using (weather_code)
 ) s
 union all
-select null::text, null::text, null::text, null::boolean, null::boolean, null::text, null::timestamptz, null::int, null::double precision, null::double precision, null::double precision, null::double precision, null::text, null::text, true
+select null::text, null::text, null::text, null::boolean, null::boolean, null::text, null::timestamptz, null::int, null::numeric, null::numeric, null::numeric, null::numeric, null::text, null::text, true
 where not exists (select 1 from marts.mart_latest_forecast)

@@ -182,7 +182,7 @@ def run(
     workers == 1: one at a time on `conn`, `interval_s` apart (simple; used by tests).
     workers > 1:  that many locations at once, each worker thread with its OWN connection
                   from `conn_factory` (so each location is still its own transaction, F5),
-                  request starts capped by `limiter` (<= 50/min, BMKG allows 60).
+                  every request attempt capped by `limiter` (<= 45/min, BMKG allows 60).
     """
     summary = RunSummary(run_id=uuid.uuid4())
     if workers <= 1 or conn_factory is None:
@@ -207,8 +207,10 @@ def run(
             local.conn = conn_factory()
             with opened_lock:
                 opened.append(local.conn)
-        limiter.acquire()
-        return collect_location(local.conn, client, loc, summary.run_id, **fetch_kw)
+        # the limiter is applied inside fetch, to every attempt (retries included)
+        return collect_location(
+            local.conn, client, loc, summary.run_id, limiter=limiter, **fetch_kw
+        )
 
     try:
         with ThreadPoolExecutor(max_workers=workers) as pool:
