@@ -12,3 +12,9 @@ cuayo:
       sslmode: "{{ env_var('DBT_SSLMODE', 'prefer') }}"
       schema: analytics
       threads: 4
+      # Neon free-tier compute can restart or suspend; a dropped connection
+      # ("SSL SYSCALL error: EOF detected", seen 2026-12-17) is retried, and keepalives
+      # stop idle connections from being cut during long models.
+      retries: 2
+      keepalives_idle: 30
+      connect_timeout: 30
