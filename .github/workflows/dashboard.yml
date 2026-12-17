@@ -2,7 +2,7 @@ name: dashboard
 
 # Daily PRIVATE build of the Evidence dashboard from production, using the read-only
 # cuayo_reader role. Saved as a workflow artifact (downloadable by repo members only).
-# Not deployed: public hosting waits for BMKG's written permission (PRD §3a).
+# Not deployed publicly: that is the owner's decision (PRD §3a, docs/compliance/BMKG.md).
 on:
   schedule:
     - cron: "17 2 * * *"   # 09:17 WIB, after daily.yml has rebuilt the marts
