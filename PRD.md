@@ -1,0 +1,260 @@
+# PRD — Cuayo Weather Data Platform (v1.3)
+
+Status: in build · M0–M1 done 2026-12-17 · Neon tooling set up (§4a) · v1.3
+Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
+
+---
+
+## 1. Summary
+
+An end-to-end data platform that collects BMKG weather forecasts for 15 Indonesian locations several times a day, plus historical actual weather from Open-Meteo and BMKG earthquake events. Data is loaded idempotently into PostgreSQL, modelled with dbt (raw → staging → marts), quality-checked with tests, run automatically on a schedule, and published as a live dashboard that answers:
+
+> **How accurate are BMKG's 3-day forecasts, and how does accuracy fall with lead time?**
+
+**Portfolio goal:** a reviewer can follow data from a public API to a live dashboard, and see how quality is enforced and how failures are handled.
+
+## 2. Goals and non-goals
+
+**Goals**
+1. Scheduled, idempotent, incremental ingestion from public sources.
+2. A dimensional model in Postgres, built and tested with dbt.
+3. An automated test for every failure scenario in §8.
+4. CI that proves the pipeline builds and tests pass on every pull request.
+5. A live public dashboard (Evidence.dev on Vercel) and a portfolio case study, based on real accumulated data.
+6. Earthquake events as a second, event-shaped data flow (M9).
+
+**Non-goals (v1):** streaming, Spark/lakehouse, ML forecasting, other domains (BPS, IDX), user accounts/auth, Kubernetes.
+
+## 3. Data sources
+
+| | BMKG public forecast | Open-Meteo Historical | BMKG earthquakes (M9) |
+|---|---|---|---|
+| Endpoint | `api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<code>` — 301-redirects to `www.bmkg.go.id/publik/cuaca/<adm4>`; client follows redirects **(verified)** | `archive-api.open-meteo.com/v1/archive` **(verified)** | `www.bmkg.go.id/publik/gempa` (latest), `/gempa/m5` (15 recent M5+), `/gempa/dirasakan` (15 recent felt); old `data.bmkg.go.id/DataMKG/TEWS/*.json` URLs redirect there **(verified)** |
+| Content | ~20 steps, 3-hourly, ~2.75 days ahead. Per step: `datetime` (UTC), `local_datetime`, `analysis_date`, `t`, `hu`, `tcc`, `tp`, `weather` (+ `weather_desc`, `_en`), `ws`, `wd`/`wd_deg`/`wd_to`, `vs`/`vs_text` (often null) **(verified)** | Hourly `temperature_2m` (°C), `relative_humidity_2m` (%), `precipitation` (mm), `cloud_cover` (%), `wind_speed_10m` (km/h), `wind_direction_10m` (°), `weather_code` (WMO) **(verified)** | `Tanggal`, `Jam`, `DateTime` (UTC ISO), `Coordinates`, `Lintang`, `Bujur`, `Magnitude`, `Kedalaman`, `Wilayah`, `Potensi` (m5/latest), `Dirasakan` (felt/latest), `Shakemap` (latest) **(verified)** |
+| Issue time | `analysis_date`, e.g. `2026-12-17T00:00:00`, no offset; treated as UTC (first step is `06:00Z` with `time_index "6-7"`) **(verified; UTC reading to confirm by publish-time observation)** | — | No event id: key is `(DateTime, Coordinates)` | Forecasts are updated **2 times a day** (BMKG docs). |
+| History | **None** — starts the day we start collecting (first rows 2026-12-17) | Data available up to **yesterday** (not a 5-day lag); recent days are provisional and can be revised **(verified)** | Only the latest ~15 per feed — accumulate from M9 |
+| Auth | None **(verified)** | None (non-commercial) **(verified)** | None **(verified)** |
+| Limits | **60 requests/minute per IP** (BMKG docs). We send 15 requests per run at ~1/s. Responses are Cloudflare-cached (`s-maxage=60`). Note: GitHub-hosted runners share IPs with other users, so a 429 is possible even at our volume — handled by F2. | `X-RateLimit-Limit: 600` per 60 s **(verified)** | Assumed the same 60/min/IP |
+| Attribution | Required wording **"Sumber: BMKG"**, plus the source title, access date, author (if available) and a direct link to the source (BMKG docs). See §3a. | CC BY 4.0 ("Weather data by Open-Meteo.com", with link) | Same BMKG rule |
+| Units | `t` °C, `hu` %, `tcc` %, `tp` mm, `wd_deg` °, **`ws` km/h** (km/jam); visibility is **`vs_text`, in km** — `vs` is not the field to use (confirmed by the owner) | as above | `Kedalaman` in km, `Magnitude` as text |
+
+## 3a. BMKG terms: attribution and written permission ⚠️
+
+BMKG requires **written permission** for **republishing** its data, **third-party integration**, and **commercial use**. This project touches the first two, so it is a **gate before anything public**:
+
+| Activity | Touches | Status / rule |
+|---|---|---|
+| Collecting forecasts into a private database for analysis | Personal use | Proceeding |
+| GitHub repo containing BMKG responses (`tests/fixtures/recorded/*.json`) | Republishing (small sample) | **Repo created private** until permission is confirmed; before going public, either get permission or replace the fixtures with synthetic payloads of the same shape |
+| Live Evidence dashboard on Vercel showing BMKG forecasts and derived accuracy figures | Republishing + third-party integration | **Blocked until written permission** (M7 public deploy gate). The dashboard can be built and previewed privately meanwhile |
+| Portfolio case study with charts/numbers derived from BMKG data | Republishing (derived) | Covered by the same permission request |
+| Commercial use | — | Not planned; the project stays non-commercial |
+
+**Action:** email BMKG requesting written permission for non-commercial, attributed republishing of forecast and earthquake data in a public portfolio dashboard and repository (describe the dashboard, the attribution text and the link). Record the reply and its date in §14. If permission is refused, the public deliverables switch to Open-Meteo-only views plus a private-data write-up, and the BMKG fixtures become synthetic.
+
+**Attribution format** (every page, README and chart that shows BMKG data):
+
+> Sumber: BMKG — *Prakiraan Cuaca* (Badan Meteorologi, Klimatologi, dan Geofisika), diakses <access date>, https://www.bmkg.go.id/... (direct link to the source page or API endpoint)
+
+Earthquake pages use the same format with the earthquake source title and link. The access date is the date of the data shown (the dashboard prints the latest `first_seen_at`).
+
+**Honesty caveat:** Open-Meteo's archive is **reanalysis** (a model's best estimate of the weather that happened), not station readings. The dashboard and case study say "forecast vs reanalysis", never "vs ground truth".
+
+**Locations (verified 2026-12-17):** 15 villages, all checked against the live API, stored in `dbt/seeds/locations.csv` (`adm4`, name, city, province, region, timezone, lat, lon):
+
+| Region | Cities (BMKG timezone) |
+|---|---|
+| Sumatra | Medan, Padang, Palembang (Asia/Jakarta, WIB) |
+| Java | Jakarta Pusat, Yogyakarta, Surabaya (WIB) |
+| Kalimantan | Pontianak (Asia/Pontianak, WIB), Balikpapan, Banjarmasin (Asia/Makassar, WITA) |
+| Sulawesi | Manado, Makassar (WITA) |
+| Bali–Nusa Tenggara | Denpasar, Kupang (WITA) |
+| Maluku–Papua | Ambon, Jayapura (Asia/Jayapura, WIT) |
+
+Village codes in Ambon use the `20xx` series (e.g. `81.71.02.2001`), not `10xx`.
+
+## 4. Architecture
+
+```
+BMKG forecast ─┐                          ┌─ dbt: staging → intermediate → marts ─┐
+Open-Meteo ────┼─ Python ingestion ─▶ Postgres raw/ops ─▶                       ├─▶ Evidence.dev ─▶ Vercel (live link)
+BMKG quakes ───┘  (validate, load)     (Neon free tier)                         │   rebuilt daily
+         ▲                                                     dbt tests + source freshness
+         └───────── Dagster assets & schedules ◀── GitHub Actions cron ─────────┘
+CI (pull requests): ruff → pytest (recorded + broken responses) → migrate → dbt build on a test Postgres
+```
+
+- **Database:** Neon Postgres, free tier. Separate roles: `ingest` (write raw/ops), `transform` (dbt), `reader` (read-only marts, used by Evidence).
+- **Scheduling:** GitHub Actions cron runs the Dagster job (free for public repos).
+- **Local:** no Docker on the dev machine, so local work and tests use a Neon **`test` branch** (`TEST_DATABASE_URL` in `.env.local`, which `neon init` writes and git ignores). Production data lives on the `production` branch. CI uses a throwaway Postgres service container. Dagster UI and Evidence run directly with `uv` / `npm`.
+- **Dashboard:** Evidence project in `dashboard/`, built in GitHub Actions after each daily ingest using the `reader` role, deployed to Vercel as a static site. Data is public, so it's fine to embed in the build.
+
+**Gotchas designed around:** GitHub cron can start minutes late (the pipeline doesn't depend on exact times); GitHub disables scheduled workflows in public repos after 60 days without activity (caught by the freshness check, F7).
+
+## 4a. Neon setup and working conventions
+
+**Project:** `cuayo-weather-data-platform`, Neon free tier. Only Postgres is used — no Neon Auth, Object Storage, Functions, AI Gateway or Realtime (none fit this project; see §2 non-goals). No `neon.ts`: it declares those services, and this repo needs none (`neon init --no-config`).
+
+**Branches**
+
+| Branch | Holds | Used by |
+|---|---|---|
+| `production` | Real collected data | Hourly collector (GitHub Actions), dbt, Evidence |
+| `test` | Throwaway; tests truncate tables | Local `pytest` (`TEST_DATABASE_URL`) |
+| `dev-<feature>` (from M2) | Copy-on-write copy of production for a schema change | `neon checkout dev-<feature> --create`, then `neon diff` to review schema changes before merging |
+
+CI does not touch Neon — it uses a Postgres service container.
+
+**Local files (both git-ignored)**
+- `.neon` — link file: org, project, current branch. No secrets.
+- `.env.local` — written by `neon init` / `neon checkout`: `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX`, plus our `TEST_DATABASE_URL`. Never printed or committed.
+
+**Connections:** app traffic (collector, dbt, Evidence) uses the **pooled** `DATABASE_URL`. Migrations should use `DATABASE_URL_UNPOOLED` (a direct connection is safer for DDL); the M1 migration ran on the pooled URL without issue — switch in M2.
+
+## 5. Data model
+
+All timestamps stored in **UTC**. BMKG local times (WIB/WITA/WIT) are converted per location timezone, with a test per zone.
+
+**`raw` schema** (append-only, written only by ingestion)
+
+| Table | Key / idempotency | Notes |
+|---|---|---|
+| `raw.bmkg_forecast` | unique `(adm4, analysis_date, payload_sha256)` — a re-publish with the same issue time but different content is kept as a new row | Full JSON payload, `first_seen_at`, `http_status`, `run_id` |
+| `raw.openmeteo_hourly` | unique `(location_id, valid_date, payload_sha256)` | One payload per location per day |
+| `raw.bmkg_earthquake` | unique `(event_datetime, coordinates)` | M9 |
+| `raw.quarantine` | `id` | Payloads that failed validation, with error and source; never loaded further |
+
+**`ops` schema:** `ops.ingestion_run` — one row per source × location per run: run id, start/end, status (`success` / `unchanged` / `quarantined` / `failed`), rows inserted, attempts, error. A run is "partial" when some locations failed; the job exits non-zero only if **all** failed.
+
+**dbt staging** (views, typed, units normalised): `stg_bmkg__forecast` (location × issued_at × valid_at), `stg_openmeteo__hourly` (location × valid_at), `stg_bmkg__earthquake` (one row per event).
+
+**dbt marts**
+
+| Model | Grain | Purpose |
+|---|---|---|
+| `dim_location` | location | From the seed |
+| `dim_datetime` | hour (UTC) with local-time columns per zone | Joins and filters |
+| `dim_weather_condition` | BMKG weather code | Labels |
+| `fct_forecast_snapshot` | location × issued_at × valid_at | **Every** forecast version kept; `lead_hours = valid_at − issued_at`; incremental on `issued_at` |
+| `fct_weather_actual` | location × valid_at | Reanalysis; incremental merge (recent values revise) |
+| `fct_forecast_accuracy` | location × valid_at × lead bucket (0–24 / 24–48 / 48–72 h) | Temperature error (absolute and signed), rain hit/miss, humidity error |
+| `mart_latest_forecast` | location × valid_at | Newest forecast only, for the "now" view |
+| `fct_earthquake` | event | Magnitude, depth, region, felt flag (M9) |
+
+Forecast and reanalysis join only at matching hours (BMKG is 3-hourly, Open-Meteo hourly). Unmatched forecast times are counted and excluded, never filled in.
+
+ERD and dbt-docs lineage go in `docs/`.
+
+## 6. Idempotency and incremental loading
+
+- **BMKG forecast:** the API has no "changed since", so each run fetches the current forecast for every location; `INSERT … ON CONFLICT DO NOTHING` stores an unchanged forecast once. **Running the same job twice adds zero rows** (acceptance test).
+- **Open-Meteo:** per-location watermark (latest date loaded). Each run fetches from watermark − 7 days to yesterday and upserts, so provisional recent values get replaced when revised. Daily partitions allow re-running a single day.
+- **Earthquakes:** fetch the recent-events feeds each run; dedupe on the event key.
+- **dbt:** facts are `incremental` with `unique_key` merge. A full refresh must produce identical row counts and checksums to incremental runs (acceptance test).
+- **Transactions:** one transaction per location load — never half-loaded.
+
+## 7. Orchestration (Dagster)
+
+| Asset | Schedule | Notes |
+|---|---|---|
+| `bmkg_forecast_raw` | **hourly at :17** (odd minute: GitHub's scheduler is busiest at :00) | 15 requests per run at ~1/s (limit: 60/min/IP). BMKG updates **twice a day**, so most hourly runs find nothing new (stored once, logged as `unchanged`); hourly polling pins each new version's publish time to within an hour via `first_seen_at`. Once a week of data shows the publish times, narrow to ~4 runs/day around them to save GitHub minutes and Neon compute. |
+| `openmeteo_hourly_raw` | daily, partitioned by day | Backfill supported |
+| `bmkg_earthquake_raw` | every 1 h (M9) | |
+| dbt assets (`dagster-dbt`) | after raw assets | `dbt build` = run + test |
+| `evidence_build` | daily after dbt | Triggers the Vercel deploy |
+
+Retries: 3 attempts, exponential backoff with jitter. A failing location is logged and the rest continue; the run ends `partial`, not `failed`.
+
+## 8. Failure scenarios (each has an automated test)
+
+| # | Scenario | Expected behaviour | Test |
+|---|---|---|---|
+| F1 | API timeout / 5xx | Retry ×3, then mark that location failed; others load | pytest, mocked 503/timeout |
+| F2 | Rate limited (429) | Back off, honour `Retry-After` | pytest, mocked 429 |
+| F3 | Response schema changes | Validation fails → `raw.quarantine`; nothing reaches staging; run flagged | pytest, broken fixture |
+| F4 | Bad values: null key, duplicate, temperature 999, out-of-range timestamp | dbt tests fail the build (`not_null`, `unique`, `accepted_range`, custom timestamp checks) | Bad rows seeded in CI; expected-failure step must fail |
+| F5 | DB insert fails midway | Transaction rolls back; re-run loads cleanly, no duplicates | pytest, error after N rows |
+| F6 | Job killed midway | Re-run is safe; only failed partitions re-run | pytest + Dagster run on test DB |
+| F7 | Pipeline silently stops (e.g. 60-day cron disable) | Two checks: no successful fetch in `ops.ingestion_run` for 3 h; no new BMKG `analysis_date` for 18 h (forecasts arrive every ~12 h, so 12 h would flap) | Freshness check in scheduled workflow |
+| F8 | Same job run twice | Zero new rows | pytest |
+
+The case study shows real logs from F1, F3 and F4.
+
+## 9. Repository structure
+
+```
+cuayo-weather-data-platform/
+├─ README.md                 architecture, setup, decisions, screenshots
+├─ PRD.md                    this file
+├─ .neon / .env.local        Neon link + connection strings (git-ignored, see §4a)
+├─ pyproject.toml            uv-managed: ruff, pytest, pydantic, httpx, dagster, dagster-dbt, dbt-postgres
+├─ migrations/               raw + ops DDL (numbered plain SQL)
+├─ ingestion/                clients/{bmkg,openmeteo,earthquake}.py · models.py (pydantic) · load.py
+├─ orchestration/            definitions.py · assets.py · schedules.py · resources.py
+├─ dbt/                      models/{staging,intermediate,marts} · seeds/{locations,weather_codes}.csv · tests/ · macros/
+├─ dashboard/                Evidence project (pages/*.md, sources/)
+├─ tests/                    fixtures/{recorded,broken}/ · test_ingestion.py · test_idempotency.py · test_failures.py
+├─ docs/                     architecture.png · erd.png · case-study screenshots
+└─ .github/workflows/        ci.yml (PRs) · ingest.yml (cron) · dashboard.yml (daily build + deploy)
+```
+
+## 10. CI/CD
+
+- **`ci.yml`** (every PR): ruff → pytest (F1–F8) → Postgres service + migrations → load recorded fixtures → `dbt build` → bad-data step must fail → `dbt docs generate` (artifact) → Evidence build check.
+- **`ingest.yml`** (cron): Dagster job against Neon, then `dbt source freshness`.
+- **`dashboard.yml`** (daily, after ingest): Evidence build with the `reader` role → deploy to Vercel.
+- Secrets: Neon `production` connection string(s) as GitHub secrets (`DATABASE_URL`; per-role strings from M7), Vercel token. BMKG and Open-Meteo need no API keys **(verified)**.
+
+## 11. Storage (measured 2026-12-17)
+
+A stored BMKG payload is **~1.8–2.0 KB** (Postgres-compressed JSONB). Even if every hourly fetch were new, that's 15 × 24 × 2 KB ≈ 0.7 MB/day ≈ 260 MB/year; with dedup (only changed forecasts stored) it's a small fraction of that. The whole database after the first run: ~8 MB. Neon's free storage is not a constraint; no retention policy needed in v1. Still to check: Neon free-tier **compute hours** with hourly wake-ups (§15).
+
+## 12. Milestones and schedule
+
+| Session | Milestones | Acceptance check | Status |
+|---|---|---|---|
+| 1 | M0 repo + Neon + migrations; M1 API verification + BMKG collector | Verified facts in §3; collector writes to production; F1, F2, F3, F5, F8 tests pass | **Done locally 2026-12-17** — hourly schedule goes live once the GitHub repo exists |
+| 2–3 | M2 Open-Meteo backfill + watermark, quarantine for all sources; M3 Dagster assets/schedules run by GitHub Actions | 1-year backfill for 15 locations; F6 passes; scheduled run visible in Dagster and Actions | |
+| 4–5 | M4 dbt staging + marts; M5 data tests + freshness; M6 CI complete + dbt docs | `dbt build` passes; full refresh = incremental; F4, F7 pass; CI fails on purpose on bad rows | |
+| 6 | M7 Evidence dashboard on Vercel; M9 earthquakes | Built and previewed privately; **public Vercel link only after BMKG written permission (§3a)**; accuracy page shows "N days collected"; earthquake dedup test passes | |
+| 7 | M8 README, diagrams, draft case study on the portfolio site | Reviewer runs it locally in < 10 min | |
+| ~4 weeks after collection starts | Publish the accuracy finding in the case study | ≥ 4 weeks of forecast-vs-reanalysis pairs | |
+
+First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (forecast horizon + 1-day reanalysis delay).
+
+## 13. Success criteria
+
+- Every failure scenario in §8 has a passing automated test.
+- Scheduled pipeline has run ≥ 4 weeks with freshness passing (gaps explained).
+- Running twice adds zero rows; full refresh = incremental.
+- The case study states one measured accuracy finding, labelled "vs reanalysis", with its data-point count.
+- With BMKG's written permission on record, the dashboard is reachable at a public Vercel URL and carries the §3a attribution on every BMKG page.
+
+## 14. Decisions log
+
+| Date | Decision |
+|---|---|
+| 2026-12-17 | 15 locations across WIB/WITA/WIT |
+| 2026-12-17 | Dashboard: Evidence.dev, deployed to Vercel (live link) |
+| 2026-12-17 | Database: Neon free tier |
+| 2026-12-17 | Name: cuayo-weather-data-platform |
+| 2026-12-17 | Earthquake flow kept as M9 (in scope) |
+| 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
+| 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
+| 2026-12-17 | BMKG written permission required for republishing / third-party integration / commercial use → GitHub repo private, public dashboard gated (§3a) |
+| 2026-12-17 | Neon: `production` branch for data, `test` branch for tests |
+| 2026-12-17 | No Docker locally; Docker Compose dropped from v1 |
+| 2026-12-17 | 15 locations fixed (§3) |
+| 2026-12-17 | Neon: Postgres only, no `neon.ts` (§4a) |
+| 2026-12-17 | Per-feature Neon branches (`dev-<feature>`) for schema changes from M2 on |
+
+## 15. Open items
+
+| Item | How to close |
+|---|---|
+| **BMKG written permission** (republishing, third-party integration) | Email BMKG (§3a). **Blocks:** making the repo public with real fixtures, and the public M7 dashboard |
+| ~~BMKG rate limit, attribution, units~~ | Closed 2026-12-17 (§3) |
+| `analysis_date` really UTC | Compare `first_seen_at` of new versions with `analysis_date` after a few days of hourly collection |
+| Neon free-tier compute hours vs hourly wake-ups | Check usage in the Neon console after the first week |
+| GitHub repo (public) + `DATABASE_URL` secret | Needed before the hourly schedule can run — awaiting the owner's go-ahead |
+| Migrations on the unpooled URL | Switch `ingestion.db` to `DATABASE_URL_UNPOOLED` in M2 |

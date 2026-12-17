@@ -1,0 +1,16 @@
+adm4,location_name,city,province,region,timezone,lat,lon
+12.71.01.1001,Pasar Baru,Kota Medan,Sumatera Utara,Sumatra,Asia/Jakarta,3.583985458,98.6847407431
+13.71.01.1001,Belakang Pondok,Kota Padang,Sumatera Barat,Sumatra,Asia/Jakarta,-0.9556523519,100.3624567146
+16.71.01.1001,Tiga-puluh-lima Ilir,Kota Palembang,Sumatera Selatan,Sumatra,Asia/Jakarta,-3.0080242465,104.7436045632
+31.71.03.1001,Kemayoran,Kota Adm. Jakarta Pusat,DKI Jakarta,Java,Asia/Jakarta,-6.1647214778,106.8453837867
+34.71.01.1001,Kricak,Kota Yogyakarta,DI Yogyakarta,Java,Asia/Jakarta,-7.7735987808,110.3571889625
+35.78.01.1001,Karang Pilang,Kota Surabaya,Jawa Timur,Java,Asia/Jakarta,-7.3405771727,112.6899367157
+61.71.05.1001,Sungaibangkong,Kota Pontianak,Kalimantan Barat,Kalimantan,Asia/Pontianak,-0.0427610055,109.3157650939
+64.71.01.1001,Manggar,Kota Balikpapan,Kalimantan Timur,Kalimantan,Asia/Makassar,-1.2144233439,116.9377421803
+63.71.01.1001,Mantuil,Kota Banjarmasin,Kalimantan Selatan,Kalimantan,Asia/Makassar,-3.3564628478,114.5468672299
+71.71.01.1001,Molas,Kota Manado,Sulawesi Utara,Sulawesi,Asia/Makassar,1.5443779179,124.8417447349
+73.71.01.1001,Bontorannu,Kota Makassar,Sulawesi Selatan,Sulawesi,Asia/Makassar,-5.1621812207,119.4042520292
+51.71.01.1001,Serangan,Kota Denpasar,Bali,Bali-Nusa Tenggara,Asia/Makassar,-8.7362586735,115.2321098598
+53.71.01.1001,Namosain,Kota Kupang,Nusa Tenggara Timur,Bali-Nusa Tenggara,Asia/Makassar,-10.175663957,123.5533510525
+81.71.02.2001,Hative Kecil,Kota Ambon,Maluku,Maluku-Papua,Asia/Jayapura,-3.6719801342,128.2024398518
+91.71.01.1001,Gurabesi,Kota Jayapura,Papua,Maluku-Papua,Asia/Jayapura,-2.5264449691,140.6568889518

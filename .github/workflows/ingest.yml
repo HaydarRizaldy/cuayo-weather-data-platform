@@ -1,0 +1,29 @@
+name: ingest
+
+# Hourly BMKG forecast collection. Odd minute on purpose: GitHub's scheduler is
+# busiest (and most delayed) at the top of the hour.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ingest
+  cancel-in-progress: false
+
+jobs:
+  bmkg-forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --no-dev
+      - name: Apply migrations
+        run: uv run python -m ingestion.db
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      - name: Collect BMKG forecasts
+        run: uv run python -m ingestion.bmkg_forecast
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
