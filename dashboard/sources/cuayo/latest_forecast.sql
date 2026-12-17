@@ -21,8 +21,8 @@ select
     w.weather_desc_en                                         as weather
 from marts.mart_latest_forecast f
 join marts.dim_location l using (adm4)
-where l.is_active   -- current monitoring list only
 left join marts.dim_weather_condition w using (weather_code)
+where l.is_active   -- current monitoring list only
 ) s
 union all
 select null::text, null::text, null::text, null::boolean, null::boolean, null::text, null::timestamptz, null::int, null::numeric, null::numeric, null::numeric, null::numeric, null::text, null::text, true
