@@ -36,7 +36,7 @@ An end-to-end data platform that collects BMKG weather forecasts for 15 Indonesi
 | Auth | None **(verified)** | None (non-commercial) **(verified)** | None **(verified)** |
 | Limits | **60 requests/minute per IP** (BMKG docs). We send 15 requests per run at ~1/s. Responses are Cloudflare-cached (`s-maxage=60`). Note: GitHub-hosted runners share IPs with other users, so a 429 is possible even at our volume — handled by F2. | `X-RateLimit-Limit: 600` per 60 s **(verified)** | Assumed the same 60/min/IP |
 | Attribution | Required wording **"Sumber: BMKG"**, plus the source title, access date, author (if available) and a direct link to the source (BMKG docs). See §3a. | CC BY 4.0 ("Weather data by Open-Meteo.com", with link) | Same BMKG rule |
-| Units | `t` °C, `hu` %, `tcc` %, `tp` mm, `wd_deg` °, **`ws` km/h** (km/jam); visibility is **`vs_text`, in km** — `vs` is not the field to use (confirmed by the owner) | as above | `Kedalaman` in km, `Magnitude` as text |
+| Units | `t` °C, `hu` %, `tcc` %, `tp` mm, `wd_deg` °, **`ws` km/h** (km/jam); visibility is **`vs_text`, in km** — `vs` is not the field to use (confirmed by the owner). **Measures can be missing:** on 2026-12-17, `tp` was absent for 10 of 15 locations (even with \"Hujan Ringan\"); missing = unknown → null, never 0. Only `datetime`, `local_datetime`, `analysis_date` and `t` are required | as above | `Kedalaman` in km, `Magnitude` as text |
 
 ## 3a. BMKG terms: attribution and written permission ⚠️
 
