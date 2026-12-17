@@ -15,3 +15,4 @@ dashboard/build/
 .DS_Store
 .neon
 dbt/.user.yml
+.reader_url

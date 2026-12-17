@@ -1,0 +1,39 @@
+name: dashboard
+
+# Daily PRIVATE build of the Evidence dashboard from production, using the read-only
+# cuayo_reader role. Saved as a workflow artifact (downloadable by repo members only).
+# Not deployed: public hosting waits for BMKG's written permission (PRD §3a).
+on:
+  schedule:
+    - cron: "17 2 * * *"   # 09:17 WIB, after daily.yml has rebuilt the marts
+  workflow_dispatch:
+
+concurrency:
+  group: dashboard
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      READER_DATABASE_URL: ${{ secrets.READER_DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: uv sync --frozen --no-dev
+      - name: Evidence source variables
+        run: uv run python scripts/dashboard_env.py READER_DATABASE_URL >> "$GITHUB_ENV"
+      - name: Build dashboard
+        working-directory: dashboard
+        run: npm ci && npm run sources && npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cuayo-dashboard
+          path: dashboard/build
+          retention-days: 7
