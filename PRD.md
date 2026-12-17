@@ -307,3 +307,14 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | Neon free-tier compute hours vs hourly wake-ups | Check usage in the Neon console after the first week |
 | GitHub repo (public) + `DATABASE_URL` secret | Needed before the hourly schedule can run — awaiting the owner's go-ahead |
 | ~~Migrations on the unpooled URL~~ | Done in M2 |
+
+## 16. Queued data requirements (2026-12-17)
+
+To be completed **after** the Session 4 milestones (M7, M9) and reported in the Session 4 report: findings, fixes, test results and documentation updates.
+
+| # | Requirement | Preliminary assessment (unverified) |
+|---|---|---|
+| R1 | **Grain and joins:** forecasts unique by location × issued_at × valid_at; the BMKG ↔ Open-Meteo join adds no duplicates or wrong matches; report how many forecast rows are excluded as unmatched | Grain enforced by the raw primary key and a staging uniqueness test. Join is on (location, hour) against a table unique on that key, so it shouldn't fan out — but there's **no uniqueness test on the joined output** yet, no check that BMKG times fall exactly on the hour (an off-hour time would silently drop), and **no count of unmatched rows** |
+| R2 | **Timezones:** all stored timestamps UTC; WIB/WITA/WIT conversions correct, with automated tests for all three | Times are stored as UTC `timestamptz`, except `raw.bmkg_forecast_step.local_datetime`, which keeps BMKG's local wall-clock time as given (needs a decision: keep as an audit column with a consistency test, or drop). **No timezone tests exist yet** |
+| R3 | **Rainfall NULLs:** never 0; a test or metric on the missing rate; NULL and 0 distinguishable through models and dashboard | Stored as NULL; a warn-level test at 60% missing and a daily missing-rate metric exist. **Gap:** the 3-hour actual-rain sum skips missing hours, so a partly missing window under-counts rain instead of becoming NULL. Dashboard not built yet |
+| R4 | **Model validation:** dimension relationships, fact grain, incremental loading, uniqueness; full refresh = incremental | Incremental = full refresh is checked in CI. **Gaps:** no relationship tests from facts/marts to `dim_location`, and not every fact model has a grain test |
