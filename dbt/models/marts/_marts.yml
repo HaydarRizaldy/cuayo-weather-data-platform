@@ -127,6 +127,23 @@ models:
               arguments: {max_value: 0}
               config: {severity: warn}
 
+  - name: fct_earthquake
+    description: >
+      One row per BMKG earthquake event, with WIB/WITA/WIT local times. possible_duplicate
+      flags another event within 2 minutes and 100 km (a likely BMKG revision under a new
+      key); flagged events are shown, never silently merged.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [event_time, coordinates]
+    columns:
+      - name: possible_duplicate
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [false]
+              config: {severity: warn}
+
   - name: mart_pipeline_health
     description: Daily run outcomes per source, plus BMKG rainfall completeness.
     data_tests:

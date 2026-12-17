@@ -38,7 +38,8 @@ def db():
     with conn.transaction():
         conn.execute(
             "truncate raw.bmkg_forecast, raw.bmkg_forecast_step, raw.openmeteo_response,"
-            " raw.openmeteo_hourly, raw.quarantine, ops.ingestion_run"
+            " raw.openmeteo_hourly, raw.bmkg_earthquake, raw.bmkg_earthquake_response,"
+            " raw.quarantine, ops.ingestion_run"
         )
     yield conn
     conn.close()

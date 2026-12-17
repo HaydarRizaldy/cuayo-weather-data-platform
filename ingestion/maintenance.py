@@ -29,7 +29,12 @@ def prune_raw(conn: psycopg.Connection, days: int = RAW_RETENTION_DAYS) -> dict[
             " where fetched_at < now() - make_interval(days => %s)",
             (days,),
         ).rowcount
-    return {"bmkg_forecast": bmkg, "openmeteo_response": om}
+        quakes = conn.execute(
+            "delete from raw.bmkg_earthquake_response"
+            " where fetched_at < now() - make_interval(days => %s)",
+            (days,),
+        ).rowcount
+    return {"bmkg_forecast": bmkg, "openmeteo_response": om, "bmkg_earthquake_response": quakes}
 
 
 def main() -> int:

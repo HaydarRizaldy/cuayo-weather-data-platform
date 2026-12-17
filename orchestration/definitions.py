@@ -33,7 +33,7 @@ from dagster import (
 )
 from dagster_dbt import DagsterDbtTranslator, DbtCliResource, DbtProject, dbt_assets
 
-from ingestion import bmkg_forecast, maintenance, openmeteo
+from ingestion import bmkg_forecast, earthquake, maintenance, openmeteo
 from ingestion.config import load_locations
 from ingestion.db import connect
 from ingestion.http import make_client
@@ -70,6 +70,15 @@ def bmkg_forecast_raw(context: AssetExecutionContext) -> MaterializeResult:
         summary = bmkg_forecast.run(conn, client, load_locations())
     context.log.info(f"BMKG statuses: {dict(Counter(summary.statuses.values()))}")
     return _result(summary)
+
+
+@asset(group_name="bmkg", retry_policy=RUN_RETRY, kinds={"python", "postgres"})
+def bmkg_earthquake_raw(context: AssetExecutionContext) -> MaterializeResult:
+    """BMKG earthquake feeds (latest, M5+, felt), one row per event (raw.bmkg_earthquake)."""
+    with connect() as conn, make_client() as client:
+        summary = earthquake.run(conn, client)
+    context.log.info(f"earthquake feeds: {summary.statuses}, new events: {summary.new_events}")
+    return _result(summary, {"new_events": summary.new_events})
 
 
 @asset(group_name="openmeteo", retry_policy=RUN_RETRY, kinds={"python", "postgres"})
@@ -111,6 +120,7 @@ if not dbt_project.manifest_path.exists():  # fresh checkout or CI: build the ma
 SOURCE_TO_ASSET = {
     ("raw", "bmkg_forecast_step"): AssetKey("bmkg_forecast_raw"),
     ("raw", "openmeteo_hourly"): AssetKey("openmeteo_hourly"),
+    ("raw", "bmkg_earthquake"): AssetKey("bmkg_earthquake_raw"),
 }
 
 
@@ -129,7 +139,11 @@ def dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):
     yield from dbt.cli(["build"], context=context).stream()
 
 
-@asset(group_name="maintenance", deps=[bmkg_forecast_raw, openmeteo_hourly], kinds={"postgres"})
+@asset(
+    group_name="maintenance",
+    deps=[bmkg_forecast_raw, openmeteo_hourly, bmkg_earthquake_raw],
+    kinds={"postgres"},
+)
 def raw_retention(context: AssetExecutionContext) -> MaterializeResult:
     """Deletes raw JSONB payloads older than 90 days whose typed rows exist."""
     with connect() as conn:
@@ -138,13 +152,15 @@ def raw_retention(context: AssetExecutionContext) -> MaterializeResult:
     return MaterializeResult(metadata={f"pruned_{k}": v for k, v in pruned.items()})
 
 
-bmkg_forecast_job = define_asset_job("bmkg_forecast_job", selection=[bmkg_forecast_raw])
+bmkg_forecast_job = define_asset_job(
+    "bmkg_forecast_job", selection=[bmkg_forecast_raw, bmkg_earthquake_raw]
+)
 daily_job = define_asset_job(
     "daily_job", selection=AssetSelection.assets(openmeteo_hourly, raw_retention, dbt_models)
 )
 
 defs = Definitions(
-    assets=[bmkg_forecast_raw, openmeteo_hourly, raw_retention, dbt_models],
+    assets=[bmkg_forecast_raw, bmkg_earthquake_raw, openmeteo_hourly, raw_retention, dbt_models],
     resources={"dbt": DbtCliResource(project_dir=dbt_project, profiles_dir=DBT_DIR)},
     jobs=[bmkg_forecast_job, daily_job],
     schedules=[

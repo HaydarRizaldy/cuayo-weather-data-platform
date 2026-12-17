@@ -64,6 +64,33 @@ models:
               arguments: {max_rate: 0.01}
               config: {severity: warn}
 
+  - name: stg_bmkg__earthquake
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [event_time, coordinates]
+    columns:
+      - name: event_time
+        data_tests: [not_null]
+      - name: magnitude
+        data_tests:
+          - not_null
+          - accepted_range: {arguments: {min_value: 0, max_value: 10}}
+      - name: depth_km
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 800}}
+      - name: lat
+        description: BMKG's monitoring area; events outside it are unusual but possible (warn).
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: -20, max_value: 20}
+              config: {severity: warn}
+      - name: lon
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 80, max_value: 150}
+              config: {severity: warn}
+
   - name: stg_ops__ingestion_run
     columns:
       - name: status

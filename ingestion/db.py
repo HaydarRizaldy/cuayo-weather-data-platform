@@ -36,14 +36,32 @@ def migrate(conn: psycopg.Connection) -> list[str]:
     return newly
 
 
-def main() -> None:
-    # DDL over a direct connection (Neon's pooled endpoint is for app traffic).
+def migration_url() -> str:
+    """DDL goes over Neon's direct (unpooled) endpoint — but only when that endpoint is the
+    SAME database as DATABASE_URL. Otherwise (e.g. DATABASE_URL pointed at a dev branch
+    while .env.local's unpooled URL is production) use DATABASE_URL itself, so a migration
+    can never land on a different database than the one you selected."""
     import os
+    from urllib.parse import urlparse
 
     from ingestion.config import _load_dotenv
 
     _load_dotenv()
-    with connect(os.environ.get("DATABASE_URL_UNPOOLED") or None) as conn:
+    pooled = database_url()
+    direct = os.environ.get("DATABASE_URL_UNPOOLED")
+    if not direct:
+        return pooled
+    p, d = urlparse(pooled), urlparse(direct)
+    same = (
+        (p.hostname or "").replace("-pooler", "") == (d.hostname or "")
+        and p.path == d.path
+        and p.username == d.username
+    )
+    return direct if same else pooled
+
+
+def main() -> None:
+    with connect(migration_url()) as conn:
         done = migrate(conn)
     print("applied: " + (", ".join(done) if done else "nothing (up to date)"))
 

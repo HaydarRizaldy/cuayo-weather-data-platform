@@ -45,6 +45,6 @@ but have no reanalysis row. They are excluded from accuracy and listed on the Da
   never as 0 mm. Rain is scored only where both the forecast and the reanalysis are known.
 - **Times** are stored in UTC and shown in each place's local time (WIB, WITA or WIT).
 
-Pages: [Accuracy](/accuracy) · [Latest forecast](/forecast) · [Data quality](/data-quality)
+Pages: [Accuracy](/accuracy) · [Latest forecast](/forecast) · [Data quality](/data-quality) · [Earthquakes](/earthquakes)
 
 <Attribution accessDate={status[0].access_label} />

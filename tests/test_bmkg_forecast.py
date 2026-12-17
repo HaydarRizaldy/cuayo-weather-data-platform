@@ -227,3 +227,17 @@ def test_indonesian_zones_have_fixed_offsets(zone, offset_h):
             datetime(2026, month, 1, tzinfo=ZoneInfo(zone)).utcoffset().total_seconds()
             == offset_h * 3600
         )
+
+
+def test_migrations_never_target_a_different_database(monkeypatch):
+    """Regression: with DATABASE_URL on a dev branch and DATABASE_URL_UNPOOLED on
+    production, migrations must go to the dev branch."""
+    from ingestion import db
+
+    monkeypatch.setattr("ingestion.config._load_dotenv", lambda *a, **k: None)
+    prod_direct = "postgresql://u:p@ep-prod.aws.neon.tech/neondb"
+    monkeypatch.setenv("DATABASE_URL_UNPOOLED", prod_direct)
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@ep-dev-pooler.aws.neon.tech/neondb")
+    assert db.migration_url() == "postgresql://u:p@ep-dev-pooler.aws.neon.tech/neondb"
+    monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@ep-prod-pooler.aws.neon.tech/neondb")
+    assert db.migration_url() == prod_direct

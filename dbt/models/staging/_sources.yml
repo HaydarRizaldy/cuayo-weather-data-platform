@@ -20,6 +20,11 @@ sources:
         freshness:
           warn_after: {count: 48, period: hour}
           error_after: {count: 72, period: hour}
+      - name: bmkg_earthquake
+        description: >
+          BMKG earthquake events, one row per (origin time, coordinates), merged across the
+          latest / M5+ / felt feeds. No freshness check: events are irregular; collector
+          health is watched through ops.ingestion_run.
   - name: ops
     schema: ops
     tables:
