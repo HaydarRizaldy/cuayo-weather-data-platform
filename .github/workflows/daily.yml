@@ -1,19 +1,50 @@
 name: daily
 
 # Daily: Open-Meteo reanalysis, dbt build (models + tests), raw retention — via Dagster —
-# then source freshness (F7).
-# 01:37 UTC = 08:37 WIB: yesterday's reanalysis is available by then.
+# then source freshness (F7), the status report, and the private dashboard build.
+#
+# Trigger: cron-job.org calls workflow_dispatch at 01:37 UTC = 08:37 WIB (yesterday's
+# reanalysis is available by then); GitHub's own scheduler dropped most runs on this repo
+# (docs/operations/scheduling.md). The GitHub schedule below is only a BACKUP two hours
+# later: the guard job skips everything if a daily run already happened today (UTC).
 on:
   schedule:
-    - cron: "37 1 * * *"
+    - cron: "37 3 * * *"
   workflow_dispatch:
 
 concurrency:
   group: daily
   cancel-in-progress: false
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          n=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily.yml --event workflow_dispatch \
+                --created ">=$(date -u +%F)" --json databaseId -q length)
+          if [ "$n" -gt 0 ]; then
+            echo "Backup schedule: a daily run already happened today ($n); skipping."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning title=CUAYO::No daily run from cron-job.org today; the backup schedule is running it. Check cron-job.org."
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
   daily:
+    needs: guard
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -42,3 +73,9 @@ jobs:
           name: dbt-target
           path: dbt/target/*.json
           retention-days: 14
+
+  dashboard:
+    needs: daily
+    if: always() && needs.daily.result != 'skipped'
+    uses: ./.github/workflows/dashboard.yml
+    secrets: inherit

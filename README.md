@@ -45,7 +45,7 @@ cd dashboard && npm ci
 eval "$(cd .. && uv run python scripts/dashboard_env.py READER_DATABASE_URL --export)"
 npm run sources && npm run build   # static site in dashboard/build
 ```
-- `.github/workflows/`: `ingest.yml` (hourly at :17), `daily.yml` (01:37 UTC), `ci.yml` (lint + tests).
+- `.github/workflows/`: `ingest.yml` (hourly at :17), `daily.yml` (01:37 UTC; ends with the dashboard build), `dashboard.yml`, `ci.yml` (lint + tests). The hourly and daily runs are triggered by cron-job.org, because GitHub's own scheduler dropped runs: see [docs/operations/scheduling.md](docs/operations/scheduling.md).
 
 ## Data sources
 

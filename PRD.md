@@ -1,6 +1,6 @@
-# PRD — Cuayo Weather Data Platform (v2.0)
+# PRD — Cuayo Weather Data Platform (v2.1)
 
-Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · v2.0
+Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · scheduling via cron-job.org (§12e) · v2.1
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
@@ -198,11 +198,11 @@ ERD and dbt-docs lineage go in `docs/`.
 | `openmeteo_hourly` | **daily 01:37 UTC** (08:37 WIB), with `raw_retention` (`daily_job`) | Watermark-based, not partitioned (see below). Daily runs fetch ~8 days per location (cost ~1 each) |
 | `bmkg_earthquake_raw` | every 1 h (M9) | |
 | `dbt_models` (`dagster-dbt`) | in `daily_job`, after `openmeteo_hourly` | `dbt build` = seeds + models + 49 tests. dbt sources are mapped to the Python assets that fill them, so the Dagster graph shows BMKG / Open-Meteo → staging → marts |
-| `evidence_build` | daily after dbt | Triggers the Vercel deploy |
+| `evidence_build` | daily after dbt | Last job of `daily.yml` (`dashboard.yml` via `workflow_call`); private artifact until a deploy is added |
 
 Retries: per request, 3 attempts with exponential backoff and jitter (`ingestion.http`); per asset, a Dagster `RetryPolicy` (2 retries, 60 s exponential, full jitter) for a run that fails as a whole. A failing location is logged and the rest continue; the asset raises `Failure` (run goes red) only when **every** location failed.
 
-**How it runs (built 2026-12-17):** assets live in `orchestration/definitions.py` and wrap the `ingestion` modules. GitHub Actions is the trigger: `ingest.yml` runs `dagster job execute -j bmkg_forecast_job` hourly at :17; `daily.yml` runs `daily_job` (Open-Meteo + retention) at 01:37 UTC. The Dagster schedules declare the same cadence. Each Actions run uses an ephemeral Dagster instance, so **`ops.ingestion_run` is the durable run log**; Dagster's own run history is only kept locally (`uv run dagster dev -m orchestration.definitions`). Storing Dagster's event log in Neon was rejected: it would add steady storage growth against the free-tier limit for little value.
+**How it runs (built 2026-12-17):** assets live in `orchestration/definitions.py` and wrap the `ingestion` modules. GitHub Actions runs the jobs: `ingest.yml` runs `dagster job execute -j bmkg_forecast_job` hourly at :17; `daily.yml` runs `daily_job` (Open-Meteo + retention) at 01:37 UTC, then the dashboard build. **Since 2026-12-18 the trigger is cron-job.org calling `workflow_dispatch`**, because GitHub's scheduler dropped most runs (§12e, `docs/operations/scheduling.md`). The Dagster schedules declare the same cadence. Each Actions run uses an ephemeral Dagster instance, so **`ops.ingestion_run` is the durable run log**; Dagster's own run history is only kept locally (`uv run dagster dev -m orchestration.definitions`). Storing Dagster's event log in Neon was rejected: it would add steady storage growth against the free-tier limit for little value.
 
 **Watermark instead of daily partitions (changed from v1.0):** Open-Meteo is loaded per location from its own watermark − 7 days to yesterday, upserted, one transaction per location. That gives the same guarantees partitions would (re-run only what's missing, F6) with one request per location instead of one per location-day, and the first backfill is a single call per location.
 
@@ -312,6 +312,17 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 **First catch (2026-12-17):** BMKG rainfall missing rose to **61%**. Cause verified in the raw payloads: the **12:00 UTC issue has no `tp` key at all** (966 of 966 steps in the last 6 h), while the 00:00 UTC issue had it for about half its steps. A BMKG-side change or pattern, not a pipeline fault; stored as unknown, never 0; rain accuracy uses BMKG's weather category, so scoring is unaffected. The dbt null-rate warning will now fire on daily builds — expected, and a reason to keep watching.
 
+## 12e. Scheduling: GitHub's scheduler dropped runs (2026-12-18)
+
+**Finding.** On the night of 17→18 Dec the hourly `ingest` workflow had fired on its own schedule **once** (14:28 UTC) since the repo was created (07:15 UTC); every later slot (15:17 … 19:17) was silently dropped, and earlier hours were covered only by manual runs. `ops.ingestion_run` showed no collection after 15:xx UTC. A dropped schedule leaves no failed run, so nothing emailed; the daily 01:37 UTC run (first accuracy scoring) was at the same risk. Data impact was small (BMKG issues 2×/day and the 12:00 UTC issue had been captured at 14:28; a manual run at 19:34 UTC closed the gap), but hourly slices for those hours are lost.
+
+**Fix: cron-job.org.**
+- cron-job.org (free) calls GitHub's `workflow_dispatch` API: `ingest.yml` hourly at :17, `daily.yml` at 01:37 UTC, with a fine-grained token limited to this repo, **Actions: read & write** only. Setup steps: `docs/operations/scheduling.md`.
+- `daily.yml` keeps a GitHub `schedule` only as a **backup at 03:37 UTC**: a guard job skips the run if a `workflow_dispatch` daily run already happened that UTC day, and warns when it has to step in.
+- `dashboard.yml` no longer has its own schedule; it is the last job of `daily.yml` (`workflow_call`), so one trigger covers both.
+- `scripts/status_report.py` lists UTC hours in the last 24 h without a BMKG collection (warning) and **fails the daily run (exit 1, so GitHub emails) when the newest collection is > 2 h old**.
+- The `schedule:` in `ingest.yml` is removed once cron-job.org's first hourly runs are confirmed (avoids double minutes).
+
 ## 13. Success criteria
 
 - Every failure scenario in §8 has a passing automated test.
@@ -324,6 +335,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 | Date | Decision |
 |---|---|
+| 2026-12-18 | Workflows triggered by cron-job.org (`workflow_dispatch`, fine-grained token, Actions r/w on this repo only); GitHub schedule kept only as a guarded daily backup; dashboard chained to the daily job; daily run fails if collection is > 2 h stale (§12e) |
 | 2026-12-17 | 15 locations across WIB/WITA/WIT |
 | 2026-12-17 | Dashboard: Evidence.dev, deployed to Vercel (live link) |
 | 2026-12-17 | Database: Neon free tier |
@@ -361,7 +373,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | Evidence 40 is unmaintained | Pinned; revisit (Studio, or another static tool) if a security issue or Node incompatibility appears |
 | `analysis_date` really UTC | Compare `first_seen_at` of new versions with `analysis_date` after a few days of hourly collection |
 | Neon free-tier compute hours vs hourly wake-ups | Check usage in the Neon console after the first week |
-| GitHub repo (public) + `DATABASE_URL` secret | Needed before the hourly schedule can run — awaiting the owner's go-ahead |
+| cron-job.org triggers (§12e) | create the token and the two cron-job.org jobs (`docs/operations/scheduling.md`); then confirm on-time `workflow_dispatch` runs and remove the `ingest.yml` schedule |
 | ~~Migrations on the unpooled URL~~ | Done in M2 |
 
 ## 16. Data requirements R1–R4 (2026-12-17) — resolved

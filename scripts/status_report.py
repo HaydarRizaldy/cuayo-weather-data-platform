@@ -8,6 +8,11 @@ Thresholds (also in the PRD):
 - BMKG rainfall missing rate > 60% (same as the dbt warning)
 - any forecast hour inside the reanalysis period without reanalysis (missing_actual > 0)
 - any dbt test or freshness check that warned or failed in this run
+- any UTC hour in the last 24 h without a BMKG forecast collection (scheduler gap)
+
+One condition FAILS the step (exit 1) so GitHub emails: the newest BMKG forecast collection
+is older than STALE_AFTER_H hours, i.e. hourly collection has stopped (a dropped schedule
+never produces a failed run, so nothing else would notice).
 """
 
 from __future__ import annotations
@@ -20,10 +25,15 @@ from ingestion.db import connect
 
 ROOT = Path(__file__).resolve().parent.parent
 EARLY_RESULTS_MIN = 200  # scored hours per lead bucket before the dashboard drops its warning
+STALE_AFTER_H = 2  # hourly collection; > 2 h since the last one means it has stopped
 
 
 def warn(msg: str) -> None:
     print(f"::warning title=CUAYO::{msg}", file=sys.stderr)
+
+
+def last_hours(h) -> str:
+    return "never" if h is None else f"{float(h):.1f} h"
 
 
 def dbt_problems() -> list[str]:
@@ -62,6 +72,19 @@ def main() -> int:
             " sum(temperature_bias_c*n_pairs)/nullif(sum(n_pairs),0), count(distinct valid_date)"
             " from marts.mart_accuracy_daily group by 1 order by 1"
         ).fetchall()
+        last_collect_h, gap_hours = q(
+            "select extract(epoch from now() - max(started_at)) / 3600,"
+            " (select array_agg(to_char(h, 'MM-DD HH24') order by h)"
+            "  from generate_series(date_trunc('hour', now()) - interval '24 hours',"
+            "                       date_trunc('hour', now()) - interval '1 hour',"
+            "                       interval '1 hour') h"
+            "  where h >= date_trunc('hour', (select min(started_at) from ops.ingestion_run"
+            "                                 where source = 'bmkg_forecast'))"
+            "    and not exists (select 1 from ops.ingestion_run r"
+            "                    where r.source = 'bmkg_forecast'"
+            "                      and r.started_at >= h and r.started_at < h + interval '1 hour'))"
+            " from ops.ingestion_run where source = 'bmkg_forecast'"
+        )
         runs = c.execute(
             "select source, sum(failed), sum(quarantined) from marts.mart_pipeline_health"
             " where run_date_wib >= (now() at time zone 'Asia/Jakarta')::date - 1"
@@ -80,6 +103,8 @@ def main() -> int:
         f" {matched:,} / {awaiting:,} / {missing:,} |",
         f"| BMKG rainfall missing (all / last 24 h) | {pct(null_all)} / {pct(null_day)} |",
         f"| Earthquake events | {quakes} |",
+        f"| Last BMKG forecast collection | {last_hours(last_collect_h)} ago |",
+        f"| UTC hours without collection (last 24 h) | {len(gap_hours or [])} |",
         "",
     ]
     if by_lead:
@@ -111,6 +136,10 @@ def main() -> int:
             "|---|---|---|",
         ] + [f"| {s} | {f} | {qn} |" for s, f, qn in runs]
 
+    if gap_hours:
+        lines += ["", "### Hours without BMKG collection (UTC, last 24 h)", ""]
+        lines.append(", ".join(gap_hours))
+
     problems = dbt_problems()
     if problems:
         lines += ["", "### dbt warnings / failures", ""] + [f"- {p}" for p in problems]
@@ -126,6 +155,16 @@ def main() -> int:
     for s, f, qn in runs:
         if f or qn:
             warn(f"{s}: {f} failed and {qn} quarantined location runs in the last 2 days")
+    if gap_hours:
+        warn(f"{len(gap_hours)} UTC hours in the last 24 h had no BMKG collection (scheduler gap)")
+    if last_collect_h is None or float(last_collect_h) > STALE_AFTER_H:
+        print(
+            f"::error title=CUAYO::Hourly BMKG collection has stopped: last run"
+            f" {last_hours(last_collect_h)} ago (limit {STALE_AFTER_H} h). Check cron-job.org"
+            " and the ingest workflow (docs/operations/scheduling.md).",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 

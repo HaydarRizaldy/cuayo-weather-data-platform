@@ -3,9 +3,10 @@ name: dashboard
 # Daily PRIVATE build of the Evidence dashboard from production, using the read-only
 # cuayo_reader role. Saved as a workflow artifact (downloadable by repo members only).
 # Not deployed publicly: that is the owner's decision (PRD §3a, docs/compliance/BMKG.md).
+# Runs as the last job of daily.yml (workflow_call), after the marts are rebuilt, and
+# by hand (workflow_dispatch). No schedule of its own: see docs/operations/scheduling.md.
 on:
-  schedule:
-    - cron: "17 2 * * *"   # 09:17 WIB, after daily.yml has rebuilt the marts
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
