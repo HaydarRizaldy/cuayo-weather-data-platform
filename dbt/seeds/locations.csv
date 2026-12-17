@@ -1,16 +1,28 @@
-adm4,location_name,city,province,region,timezone,lat,lon
-12.71.01.1001,Pasar Baru,Kota Medan,Sumatera Utara,Sumatra,Asia/Jakarta,3.583985458,98.6847407431
-13.71.01.1001,Belakang Pondok,Kota Padang,Sumatera Barat,Sumatra,Asia/Jakarta,-0.9556523519,100.3624567146
-16.71.01.1001,Tiga-puluh-lima Ilir,Kota Palembang,Sumatera Selatan,Sumatra,Asia/Jakarta,-3.0080242465,104.7436045632
-31.71.03.1001,Kemayoran,Kota Adm. Jakarta Pusat,DKI Jakarta,Java,Asia/Jakarta,-6.1647214778,106.8453837867
-34.71.01.1001,Kricak,Kota Yogyakarta,DI Yogyakarta,Java,Asia/Jakarta,-7.7735987808,110.3571889625
-35.78.01.1001,Karang Pilang,Kota Surabaya,Jawa Timur,Java,Asia/Jakarta,-7.3405771727,112.6899367157
-61.71.05.1001,Sungaibangkong,Kota Pontianak,Kalimantan Barat,Kalimantan,Asia/Pontianak,-0.0427610055,109.3157650939
-64.71.01.1001,Manggar,Kota Balikpapan,Kalimantan Timur,Kalimantan,Asia/Makassar,-1.2144233439,116.9377421803
-63.71.01.1001,Mantuil,Kota Banjarmasin,Kalimantan Selatan,Kalimantan,Asia/Makassar,-3.3564628478,114.5468672299
-71.71.01.1001,Molas,Kota Manado,Sulawesi Utara,Sulawesi,Asia/Makassar,1.5443779179,124.8417447349
-73.71.01.1001,Bontorannu,Kota Makassar,Sulawesi Selatan,Sulawesi,Asia/Makassar,-5.1621812207,119.4042520292
-51.71.01.1001,Serangan,Kota Denpasar,Bali,Bali-Nusa Tenggara,Asia/Makassar,-8.7362586735,115.2321098598
-53.71.01.1001,Namosain,Kota Kupang,Nusa Tenggara Timur,Bali-Nusa Tenggara,Asia/Makassar,-10.175663957,123.5533510525
-81.71.02.2001,Hative Kecil,Kota Ambon,Maluku,Maluku-Papua,Asia/Jayapura,-3.6719801342,128.2024398518
-91.71.01.1001,Gurabesi,Kota Jayapura,Papua,Maluku-Papua,Asia/Jayapura,-2.5264449691,140.6568889518
+adm4,location_name,city,province,region,timezone,lat,lon,in_national,in_jabodetabek
+12.71.01.1001,Pasar Baru,Kota Medan,Sumatera Utara,Sumatra,Asia/Jakarta,3.583985458,98.6847407431,true,false
+13.71.01.1001,Belakang Pondok,Kota Padang,Sumatera Barat,Sumatra,Asia/Jakarta,-0.9556523519,100.3624567146,true,false
+16.71.01.1001,Tiga-puluh-lima Ilir,Kota Palembang,Sumatera Selatan,Sumatra,Asia/Jakarta,-3.0080242465,104.7436045632,true,false
+31.71.03.1001,Kemayoran,Kota Adm. Jakarta Pusat,DKI Jakarta,Java,Asia/Jakarta,-6.1647214778,106.8453837867,true,true
+34.71.01.1001,Kricak,Kota Yogyakarta,DI Yogyakarta,Java,Asia/Jakarta,-7.7735987808,110.3571889625,true,false
+35.78.01.1001,Karang Pilang,Kota Surabaya,Jawa Timur,Java,Asia/Jakarta,-7.3405771727,112.6899367157,true,false
+61.71.05.1001,Sungaibangkong,Kota Pontianak,Kalimantan Barat,Kalimantan,Asia/Pontianak,-0.0427610055,109.3157650939,true,false
+64.71.01.1001,Manggar,Kota Balikpapan,Kalimantan Timur,Kalimantan,Asia/Makassar,-1.2144233439,116.9377421803,true,false
+63.71.01.1001,Mantuil,Kota Banjarmasin,Kalimantan Selatan,Kalimantan,Asia/Makassar,-3.3564628478,114.5468672299,true,false
+71.71.01.1001,Molas,Kota Manado,Sulawesi Utara,Sulawesi,Asia/Makassar,1.5443779179,124.8417447349,true,false
+73.71.01.1001,Bontorannu,Kota Makassar,Sulawesi Selatan,Sulawesi,Asia/Makassar,-5.1621812207,119.4042520292,true,false
+51.71.01.1001,Serangan,Kota Denpasar,Bali,Bali-Nusa Tenggara,Asia/Makassar,-8.7362586735,115.2321098598,true,false
+53.71.01.1001,Namosain,Kota Kupang,Nusa Tenggara Timur,Bali-Nusa Tenggara,Asia/Makassar,-10.175663957,123.5533510525,true,false
+81.71.02.2001,Hative Kecil,Kota Ambon,Maluku,Maluku-Papua,Asia/Jayapura,-3.6719801342,128.2024398518,true,false
+91.71.01.1001,Gurabesi,Kota Jayapura,Papua,Maluku-Papua,Asia/Jayapura,-2.5264449691,140.6568889518,true,false
+31.72.01.1001,Penjaringan,Kota Adm. Jakarta Utara,DKI Jakarta,Java,Asia/Jakarta,-6.1220449172,106.8000217808,false,true
+31.73.01.1001,Cengkareng Barat,Kota Adm. Jakarta Barat,DKI Jakarta,Java,Asia/Jakarta,-6.1386770759,106.7237909972,false,true
+31.74.01.1001,Tebet Timur,Kota Adm. Jakarta Selatan,DKI Jakarta,Java,Asia/Jakarta,-6.2338194545,106.8555231021,false,true
+31.75.01.1001,Pisangan Baru,Kota Adm. Jakarta Timur,DKI Jakarta,Java,Asia/Jakarta,-6.2117040208,106.8689841425,false,true
+32.71.01.1001,Batu Tulis,Kota Bogor,Jawa Barat,Java,Asia/Jakarta,-6.6216080493,106.8087345152,false,true
+32.01.01.1001,Pondok Rajeg,Kabupaten Bogor,Jawa Barat,Java,Asia/Jakarta,-6.4563001948,106.8198784285,false,true
+32.76.05.1001,Sukmajaya,Kota Depok,Jawa Barat,Java,Asia/Jakarta,-6.4142284939,106.8399470908,false,true
+32.75.01.1001,Bekasijaya,Kota Bekasi,Jawa Barat,Java,Asia/Jakarta,-6.2333592197,107.0135599618,false,true
+32.16.01.2001,Sagara Makmur,Kabupaten Bekasi,Jawa Barat,Java,Asia/Jakarta,-6.1080636743,106.9798140891,false,true
+36.71.01.1001,Sukarasa,Kota Tangerang,Banten,Java,Asia/Jakarta,-6.1728843824,106.6318514866,false,true
+36.74.01.1001,Ciater,Kota Tangerang Selatan,Banten,Java,Asia/Jakarta,-6.3223089121,106.6942904254,false,true
+36.03.01.1001,Balaraja,Kabupaten Tangerang,Banten,Java,Asia/Jakarta,-6.1919106447,106.456511171,false,true

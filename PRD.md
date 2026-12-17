@@ -1,13 +1,13 @@
-# PRD — Cuayo Weather Data Platform (v1.3)
+# PRD — Cuayo Weather Data Platform (v1.4)
 
-Status: in build · M0–M1 done 2026-12-17 · Neon tooling set up (§4a) · v1.3
+Status: in build · M0–M1 done 2026-12-17 · Neon tooling set up (§4a) · v1.4
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
 
 ## 1. Summary
 
-An end-to-end data platform that collects BMKG weather forecasts for 15 Indonesian locations several times a day, plus historical actual weather from Open-Meteo and BMKG earthquake events. Data is loaded idempotently into PostgreSQL, modelled with dbt (raw → staging → marts), quality-checked with tests, run automatically on a schedule, and published as a live dashboard that answers:
+An end-to-end data platform that collects BMKG weather forecasts for 27 Indonesian locations (15 national cities + Jabodetabek) several times a day, plus historical actual weather from Open-Meteo and BMKG earthquake events. Data is loaded idempotently into PostgreSQL, modelled with dbt (raw → staging → marts), quality-checked with tests, run automatically on a schedule, and published as a live dashboard that answers:
 
 > **How accurate are BMKG's 3-day forecasts, and how does accuracy fall with lead time?**
 
@@ -29,12 +29,12 @@ An end-to-end data platform that collects BMKG weather forecasts for 15 Indonesi
 
 | | BMKG public forecast | Open-Meteo Historical | BMKG earthquakes (M9) |
 |---|---|---|---|
-| Endpoint | `api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<code>` — 301-redirects to `www.bmkg.go.id/publik/cuaca/<adm4>`; client follows redirects **(verified)** | `archive-api.open-meteo.com/v1/archive` **(verified)** | `www.bmkg.go.id/publik/gempa` (latest), `/gempa/m5` (15 recent M5+), `/gempa/dirasakan` (15 recent felt); old `data.bmkg.go.id/DataMKG/TEWS/*.json` URLs redirect there **(verified)** |
+| Endpoint | **`https://www.bmkg.go.id/publik/cuaca/{kode_wilayah_tingkat_iv}`** (BMKG docs; `{…}` = `adm4` village code). The older `api.bmkg.go.id/publik/prakiraan-cuaca?adm4=` 301-redirects here. Unknown codes return **404** **(verified)** | `archive-api.open-meteo.com/v1/archive` **(verified)** | `www.bmkg.go.id/publik/gempa` (latest), `/gempa/m5` (15 recent M5+), `/gempa/dirasakan` (15 recent felt); old `data.bmkg.go.id/DataMKG/TEWS/*.json` URLs redirect there **(verified)** |
 | Content | ~20 steps, 3-hourly, ~2.75 days ahead. Per step: `datetime` (UTC), `local_datetime`, `analysis_date`, `t`, `hu`, `tcc`, `tp`, `weather` (+ `weather_desc`, `_en`), `ws`, `wd`/`wd_deg`/`wd_to`, `vs`/`vs_text` (often null) **(verified)** | Hourly `temperature_2m` (°C), `relative_humidity_2m` (%), `precipitation` (mm), `cloud_cover` (%), `wind_speed_10m` (km/h), `wind_direction_10m` (°), `weather_code` (WMO) **(verified)** | `Tanggal`, `Jam`, `DateTime` (UTC ISO), `Coordinates`, `Lintang`, `Bujur`, `Magnitude`, `Kedalaman`, `Wilayah`, `Potensi` (m5/latest), `Dirasakan` (felt/latest), `Shakemap` (latest) **(verified)** |
 | Issue time | `analysis_date`, e.g. `2026-12-17T00:00:00`, no offset; treated as UTC (first step is `06:00Z` with `time_index "6-7"`) **(verified; UTC reading to confirm by publish-time observation)** | — | No event id: key is `(DateTime, Coordinates)` | Forecasts are updated **2 times a day** (BMKG docs). |
 | History | **None** — starts the day we start collecting (first rows 2026-12-17) | Data available up to **yesterday** (not a 5-day lag); recent days are provisional and can be revised **(verified)** | Only the latest ~15 per feed — accumulate from M9 |
 | Auth | None **(verified)** | None (non-commercial) **(verified)** | None **(verified)** |
-| Limits | **60 requests/minute per IP** (BMKG docs). We send 15 requests per run at ~1/s. Responses are Cloudflare-cached (`s-maxage=60`). Note: GitHub-hosted runners share IPs with other users, so a 429 is possible even at our volume — handled by F2. | `X-RateLimit-Limit: 600` per 60 s **(verified)** | Assumed the same 60/min/IP |
+| Limits | **60 requests/minute per IP** (BMKG docs). We send 27 requests per run at ~1/s. Responses are Cloudflare-cached (`s-maxage=60`). Note: GitHub-hosted runners share IPs with other users, so a 429 is possible even at our volume — handled by F2. | `X-RateLimit-Limit: 600` per 60 s **(verified)** | Assumed the same 60/min/IP |
 | Attribution | Required wording **"Sumber: BMKG"**, plus the source title, access date, author (if available) and a direct link to the source (BMKG docs). See §3a. | CC BY 4.0 ("Weather data by Open-Meteo.com", with link) | Same BMKG rule |
 | Units | `t` °C, `hu` %, `tcc` %, `tp` mm, `wd_deg` °, **`ws` km/h** (km/jam); visibility is **`vs_text`, in km** — `vs` is not the field to use (confirmed by the owner). **Measures can be missing:** on 2026-12-17, `tp` was absent for 10 of 15 locations (even with \"Hujan Ringan\"); missing = unknown → null, never 0. Only `datetime`, `local_datetime`, `analysis_date` and `t` are required | as above | `Kedalaman` in km, `Magnitude` as text |
 
@@ -60,7 +60,9 @@ Earthquake pages use the same format with the earthquake source title and link. 
 
 **Honesty caveat:** Open-Meteo's archive is **reanalysis** (a model's best estimate of the weather that happened), not station readings. The dashboard and case study say "forecast vs reanalysis", never "vs ground truth".
 
-**Locations (verified 2026-12-17):** 15 villages, all checked against the live API, stored in `dbt/seeds/locations.csv` (`adm4`, name, city, province, region, timezone, lat, lon):
+**Locations (verified 2026-12-17): 27 villages in two sets**, all checked against the live API, stored in `dbt/seeds/locations.csv` (`adm4`, name, city, province, region, timezone, lat, lon, `in_national`, `in_jabodetabek`):
+
+*National set (15)* — one or more cities per region, across WIB / WITA / WIT:
 
 | Region | Cities (BMKG timezone) |
 |---|---|
@@ -71,7 +73,17 @@ Earthquake pages use the same format with the earthquake source title and link. 
 | Bali–Nusa Tenggara | Denpasar, Kupang (WITA) |
 | Maluku–Papua | Ambon, Jayapura (Asia/Jayapura, WIT) |
 
-Village codes in Ambon use the `20xx` series (e.g. `81.71.02.2001`), not `10xx`.
+*Jabodetabek set (13)* — every city/regency in the metro area, to compare forecasts within one urban region (e.g. rainy Bogor vs coastal North Jakarta):
+
+| Area | Villages |
+|---|---|
+| Jakarta | Kemayoran (Pusat, also in the national set), Penjaringan (Utara), Cengkareng Barat (Barat), Tebet Timur (Selatan), Pisangan Baru (Timur) |
+| Bogor | Batu Tulis (Kota), Pondok Rajeg / Cibinong (Kabupaten) |
+| Depok | Sukmajaya |
+| Tangerang | Sukarasa (Kota), Ciater / Serpong (Tangerang Selatan), Balaraja (Kabupaten) |
+| Bekasi | Bekasijaya (Kota), Sagara Makmur / Tarumajaya (Kabupaten) |
+
+Village codes in Ambon use the `20xx` series (e.g. `81.71.02.2001`), not `10xx`; some district codes don't exist (e.g. Depok `32.76.01`, `32.76.02`), so every code is checked against the API before it's added.
 
 ## 4. Architecture
 
@@ -157,7 +169,7 @@ ERD and dbt-docs lineage go in `docs/`.
 
 | Asset | Schedule | Notes |
 |---|---|---|
-| `bmkg_forecast_raw` | **hourly at :17** (odd minute: GitHub's scheduler is busiest at :00) | 15 requests per run at ~1/s (limit: 60/min/IP). BMKG updates **twice a day**, so most hourly runs find nothing new (stored once, logged as `unchanged`); hourly polling pins each new version's publish time to within an hour via `first_seen_at`. Once a week of data shows the publish times, narrow to ~4 runs/day around them to save GitHub minutes and Neon compute. |
+| `bmkg_forecast_raw` | **hourly at :17** (odd minute: GitHub's scheduler is busiest at :00) | 27 requests per run at ~1/s, ~30 s (limit: 60/min/IP). BMKG updates **twice a day**, so most hourly runs find nothing new (stored once, logged as `unchanged`); hourly polling pins each new version's publish time to within an hour via `first_seen_at`. Once a week of data shows the publish times, narrow to ~4 runs/day around them to save GitHub minutes and Neon compute. |
 | `openmeteo_hourly_raw` | daily, partitioned by day | Backfill supported |
 | `bmkg_earthquake_raw` | every 1 h (M9) | |
 | dbt assets (`dagster-dbt`) | after raw assets | `dbt build` = run + test |
@@ -209,14 +221,14 @@ cuayo-weather-data-platform/
 
 **Observed on the first two runs:** within one `analysis_date`, BMKG serves a **different 3-hourly slice each hour** — the run at 07:04 UTC returned steps at 06, 09, 12 … UTC; the run at 07:16 UTC (after the hour turned in BMKG's view) returned 08, 11, 14 … UTC, with no overlapping times. So each hourly fetch is genuinely new data (together they approximate an hourly forecast), and the hash dedup correctly stores each one. Hourly polling is therefore kept for data value, not only for publish-time measurement.
 
-**Consequence:** a stored payload is ~2 KB, so raw grows ~15 × 24 × 2 KB ≈ **0.7 MB/day ≈ 260 MB/year**, plus dbt tables. Neon's free plan gives ~0.5 GB per project, so raw JSONB alone would approach the limit in ~7–8 months. **M2 fix:** parse each payload into a compact typed table (`raw.bmkg_forecast_step`, one row per location × analysis_date × valid_at, ~100 bytes/row) and keep the JSONB payloads for **90 days** only (enough to re-parse after a bug). Earthquake and Open-Meteo volumes are negligible.
+**Consequence:** a stored payload is ~2 KB, so with 27 locations raw grows ~27 × 24 × 2 KB ≈ **1.3 MB/day ≈ 470 MB/year**, plus dbt tables. Neon's free plan gives ~0.5 GB per project, so raw JSONB alone would hit the limit in **under a year** — the M2 fix below is required, not optional. **M2 fix:** parse each payload into a compact typed table (`raw.bmkg_forecast_step`, one row per location × analysis_date × valid_at, ~100 bytes/row) and keep the JSONB payloads for **90 days** only (enough to re-parse after a bug). Earthquake and Open-Meteo volumes are negligible.
 
 ## 12. Milestones and schedule
 
 | Session | Milestones | Acceptance check | Status |
 |---|---|---|---|
 | 1 | M0 repo + Neon + migrations; M1 API verification + BMKG collector | Verified facts in §3; collector writes to production; F1, F2, F3, F5, F8 tests pass | **Done locally 2026-12-17** — hourly schedule goes live once the GitHub repo exists |
-| 2–3 | M2 Open-Meteo backfill + watermark, quarantine for all sources; M3 Dagster assets/schedules run by GitHub Actions | 1-year backfill for 15 locations; F6 passes; scheduled run visible in Dagster and Actions | |
+| 2–3 | M2 Open-Meteo backfill + watermark, quarantine for all sources; M3 Dagster assets/schedules run by GitHub Actions | 1-year backfill for all 27 locations; F6 passes; scheduled run visible in Dagster and Actions | |
 | 4–5 | M4 dbt staging + marts; M5 data tests + freshness; M6 CI complete + dbt docs | `dbt build` passes; full refresh = incremental; F4, F7 pass; CI fails on purpose on bad rows | |
 | 6 | M7 Evidence dashboard on Vercel; M9 earthquakes | Built and previewed privately; **public Vercel link only after BMKG written permission (§3a)**; accuracy page shows "N days collected"; earthquake dedup test passes | |
 | 7 | M8 README, diagrams, draft case study on the portfolio site | Reviewer runs it locally in < 10 min | |
@@ -243,6 +255,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | 2026-12-17 | Earthquake flow kept as M9 (in scope) |
 | 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
 | 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
+| 2026-12-17 | Added a Jabodetabek set (13 villages, Kemayoran shared) to the 15 national cities → 27 locations; collector uses the direct endpoint `www.bmkg.go.id/publik/cuaca/{adm4}` |
 | 2026-12-17 | Measures other than temperature are optional (BMKG omits `tp` at times); hourly slices are all stored; raw JSONB kept 90 days from M2 (§11) |
 | 2026-12-17 | BMKG written permission required for republishing / third-party integration / commercial use → GitHub repo private, public dashboard gated (§3a) |
 | 2026-12-17 | Neon: `production` branch for data, `test` branch for tests |

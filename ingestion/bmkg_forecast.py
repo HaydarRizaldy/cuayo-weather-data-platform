@@ -58,7 +58,7 @@ def collect_location(
 ) -> str:
     started = datetime.now(UTC)
     try:
-        res = fetch(client, BMKG_FORECAST_URL, {"adm4": loc.adm4}, **fetch_kw)
+        res = fetch(client, BMKG_FORECAST_URL.format(adm4=loc.adm4), **fetch_kw)
     except FetchError as exc:
         with conn.transaction():
             _log(conn, run_id, loc.adm4, started, "failed", attempts=exc.attempts, error=str(exc))

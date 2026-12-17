@@ -11,10 +11,12 @@ ROOT = Path(__file__).resolve().parent.parent
 LOCATIONS_CSV = ROOT / "dbt" / "seeds" / "locations.csv"
 MIGRATIONS_DIR = ROOT / "migrations"
 
-BMKG_FORECAST_URL = "https://api.bmkg.go.id/publik/prakiraan-cuaca"
+# Direct endpoint (BMKG docs). The older api.bmkg.go.id/publik/prakiraan-cuaca?adm4= URL
+# 301-redirects here. Unknown codes return 404.
+BMKG_FORECAST_URL = "https://www.bmkg.go.id/publik/cuaca/{adm4}"
 USER_AGENT = "cuayo-weather-data-platform/0.1 (+https://github.com/HaydarRizaldy)"
 
-# BMKG asks for modest request rates; 15 locations at ~1 req/s stays far below any limit.
+# BMKG limit: 60 requests/minute/IP. ~1 req/s for 27 locations stays well under it.
 REQUEST_INTERVAL_S = 1.1
 
 
