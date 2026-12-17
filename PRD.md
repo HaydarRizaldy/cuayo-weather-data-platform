@@ -119,7 +119,7 @@ All timestamps stored in **UTC**. BMKG local times (WIB/WITA/WIT) are converted 
 
 | Table | Key / idempotency | Notes |
 |---|---|---|
-| `raw.bmkg_forecast` | unique `(adm4, analysis_date, payload_sha256)` — a re-publish with the same issue time but different content is kept as a new row | Full JSON payload, `first_seen_at`, `http_status`, `run_id` |
+| `raw.bmkg_forecast` | unique `(adm4, analysis_date, payload_sha256)` — BMKG serves a different time slice each hour under the same issue time (§11), so each hourly payload is a new row; identical re-fetches are skipped | Full JSON payload, `first_seen_at`, `http_status`, `run_id` |
 | `raw.openmeteo_hourly` | unique `(location_id, valid_date, payload_sha256)` | One payload per location per day |
 | `raw.bmkg_earthquake` | unique `(event_datetime, coordinates)` | M9 |
 | `raw.quarantine` | `id` | Payloads that failed validation, with error and source; never loaded further |
@@ -207,7 +207,9 @@ cuayo-weather-data-platform/
 
 ## 11. Storage (measured 2026-12-17)
 
-A stored BMKG payload is **~1.8–2.0 KB** (Postgres-compressed JSONB). Even if every hourly fetch were new, that's 15 × 24 × 2 KB ≈ 0.7 MB/day ≈ 260 MB/year; with dedup (only changed forecasts stored) it's a small fraction of that. The whole database after the first run: ~8 MB. Neon's free storage is not a constraint; no retention policy needed in v1. Still to check: Neon free-tier **compute hours** with hourly wake-ups (§15).
+**Observed on the first two runs:** within one `analysis_date`, BMKG serves a **different 3-hourly slice each hour** — the run at 07:04 UTC returned steps at 06, 09, 12 … UTC; the run at 07:16 UTC (after the hour turned in BMKG's view) returned 08, 11, 14 … UTC, with no overlapping times. So each hourly fetch is genuinely new data (together they approximate an hourly forecast), and the hash dedup correctly stores each one. Hourly polling is therefore kept for data value, not only for publish-time measurement.
+
+**Consequence:** a stored payload is ~2 KB, so raw grows ~15 × 24 × 2 KB ≈ **0.7 MB/day ≈ 260 MB/year**, plus dbt tables. Neon's free plan gives ~0.5 GB per project, so raw JSONB alone would approach the limit in ~7–8 months. **M2 fix:** parse each payload into a compact typed table (`raw.bmkg_forecast_step`, one row per location × analysis_date × valid_at, ~100 bytes/row) and keep the JSONB payloads for **90 days** only (enough to re-parse after a bug). Earthquake and Open-Meteo volumes are negligible.
 
 ## 12. Milestones and schedule
 
@@ -241,6 +243,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | 2026-12-17 | Earthquake flow kept as M9 (in scope) |
 | 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
 | 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
+| 2026-12-17 | Measures other than temperature are optional (BMKG omits `tp` at times); hourly slices are all stored; raw JSONB kept 90 days from M2 (§11) |
 | 2026-12-17 | BMKG written permission required for republishing / third-party integration / commercial use → GitHub repo private, public dashboard gated (§3a) |
 | 2026-12-17 | Neon: `production` branch for data, `test` branch for tests |
 | 2026-12-17 | No Docker locally; Docker Compose dropped from v1 |

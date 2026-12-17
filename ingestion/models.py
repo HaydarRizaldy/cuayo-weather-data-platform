@@ -17,16 +17,22 @@ class _Lenient(BaseModel):
 
 
 class ForecastStep(_Lenient):
+    # Required: the step can't be placed or used without these. Missing → quarantine (F3).
     datetime: str  # e.g. "2026-12-17T06:00:00Z" (UTC)
     local_datetime: str
-    analysis_date: str  # e.g. "2026-12-17T00:00:00" — model run, UTC (no offset in payload)
-    t: float | None  # air temperature, °C
-    hu: float | None  # relative humidity, %
-    tcc: float | None  # total cloud cover, %
-    tp: float | None  # precipitation, mm
-    weather: int | None  # BMKG weather code
-    ws: float | None  # wind speed, km/h
-    wd_deg: float | None  # wind direction, degrees
+    analysis_date: str  # e.g. "2026-12-17T00:00:00": model run, UTC (no offset given)
+    t: float | None  # air temperature, °C — the core measure; key must be present
+
+    # Optional measures: BMKG omits some keys on some runs (seen 2026-12-17: `tp` missing
+    # for 10 of 15 locations while `weather_desc` said "Hujan Ringan"). Missing means
+    # unknown — stored as null, never assumed to be 0. dbt tests watch null rates.
+    hu: float | None = None  # relative humidity, %
+    tcc: float | None = None  # total cloud cover, %
+    tp: float | None = None  # precipitation, mm
+    weather: int | None = None  # BMKG weather code
+    ws: float | None = None  # wind speed, km/h
+    wd_deg: float | None = None  # wind direction, degrees
+    vs_text: str | None = None  # visibility, km (use this, not `vs`)
 
 
 class LocationInfo(_Lenient):

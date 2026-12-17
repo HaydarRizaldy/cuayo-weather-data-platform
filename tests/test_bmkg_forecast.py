@@ -35,6 +35,14 @@ def test_extra_fields_are_allowed(bmkg_payload):
     ForecastPayload.model_validate(bmkg_payload)
 
 
+def test_missing_optional_measure_is_null_not_zero(bmkg_payload):
+    for day in bmkg_payload["data"][0]["cuaca"]:
+        for step in day:
+            step.pop("tp")  # BMKG really does this
+    p = ForecastPayload.model_validate(bmkg_payload)
+    assert all(s.tp is None for s in p.steps)
+
+
 def test_removed_field_is_rejected(bmkg_payload):
     del bmkg_payload["data"][0]["cuaca"][0][0]["analysis_date"]
     with pytest.raises(ValueError):
