@@ -1,0 +1,82 @@
+version: 2
+
+models:
+  - name: dim_location
+    description: The 27 collected villages (seed), with national / Jabodetabek set flags.
+    columns:
+      - name: adm4
+        data_tests: [unique, not_null]
+      - name: timezone
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [Asia/Jakarta, Asia/Pontianak, Asia/Makassar, Asia/Jayapura]
+
+  - name: dim_weather_condition
+    description: BMKG weather codes seen in the data. is_rain = rain, thunder or drizzle category.
+    columns:
+      - name: weather_code
+        data_tests: [unique, not_null]
+
+  - name: dim_datetime
+    description: One row per UTC hour with WIB/WITA/WIT clock times.
+    columns:
+      - name: hour_utc
+        data_tests: [unique, not_null]
+
+  - name: fct_forecast_snapshot
+    description: >
+      Every BMKG forecast version: location x issue time x valid time. A view over
+      staging to avoid duplicating the largest dataset (PRD §11).
+
+  - name: fct_weather_actual
+    description: >
+      Hourly Open-Meteo reanalysis (a model's best estimate of the weather that happened,
+      not station readings). Incremental on updated_at, so revisions flow through.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, valid_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null]
+
+  - name: fct_forecast_accuracy
+    description: >
+      Row-level forecast vs reanalysis pairs at matching hours. Errors are forecast minus
+      actual. forecast_rain = BMKG rain/thunder/drizzle category; actual_rain = at least
+      `rain_threshold_mm` (0.2 mm) over the 3 hours ending at valid_at.
+
+  - name: mart_accuracy_daily
+    description: >
+      Daily accuracy per location (local date) and lead bucket: temperature MAE, bias and
+      RMSE, and the rain contingency table (hits, misses, false alarms, correct negatives).
+      Re-computes the last `incremental_lookback_days` (10) days on each run.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, valid_date, lead_bucket]
+    columns:
+      - name: lead_bucket
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['0-24h', '24-48h', '48-72h']
+      - name: n_pairs
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 1}
+      - name: temperature_mae_c
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 20}
+
+  - name: mart_latest_forecast
+    description: The newest forecast for each location and upcoming hour.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, valid_at]
+
+  - name: mart_pipeline_health
+    description: Daily run outcomes per source, plus BMKG rainfall completeness.

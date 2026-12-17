@@ -5,7 +5,7 @@ collected every hour, loaded idempotently into PostgreSQL (Neon), and — in lat
 modelled with dbt, orchestrated with Dagster, and published as a live Evidence dashboard that
 asks **how accurate BMKG's 3-day forecasts are**.
 
-Status: **M0–M3 done** — hourly BMKG collection, 1-year Open-Meteo backfill + daily updates, Dagster jobs on GitHub Actions. See [PRD.md](PRD.md) for the full plan.
+Status: **M0–M6 done** — hourly BMKG collection, 1-year Open-Meteo backfill + daily updates, dbt models + 49 tests, Dagster jobs on GitHub Actions, CI that proves bad data is caught. See [PRD.md](PRD.md) for the full plan.
 
 ## Run it
 
@@ -15,7 +15,10 @@ neon init --project-id <id> --org-id <id> # writes DATABASE_URL to .env.local (g
 uv run python -m ingestion.db             # apply migrations
 uv run python -m ingestion.bmkg_forecast  # collect BMKG once
 uv run python -m ingestion.openmeteo      # Open-Meteo (first run backfills 365 days)
+uv run python -m transform build          # dbt: seeds, models, tests (DATABASE_URL)
+uv run python -m transform --db DEV_DATABASE_URL build  # same, on a Neon dev branch
 uv run dagster dev -m orchestration.definitions  # Dagster UI with the asset graph
+./scripts/ci_dbt.sh                       # CI's dbt checks (needs an EMPTY database in DATABASE_URL)
 uv run pytest -q                          # tests; DB tests need TEST_DATABASE_URL (a Neon test branch)
 ```
 
@@ -28,7 +31,10 @@ uv run pytest -q                          # tests; DB tests need TEST_DATABASE_U
   failure rollback, and "run twice, add nothing".
 - `ingestion/openmeteo.py` — reanalysis by per-location watermark, upserted so revisions land.
 - `ingestion/maintenance.py` — raw JSONB kept 90 days; typed tables keep everything.
-- `orchestration/definitions.py` — Dagster assets, jobs and schedules.
+- `dbt/` — staging → intermediate → marts: forecast snapshots, reanalysis, forecast accuracy
+  (daily, by lead time), latest forecast, pipeline health; freshness on every source.
+- `orchestration/definitions.py` — Dagster assets (Python + dbt), jobs and schedules.
+- `scripts/` — CI checks: fixtures, incremental = full refresh, injected bad data must fail.
 - `.github/workflows/`: `ingest.yml` (hourly at :17), `daily.yml` (01:37 UTC), `ci.yml` (lint + tests).
 
 ## Data sources

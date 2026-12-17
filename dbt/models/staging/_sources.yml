@@ -1,0 +1,32 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Written only by the Python ingestion (ingestion/). dbt never writes here.
+    schema: raw
+    tables:
+      - name: bmkg_forecast_step
+        description: Typed BMKG forecast steps, one per location x issue time x valid time.
+        loaded_at_field: analysis_date
+        # BMKG issues forecasts twice a day; >24 h without a new issue time means the
+        # collector or BMKG has stopped (F7). 18 h warns early.
+        freshness:
+          warn_after: {count: 18, period: hour}
+          error_after: {count: 24, period: hour}
+      - name: openmeteo_hourly
+        description: Hourly Open-Meteo reanalysis per location (upserted; recent days revise).
+        loaded_at_field: valid_at
+        # Data runs through yesterday; >72 h behind means the daily job has stopped.
+        freshness:
+          warn_after: {count: 48, period: hour}
+          error_after: {count: 72, period: hour}
+  - name: ops
+    schema: ops
+    tables:
+      - name: ingestion_run
+        description: One row per source x location per run.
+        loaded_at_field: finished_at
+        # F7: the hourly collector logs every run; 3 h of silence = the schedule stopped.
+        freshness:
+          error_after: {count: 3, period: hour}
+        filter: "source = 'bmkg_forecast' and status in ('success', 'unchanged')"

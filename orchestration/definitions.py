@@ -9,10 +9,17 @@ schedules below document the same cadence and work if a Dagster daemon is ever u
 
 # No `from __future__ import annotations`: Dagster inspects the real context type.
 
+import os
+import subprocess
+import sys
 from collections import Counter
+from collections.abc import Mapping
+from typing import Any
 
 from dagster import (
     AssetExecutionContext,
+    AssetKey,
+    AssetSelection,
     Backoff,
     Definitions,
     Failure,
@@ -24,11 +31,13 @@ from dagster import (
     asset,
     define_asset_job,
 )
+from dagster_dbt import DagsterDbtTranslator, DbtCliResource, DbtProject, dbt_assets
 
 from ingestion import bmkg_forecast, maintenance, openmeteo
 from ingestion.config import load_locations
 from ingestion.db import connect
 from ingestion.http import make_client
+from transform.env import DBT_DIR, dbt_env
 
 # Whole-asset retry on top of the per-request retries in ingestion.http: covers a
 # database blip or a run where every location failed at once.
@@ -73,6 +82,53 @@ def openmeteo_hourly(context: AssetExecutionContext) -> MaterializeResult:
     return _result(summary)
 
 
+# --- dbt ------------------------------------------------------------------------------
+# dbt connects with DBT_* variables derived from DATABASE_URL (transform/env.py).
+if os.environ.get("DATABASE_URL"):
+    for _k, _v in dbt_env(os.environ["DATABASE_URL"]).items():
+        os.environ.setdefault(_k, _v)
+
+dbt_project = DbtProject(project_dir=DBT_DIR, profiles_dir=DBT_DIR)
+dbt_project.prepare_if_dev()  # `dagster dev` re-parses dbt so model edits show up
+if not dbt_project.manifest_path.exists():  # fresh checkout or CI: build the manifest once
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "dbt.cli.main",
+            "parse",
+            "--quiet",
+            "--project-dir",
+            str(DBT_DIR),
+            "--profiles-dir",
+            str(DBT_DIR),
+        ],
+        check=True,
+    )
+
+# dbt sources read tables our Python assets write, so the graph shows the real lineage:
+# raw.bmkg_forecast_step <- bmkg_forecast_raw, raw.openmeteo_hourly <- openmeteo_hourly.
+SOURCE_TO_ASSET = {
+    ("raw", "bmkg_forecast_step"): AssetKey("bmkg_forecast_raw"),
+    ("raw", "openmeteo_hourly"): AssetKey("openmeteo_hourly"),
+}
+
+
+class _Translator(DagsterDbtTranslator):
+    def get_asset_key(self, dbt_resource_props: Mapping[str, Any]) -> AssetKey:
+        if dbt_resource_props["resource_type"] == "source":
+            key = (dbt_resource_props["source_name"], dbt_resource_props["name"])
+            if key in SOURCE_TO_ASSET:
+                return SOURCE_TO_ASSET[key]
+        return super().get_asset_key(dbt_resource_props)
+
+
+@dbt_assets(manifest=dbt_project.manifest_path, dagster_dbt_translator=_Translator())
+def dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):
+    """All dbt models, seeds and tests (`dbt build`): staging, intermediate and marts."""
+    yield from dbt.cli(["build"], context=context).stream()
+
+
 @asset(group_name="maintenance", deps=[bmkg_forecast_raw, openmeteo_hourly], kinds={"postgres"})
 def raw_retention(context: AssetExecutionContext) -> MaterializeResult:
     """Deletes raw JSONB payloads older than 90 days whose typed rows exist."""
@@ -83,10 +139,13 @@ def raw_retention(context: AssetExecutionContext) -> MaterializeResult:
 
 
 bmkg_forecast_job = define_asset_job("bmkg_forecast_job", selection=[bmkg_forecast_raw])
-daily_job = define_asset_job("daily_job", selection=[openmeteo_hourly, raw_retention])
+daily_job = define_asset_job(
+    "daily_job", selection=AssetSelection.assets(openmeteo_hourly, raw_retention, dbt_models)
+)
 
 defs = Definitions(
-    assets=[bmkg_forecast_raw, openmeteo_hourly, raw_retention],
+    assets=[bmkg_forecast_raw, openmeteo_hourly, raw_retention, dbt_models],
+    resources={"dbt": DbtCliResource(project_dir=dbt_project, profiles_dir=DBT_DIR)},
     jobs=[bmkg_forecast_job, daily_job],
     schedules=[
         ScheduleDefinition(

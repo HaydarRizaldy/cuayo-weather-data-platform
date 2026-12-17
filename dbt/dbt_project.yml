@@ -1,0 +1,39 @@
+name: cuayo
+version: "1.0.0"
+profile: cuayo
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Analysis choices, in one place (documented in models/marts/_marts.yml).
+  rain_threshold_mm: 0.2        # actual rain = >= 0.2 mm over the 3 hours ending at valid_at
+  incremental_lookback_days: 10 # re-process recent days: Open-Meteo revises up to 7 days back
+
+models:
+  cuayo:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+
+seeds:
+  cuayo:
+    +schema: seeds
+    locations:
+      +column_types:
+        adm4: text
+        lat: double precision
+        lon: double precision
+        in_national: boolean
+        in_jabodetabek: boolean

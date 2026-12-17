@@ -1,0 +1,14 @@
+# Credentials come from DBT_* variables (defaults only let `dbt parse` run without a DB), set from a connection URL by transform/env.py.
+cuayo:
+  target: default
+  outputs:
+    default:
+      type: postgres
+      host: "{{ env_var('DBT_HOST', 'localhost') }}"
+      port: "{{ env_var('DBT_PORT', '5432') | as_number }}"
+      user: "{{ env_var('DBT_USER', '') }}"
+      password: "{{ env_var('DBT_PASSWORD', '') }}"
+      dbname: "{{ env_var('DBT_DBNAME', 'postgres') }}"
+      sslmode: "{{ env_var('DBT_SSLMODE', 'prefer') }}"
+      schema: analytics
+      threads: 4

@@ -1,0 +1,69 @@
+version: 2
+
+models:
+  - name: stg_bmkg__forecast_step
+    description: BMKG forecast steps. Lead time = valid time - issue time, in hours.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, issued_at, valid_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('locations'), field: adm4}}}]
+      - name: issued_at
+        data_tests: [not_null]
+      - name: valid_at
+        data_tests: [not_null]
+      - name: lead_hours
+        description: "BMKG forecasts run ~2.75 days ahead; outside -3..96 h means a bad timestamp."
+        data_tests:
+          - not_null
+          - accepted_range: {arguments: {min_value: -3, max_value: 96}}
+      - name: temperature_c
+        data_tests:
+          - accepted_range: {arguments: {min_value: -10, max_value: 45}}
+      - name: humidity_pct
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: cloud_cover_pct
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: precipitation_mm
+        description: "Null when BMKG omitted rainfall (36% of steps on day 1). Unknown, never 0."
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 500}}
+          # Watch, don't block: BMKG omits rainfall often; alert if it gets much worse.
+          - null_rate_below:
+              arguments: {max_rate: 0.6}
+              config: {severity: warn}
+      - name: wind_speed_kmh
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 250}}
+
+  - name: stg_openmeteo__hourly
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, valid_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('locations'), field: adm4}}}]
+      - name: valid_at
+        data_tests: [not_null]
+      - name: temperature_c
+        data_tests:
+          - accepted_range: {arguments: {min_value: -10, max_value: 45}}
+      - name: humidity_pct
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 100}}
+      - name: precipitation_mm
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 500}}
+
+  - name: stg_ops__ingestion_run
+    columns:
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [success, unchanged, quarantined, failed, skipped]

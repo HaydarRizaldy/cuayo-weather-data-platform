@@ -14,3 +14,4 @@ dashboard/.evidence/
 dashboard/build/
 .DS_Store
 .neon
+dbt/.user.yml

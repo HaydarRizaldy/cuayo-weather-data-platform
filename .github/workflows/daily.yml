@@ -1,6 +1,7 @@
 name: daily
 
-# Daily Open-Meteo reanalysis + raw retention, via Dagster.
+# Daily: Open-Meteo reanalysis, dbt build (models + tests), raw retention — via Dagster —
+# then source freshness (F7).
 # 01:37 UTC = 08:37 WIB: yesterday's reanalysis is available by then.
 on:
   schedule:
@@ -24,5 +25,15 @@ jobs:
       - run: uv sync --frozen --no-dev
       - name: Apply migrations
         run: uv run python -m ingestion.db
-      - name: Open-Meteo + raw retention (Dagster)
+      - name: Open-Meteo + dbt build + raw retention (Dagster)
         run: uv run dagster job execute -m orchestration.definitions -j daily_job
+      - name: Source freshness (F7)
+        if: always()
+        run: uv run python -m transform source freshness
+      - name: Upload dbt artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-target
+          path: dbt/target/*.json
+          retention-days: 14

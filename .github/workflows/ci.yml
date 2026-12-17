@@ -28,3 +28,17 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run pytest -q
+      - name: dbt checks (fixtures, incremental = full refresh, bad data caught, docs)
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+        run: ./scripts/ci_dbt.sh
+      - name: Upload dbt docs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-docs
+          path: |
+            dbt/target/index.html
+            dbt/target/manifest.json
+            dbt/target/catalog.json
+          retention-days: 14
