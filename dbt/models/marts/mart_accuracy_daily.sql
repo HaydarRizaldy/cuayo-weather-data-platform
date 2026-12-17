@@ -20,6 +20,9 @@ select
     avg(temperature_abs_error_c)                                 as temperature_mae_c,
     avg(temperature_error_c)                                     as temperature_bias_c,
     sqrt(avg(temperature_error_c ^ 2))                           as temperature_rmse_c,
+    -- Rain is scored only where both sides are known; the rest is counted, not dropped.
+    count(*) filter (where forecast_rain is not null and actual_rain is not null) as rain_scored,
+    count(*) filter (where forecast_rain is null or actual_rain is null)          as rain_unknown,
     count(*) filter (where forecast_rain and actual_rain)        as rain_hits,
     count(*) filter (where not forecast_rain and actual_rain)    as rain_misses,
     count(*) filter (where forecast_rain and not actual_rain)    as rain_false_alarms,

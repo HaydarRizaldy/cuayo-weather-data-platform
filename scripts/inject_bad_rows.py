@@ -20,6 +20,10 @@ EXPECTED_FAILURES = {
     "relationships_stg_bmkg__forecast_step_adm4",
     # negative rainfall in reanalysis
     "accepted_range_stg_openmeteo__hourly_precipitation_mm",
+    # R1: forecast time at :30 — would silently miss the hourly join
+    "is_whole_hour_stg_bmkg__forecast_step_valid_at",
+    # R2: local clock time one hour off from UTC + the location's zone (WIB)
+    "assert_bmkg_local_time_matches_timezone",
 }
 
 
@@ -38,11 +42,22 @@ def main() -> int:
                 " local_datetime, t, hu) values (%s,%s,%s,%s,%s,%s)",
                 (adm4, iss, valid, valid.replace(tzinfo=None) + timedelta(hours=7), t, hu),
             )
+        half = issued + timedelta(hours=9, minutes=30)
+        wrong_zone = issued + timedelta(hours=12)
+        for valid, local in (
+            (half, half.replace(tzinfo=None) + timedelta(hours=7)),
+            (wrong_zone, wrong_zone.replace(tzinfo=None) + timedelta(hours=8)),  # WITA, not WIB
+        ):
+            conn.execute(
+                "insert into raw.bmkg_forecast_step (adm4, analysis_date, valid_at,"
+                " local_datetime, t, hu) values ('31.71.03.1001', %s, %s, %s, 30, 80)",
+                (issued, valid, local),
+            )
         conn.execute(
             "insert into raw.openmeteo_hourly (adm4, valid_at, temperature_2m, precipitation)"
             " values ('31.71.03.1001', '2026-01-01 00:00+00', 27, -5)"
         )
-    print(f"injected {len(rows) + 1} bad rows")
+    print(f"injected {len(rows) + 3} bad rows")
     return 0
 
 

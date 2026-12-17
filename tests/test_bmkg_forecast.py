@@ -193,3 +193,37 @@ def test_f5_failed_insert_leaves_nothing_behind(db, bmkg_payload, monkeypatch):
         s = bmkg_forecast.run(db, c, [JAKARTA], **NO_SLEEP)
     assert s.statuses[JAKARTA.adm4] == "success"
     assert _count(db, "raw.bmkg_forecast") == 1
+
+
+# --- R2: timezones -------------------------------------------------------------------------
+
+
+def test_steps_are_parsed_as_utc_and_match_bmkg_local_time(bmkg_payload):
+    """Stored times are UTC; BMKG's own local clock time must equal UTC converted with the
+    location's zone (Jakarta = WIB, UTC+7). dbt repeats this check on every stored row for
+    WIB, WITA and WIT (assert_bmkg_local_time_matches_timezone)."""
+    from zoneinfo import ZoneInfo
+
+    p = ForecastPayload.model_validate(bmkg_payload)
+    zone = ZoneInfo(p.lokasi.timezone)
+    for st in p.steps:
+        utc = datetime.fromisoformat(st.datetime)
+        assert utc.utcoffset().total_seconds() == 0
+        assert utc.astimezone(zone).replace(tzinfo=None) == datetime.fromisoformat(
+            st.local_datetime
+        )
+
+
+@pytest.mark.parametrize(
+    "zone,offset_h",
+    [("Asia/Jakarta", 7), ("Asia/Pontianak", 7), ("Asia/Makassar", 8), ("Asia/Jayapura", 9)],
+)
+def test_indonesian_zones_have_fixed_offsets(zone, offset_h):
+    """WIB/WITA/WIT have no daylight saving: the offset is the same in Jan and Jul."""
+    from zoneinfo import ZoneInfo
+
+    for month in (1, 7):
+        assert (
+            datetime(2026, month, 1, tzinfo=ZoneInfo(zone)).utcoffset().total_seconds()
+            == offset_h * 3600
+        )

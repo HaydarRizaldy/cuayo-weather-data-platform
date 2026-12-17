@@ -1,6 +1,8 @@
 -- Every BMKG forecast step paired with Open-Meteo reanalysis at the same hour.
--- Inner join: steps whose hour has no reanalysis yet (the future, or yesterday's lag)
--- are left out; mart_pipeline_health counts what's pending.
+-- Grain: location x issue time x valid time (same as the forecast; the actual side is
+-- unique on location x hour, so the join cannot fan out — tested).
+-- Inner join: forecast hours without reanalysis are excluded here and counted, by
+-- reason, in mart_forecast_match_coverage.
 with forecast as (
     select * from {{ ref('stg_bmkg__forecast_step') }}
 ),
@@ -11,12 +13,14 @@ actual as (
         temperature_c,
         humidity_pct,
         precipitation_mm,
-        -- rain over the 3 hours ending at valid_at (BMKG steps are 3-hourly)
-        sum(precipitation_mm) over (
-            partition by adm4 order by valid_at
-            range between interval '2 hours' preceding and current row
-        ) as precipitation_3h_mm
+        count(*) over w3h                as hours_in_window,
+        count(precipitation_mm) over w3h as precipitation_hours_known,
+        sum(precipitation_mm) over w3h   as precipitation_sum
     from {{ ref('stg_openmeteo__hourly') }}
+    window w3h as (
+        partition by adm4 order by valid_at
+        range between interval '2 hours' preceding and current row
+    )
 )
 select
     f.adm4,
@@ -33,9 +37,20 @@ select
     f.temperature_c - a.temperature_c               as temperature_error_c,
     abs(f.temperature_c - a.temperature_c)          as temperature_abs_error_c,
     f.humidity_pct - a.humidity_pct                 as humidity_error_pct,
-    {{ is_rain_desc('f.weather_desc_en') }}         as forecast_rain,
-    a.precipitation_3h_mm,
-    a.precipitation_3h_mm >= {{ var('rain_threshold_mm') }} as actual_rain
+    f.precipitation_mm                              as forecast_precipitation_mm, -- null = BMKG omitted it
+    {{ is_rain_desc('f.weather_desc_en') }}         as forecast_rain,             -- null = no category
+    -- Rain over the 3 hours ending at valid_at (BMKG steps are 3-hourly). Known only when
+    -- all 3 hourly rows exist AND all 3 have a value: a missing hour makes the total
+    -- unknown (null), never a smaller number.
+    case
+        when a.hours_in_window = 3 and a.precipitation_hours_known = 3
+            -- rounded: inputs are 0.1 mm precision; avoids 0.30000000000000004
+            then round(a.precipitation_sum::numeric, 2)::double precision
+    end                                             as precipitation_3h_mm,
+    case
+        when a.hours_in_window = 3 and a.precipitation_hours_known = 3
+            then round(a.precipitation_sum::numeric, 2) >= {{ var('rain_threshold_mm') }}
+    end                                             as actual_rain                -- null = unknown
 from forecast f
 join actual a using (adm4, valid_at)
 where f.lead_hours >= 0

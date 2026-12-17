@@ -28,6 +28,20 @@ models:
     description: >
       Every BMKG forecast version: location x issue time x valid time. A view over
       staging to avoid duplicating the largest dataset (PRD §11).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, issued_at, valid_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
+      - name: valid_at
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_datetime'), field: hour_utc}}}]
+      - name: weather_code
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_weather_condition'), field: weather_code}}
+      - name: precipitation_mm
+        description: Null = BMKG omitted rainfall (unknown). 0 = BMKG forecast no rain.
 
   - name: fct_weather_actual
     description: >
@@ -39,13 +53,23 @@ models:
             combination_of_columns: [adm4, valid_at]
     columns:
       - name: adm4
-        data_tests: [not_null]
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
+      - name: valid_at
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_datetime'), field: hour_utc}}}]
 
   - name: fct_forecast_accuracy
     description: >
       Row-level forecast vs reanalysis pairs at matching hours. Errors are forecast minus
       actual. forecast_rain = BMKG rain/thunder/drizzle category; actual_rain = at least
-      `rain_threshold_mm` (0.2 mm) over the 3 hours ending at valid_at.
+      `rain_threshold_mm` (0.2 mm) over the 3 hours ending at valid_at; null when any of
+      those hours is missing (unknown, never under-counted).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, issued_at, valid_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
 
   - name: mart_accuracy_daily
     description: >
@@ -57,11 +81,15 @@ models:
           arguments:
             combination_of_columns: [adm4, valid_date, lead_bucket]
     columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
       - name: lead_bucket
         data_tests:
           - accepted_values:
               arguments:
                 values: ['0-24h', '24-48h', '48-72h']
+      - name: rain_unknown
+        description: Pairs where forecast or actual rain is unknown; excluded from rain scores.
       - name: n_pairs
         data_tests:
           - accepted_range:
@@ -77,6 +105,79 @@ models:
       - unique_combination_of_columns:
           arguments:
             combination_of_columns: [adm4, valid_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
+
+  - name: mart_forecast_match_coverage
+    description: >
+      R1: per location and issue time, how many forecast hours were paired with
+      reanalysis and why the rest weren't (awaiting_actual / missing_actual / negative_lead).
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, issued_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
+      - name: missing_actual
+        description: Forecast hours inside the reanalysis range with no reanalysis row. Should be 0.
+        data_tests:
+          - accepted_range:
+              arguments: {max_value: 0}
+              config: {severity: warn}
 
   - name: mart_pipeline_health
     description: Daily run outcomes per source, plus BMKG rainfall completeness.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source, run_date_wib]
+
+unit_tests:
+  # R2: daily accuracy groups by each location's LOCAL date. 16:00 UTC is 23:00 WIB
+  # (same day) but 00:00 WITA and 01:00 WIT (next day).
+  - name: accuracy_uses_local_date_per_timezone
+    model: mart_accuracy_daily
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_forecast_vs_actual')
+        rows:
+          - {adm4: wib, valid_at: "2026-12-17 16:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1}
+          - {adm4: wita, valid_at: "2026-12-17 16:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1}
+          - {adm4: wit, valid_at: "2026-12-17 16:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1}
+          - {adm4: pontianak, valid_at: "2026-12-17 16:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1}
+      - input: ref('dim_location')
+        rows:
+          - {adm4: wib, timezone: Asia/Jakarta}
+          - {adm4: wita, timezone: Asia/Makassar}
+          - {adm4: wit, timezone: Asia/Jayapura}
+          - {adm4: pontianak, timezone: Asia/Pontianak}
+    expect:
+      rows:
+        - {adm4: wib, valid_date: "2026-12-17", n_pairs: 1}
+        - {adm4: wita, valid_date: "2026-12-18", n_pairs: 1}
+        - {adm4: wit, valid_date: "2026-12-18", n_pairs: 1}
+        - {adm4: pontianak, valid_date: "2026-12-17", n_pairs: 1}
+
+  # R3: unknown rain is counted in rain_unknown and excluded from the contingency table.
+  - name: accuracy_counts_unknown_rain_separately
+    model: mart_accuracy_daily
+    overrides:
+      macros:
+        is_incremental: false
+    given:
+      - input: ref('int_forecast_vs_actual')
+        rows:
+          - {adm4: wib, valid_at: "2026-12-17 03:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1, forecast_rain: true, actual_rain: true}
+          - {adm4: wib, valid_at: "2026-12-17 06:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1, forecast_rain: true, actual_rain: null}
+          - {adm4: wib, valid_at: "2026-12-17 09:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1, forecast_rain: null, actual_rain: false}
+          - {adm4: wib, valid_at: "2026-12-17 12:00:00+00", lead_bucket: 0-24h, temperature_abs_error_c: 1, temperature_error_c: 1, forecast_rain: false, actual_rain: false}
+      - input: ref('dim_location')
+        rows:
+          - {adm4: wib, timezone: Asia/Jakarta}
+    expect:
+      rows:
+        - {adm4: wib, n_pairs: 4, rain_scored: 2, rain_unknown: 2, rain_hits: 1, rain_misses: 0, rain_false_alarms: 0, rain_correct_negatives: 1}

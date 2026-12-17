@@ -1,0 +1,53 @@
+version: 2
+
+models:
+  - name: int_forecast_vs_actual
+    description: >
+      Forecast steps joined to reanalysis at the same hour. Grain = forecast grain.
+      precipitation_3h_mm / actual_rain are null (unknown) unless all 3 hourly rows exist
+      and all 3 have rainfall values.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, issued_at, valid_at]
+    columns:
+      - name: lead_bucket
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['0-24h', '24-48h', '48-72h']
+
+unit_tests:
+  # R3: a 3-hour rain total is known only when all three hours are known.
+  - name: rain_window_is_unknown_when_an_hour_is_missing
+    model: int_forecast_vs_actual
+    description: >
+      A complete window sums (rain: 0.3 mm -> true; dry: 0 mm -> false, not null).
+      One null hour, or one absent hour, makes the total and the rain flag null.
+    given:
+      - input: ref('stg_bmkg__forecast_step')
+        rows:
+          - {adm4: complete, issued_at: "2026-12-10 00:00:00+00", valid_at: "2026-12-10 06:00:00+00", lead_hours: 6, temperature_c: 30, weather_desc_en: Light Rain}
+          - {adm4: dry, issued_at: "2026-12-10 00:00:00+00", valid_at: "2026-12-10 06:00:00+00", lead_hours: 6, temperature_c: 30, weather_desc_en: Sunny}
+          - {adm4: null_hour, issued_at: "2026-12-10 00:00:00+00", valid_at: "2026-12-10 06:00:00+00", lead_hours: 6, temperature_c: 30, weather_desc_en: Light Rain}
+          - {adm4: absent_hour, issued_at: "2026-12-10 00:00:00+00", valid_at: "2026-12-10 06:00:00+00", lead_hours: 6, temperature_c: 30, weather_desc_en: Light Rain}
+      - input: ref('stg_openmeteo__hourly')
+        rows:
+          - {adm4: complete, valid_at: "2026-12-10 04:00:00+00", temperature_c: 29, precipitation_mm: 0.1}
+          - {adm4: complete, valid_at: "2026-12-10 05:00:00+00", temperature_c: 29, precipitation_mm: 0.1}
+          - {adm4: complete, valid_at: "2026-12-10 06:00:00+00", temperature_c: 29, precipitation_mm: 0.1}
+          - {adm4: dry, valid_at: "2026-12-10 04:00:00+00", temperature_c: 31, precipitation_mm: 0}
+          - {adm4: dry, valid_at: "2026-12-10 05:00:00+00", temperature_c: 31, precipitation_mm: 0}
+          - {adm4: dry, valid_at: "2026-12-10 06:00:00+00", temperature_c: 31, precipitation_mm: 0}
+          - {adm4: null_hour, valid_at: "2026-12-10 04:00:00+00", temperature_c: 29, precipitation_mm: null}
+          - {adm4: null_hour, valid_at: "2026-12-10 05:00:00+00", temperature_c: 29, precipitation_mm: 5.0}
+          - {adm4: null_hour, valid_at: "2026-12-10 06:00:00+00", temperature_c: 29, precipitation_mm: 5.0}
+          - {adm4: absent_hour, valid_at: "2026-12-10 05:00:00+00", temperature_c: 29, precipitation_mm: 5.0}
+          - {adm4: absent_hour, valid_at: "2026-12-10 06:00:00+00", temperature_c: 29, precipitation_mm: 5.0}
+    expect:
+      rows:
+        - {adm4: complete, precipitation_3h_mm: 0.3, actual_rain: true, forecast_rain: true, temperature_error_c: 1}
+        - {adm4: dry, precipitation_3h_mm: 0, actual_rain: false, forecast_rain: false, temperature_error_c: -1}
+        - {adm4: null_hour, precipitation_3h_mm: null, actual_rain: null, forecast_rain: true, temperature_error_c: 1}
+        - {adm4: absent_hour, precipitation_3h_mm: null, actual_rain: null, forecast_rain: true, temperature_error_c: 1}
