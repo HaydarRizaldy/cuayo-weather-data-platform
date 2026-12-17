@@ -1,6 +1,9 @@
 -- Newest BMKG forecast per location and upcoming hour. Local time is formatted here from
 -- BMKG's local clock time (verified equal to UTC + zone by dbt), with the zone name.
 -- Rainfall keeps NULL ("not reported by BMKG") separate from 0 ("no rain forecast").
+-- Classic Evidence can't write an empty result (invalid parquet): if the mart is empty,
+-- return ONE row marked _placeholder = true. Pages filter `where not _placeholder`.
+select *, false as _placeholder from (
 select
     l.city, l.location_name, l.region, l.in_national, l.in_jabodetabek,
     to_char(f.valid_at_local, 'Dy DD Mon HH24:MI') || ' ' ||
@@ -18,3 +21,7 @@ select
 from marts.mart_latest_forecast f
 join marts.dim_location l using (adm4)
 left join marts.dim_weather_condition w using (weather_code)
+) s
+union all
+select null::text, null::text, null::text, null::boolean, null::boolean, null::text, null::timestamptz, null::int, null::double precision, null::double precision, null::double precision, null::double precision, null::text, null::text, true
+where not exists (select 1 from marts.mart_latest_forecast)

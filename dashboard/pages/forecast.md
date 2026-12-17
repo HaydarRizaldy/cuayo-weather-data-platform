@@ -7,7 +7,7 @@ select * from cuayo.data_status
 ```
 
 ```sql cities
-select distinct city from cuayo.latest_forecast order by city
+select distinct city from cuayo.latest_forecast where not _placeholder order by city
 ```
 
 <Dropdown data={cities} name=city value=city defaultValue="Kota Adm. Jakarta Pusat" />
@@ -15,7 +15,7 @@ select distinct city from cuayo.latest_forecast order by city
 ```sql forecast
 select local_time, location_name, weather, temperature_c, humidity, wind_speed_kmh, rainfall, lead_h
 from cuayo.latest_forecast
-where city = '${inputs.city.value}'
+where not _placeholder and city = '${inputs.city.value}'
 order by valid_at_utc, location_name
 ```
 

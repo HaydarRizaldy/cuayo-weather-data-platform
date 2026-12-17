@@ -7,13 +7,13 @@ select * from cuayo.data_status
 ```
 
 ```sql health
-select * from cuayo.pipeline_health order by run_date_wib desc, source
+select * from cuayo.pipeline_health where not _placeholder order by run_date_wib desc, source
 ```
 
 ```sql rain_missing
 select run_date_wib, precipitation_null_rate
 from cuayo.pipeline_health
-where source = 'bmkg_forecast' and precipitation_null_rate is not null
+where not _placeholder and source = 'bmkg_forecast' and precipitation_null_rate is not null
 order by run_date_wib
 ```
 
@@ -23,6 +23,7 @@ select city, region,
     sum(awaiting_actual) as awaiting_actual, sum(missing_actual) as missing_actual,
     sum(negative_lead) as negative_lead
 from cuayo.match_coverage
+where not _placeholder
 group by 1, 2
 order by missing_actual desc, city
 ```

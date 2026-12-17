@@ -60,12 +60,22 @@ automatically once it does.
 
 {:else}
 
+{#if by_lead.some(r => r.scored_hours < 200)}
+
+<Alert status=warning>
+<b>Early results.</b> At least one lead-time bucket has fewer than 200 scored forecast hours, so
+these numbers can still move a lot. Read them as provisional; the scored-hours column shows how
+much each figure rests on.
+</Alert>
+
+{/if}
+
 ## Temperature: does accuracy drop with lead time?
 
 Mean absolute error (°C) of BMKG temperature forecasts against reanalysis, by how far ahead the
 forecast was made. Bias above 0 means BMKG forecast too warm.
 
-<BarChart data={by_lead} x=lead_bucket y=mae_c yAxisTitle="MAE (°C)" />
+<BarChart data={by_lead} x=lead_bucket y=mae_c sort=false yAxisTitle="MAE (°C)" />
 
 <DataTable data={by_lead}>
   <Column id=lead_bucket title="Lead time" />
