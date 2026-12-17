@@ -2,10 +2,17 @@ version: 2
 
 models:
   - name: dim_location
-    description: The 27 collected villages (seed), with national / Jabodetabek set flags.
+    description: >
+      Every village CUAYO has monitored (seed). is_active marks the current list (20:
+      12 Jabodetabek + 8 other cities); retired villages stay so their history keeps its
+      dimension row. in_national / in_jabodetabek = set membership.
     columns:
       - name: adm4
         data_tests: [unique, not_null]
+      - name: is_active
+        data_tests: [not_null]
+      - name: monitored_until
+        description: Date a village left the active list; null while active.
       - name: timezone
         data_tests:
           - accepted_values:

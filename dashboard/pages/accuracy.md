@@ -15,7 +15,7 @@ select
     sqrt(sum(temperature_rmse_c ^ 2 * n_pairs) / sum(n_pairs)) as rmse_c,
     count(distinct valid_date) as days
 from cuayo.accuracy_daily
-where not _placeholder
+where not _placeholder and is_active
 group by 1
 order by 1
 ```
@@ -29,7 +29,7 @@ select
     sum(temperature_mae_c * n_pairs) / sum(n_pairs) as mae_c,
     sum(temperature_bias_c * n_pairs) / sum(n_pairs) as bias_c
 from cuayo.accuracy_daily
-where not _placeholder
+where not _placeholder and is_active
 group by 1, 2, 3
 order by mae_c
 ```
@@ -46,12 +46,15 @@ select
     sum(rain_hits)::double / nullif(sum(rain_hits) + sum(rain_misses), 0) as hit_rate,
     sum(rain_false_alarms)::double / nullif(sum(rain_hits) + sum(rain_false_alarms), 0) as false_alarm_ratio
 from cuayo.accuracy_daily
-where not _placeholder
+where not _placeholder and is_active
 group by 1
 order by 1
 ```
 
 <DataLabel kind=derived />
+
+Scores cover the **20 locations currently monitored**. Villages retired from the list keep their
+history in the database but are left out here.
 
 {#if by_lead.length == 0}
 

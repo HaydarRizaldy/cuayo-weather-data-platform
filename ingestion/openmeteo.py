@@ -40,7 +40,7 @@ VARIABLES = (
 )
 REVISION_WINDOW_DAYS = 7
 # A 1-year request costs ~18 of Open-Meteo's 600 per minute; 2 s apart keeps a
-# 27-location backfill (~500) comfortably inside one minute's budget.
+# full backfill of every active location (20 x ~18 = ~360) inside one minute's budget.
 REQUEST_INTERVAL_S = 2.0
 
 

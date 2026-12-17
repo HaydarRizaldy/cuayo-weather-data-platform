@@ -62,4 +62,5 @@ Each one still needs the owner's go-ahead and the attribution and labels above:
 | Date | Change |
 |---|---|
 | 2026-12-17 | Initial assessment treated republication as needing BMKG's written permission; repo kept private, dashboard gated |
+| 2026-12-17 | Active locations 27 → 20: 20 forecast requests per run (was 27); budget unchanged |
 | 2026-12-17 | A review of the Open Data docs and Terms of Use: no written permission needed within the documented scope; §9.1 attribution and §9.4 data integrity mandatory. Throttle tightened to 45/min, retries included; original/derived labels added; values stored exactly |

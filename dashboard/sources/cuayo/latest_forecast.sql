@@ -21,6 +21,7 @@ select
     w.weather_desc_en                                         as weather
 from marts.mart_latest_forecast f
 join marts.dim_location l using (adm4)
+where l.is_active   -- current monitoring list only
 left join marts.dim_weather_condition w using (weather_code)
 ) s
 union all

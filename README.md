@@ -1,6 +1,6 @@
 # Cuayo Weather Data Platform
 
-An end-to-end data platform for Indonesian weather: BMKG forecasts for 27 locations (15 cities across Indonesia plus Jabodetabek) are
+An end-to-end data platform for Indonesian weather: BMKG forecasts for 20 locations (12 across Jabodetabek, 8 other major cities) are
 collected every hour, loaded idempotently into PostgreSQL (Neon), and — in later milestones —
 modelled with dbt, orchestrated with Dagster, and published as a live Evidence dashboard that
 asks **how accurate BMKG's 3-day forecasts are**.

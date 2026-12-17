@@ -8,9 +8,10 @@ select * from cuayo.data_status
 
 <DataLabel kind=derived />
 
-CUAYO collects BMKG's public weather forecasts every hour for **27 places** — 15 cities across
-Indonesia's three time zones and 13 villages across Jabodetabek — and compares each forecast
-with what the weather turned out to be, using Open-Meteo reanalysis.
+CUAYO collects BMKG's public weather forecasts every hour for **20 places** — 12 across
+Jabodetabek, where most people check the weather, and 8 other major cities (Bandung, Surabaya,
+Medan, Semarang, Yogyakarta, Denpasar, Makassar, Palembang) — and compares each forecast with
+what the weather turned out to be, using Open-Meteo reanalysis.
 
 <BigValue data={status} value=forecast_hours title="Forecast hours collected" fmt="#,##0" />
 <BigValue data={status} value=forecast_issues title="BMKG forecast issues" />

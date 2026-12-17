@@ -37,3 +37,6 @@ seeds:
         lon: double precision
         in_national: boolean
         in_jabodetabek: boolean
+        is_active: boolean
+        monitored_from: date
+        monitored_until: date

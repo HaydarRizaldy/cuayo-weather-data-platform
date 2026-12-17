@@ -1,6 +1,6 @@
-# PRD — Cuayo Weather Data Platform (v1.9)
+# PRD — Cuayo Weather Data Platform (v2.0)
 
-Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · v1.9
+Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · v2.0
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
@@ -61,28 +61,43 @@ Earthquake pages: *Gempabumi*, https://www.bmkg.go.id/publik/gempa. Derived page
 
 **Honesty caveat:** Open-Meteo's archive is **reanalysis** (a model's best estimate of the weather that happened), not station readings. The dashboard and case study say "forecast vs reanalysis", never "vs ground truth".
 
-**Locations (verified 2026-12-17): 27 villages in two sets**, all checked against the live API, stored in `dbt/seeds/locations.csv` (`adm4`, name, city, province, region, timezone, lat, lon, `in_national`, `in_jabodetabek`):
+**Locations — 20 active (from 2026-12-17):** representative of where people check weather apps: Jabodetabek first, nationwide coverage kept. Every code checked against the live API. Stored in `dbt/seeds/locations.csv` (`adm4`, name, city, province, region, timezone, lat, lon, `in_national`, `in_jabodetabek`, `is_active`, `monitored_from`, `monitored_until`).
 
-*National set (15)* — one or more cities per region, across WIB / WITA / WIT:
+*Jabodetabek (12, 60%)*
 
-| Region | Cities (BMKG timezone) |
-|---|---|
-| Sumatra | Medan, Padang, Palembang (Asia/Jakarta, WIB) |
-| Java | Jakarta Pusat, Yogyakarta, Surabaya (WIB) |
-| Kalimantan | Pontianak (Asia/Pontianak, WIB), Balikpapan, Banjarmasin (Asia/Makassar, WITA) |
-| Sulawesi | Manado, Makassar (WITA) |
-| Bali–Nusa Tenggara | Denpasar, Kupang (WITA) |
-| Maluku–Papua | Ambon, Jayapura (Asia/Jayapura, WIT) |
+| # | Target area | Village (BMKG code) |
+|---|---|---|
+| 1 | Jakarta Pusat — Menteng / Tanah Abang | Menteng `31.71.06.1001` |
+| 2 | Jakarta Selatan — Kebayoran Baru / Cilandak | Melawai (Blok M), Kebayoran Baru `31.74.07.1001` |
+| 3 | Jakarta Barat — Kebon Jeruk / Kembangan | Kebon Jeruk `31.73.05.1001` |
+| 4 | Jakarta Timur — Cakung / Duren Sawit | Duren Sawit `31.75.07.1001` |
+| 5 | Jakarta Utara — Kelapa Gading / Penjaringan | Penjaringan `31.72.01.1001` *(retained)* |
+| 6 | Kota Tangerang — Tangerang / Karawaci | Sukarasa, Kec. Tangerang `36.71.01.1001` *(retained)* |
+| 7 | Kota Tangerang Selatan — Serpong / Ciputat | Ciater, Serpong `36.74.01.1001` *(retained)* |
+| 8 | Kota Bekasi — Bekasi Selatan / Bekasi Barat | Pekayonjaya, Bekasi Selatan `32.75.04.1001` |
+| 9 | Kabupaten Bekasi — Cikarang | Cikarangkota, Cikarang Utara `32.16.09.2001` |
+| 10 | Kota Depok — Beji / Margonda | Kemiri Muka (on Jl. Margonda), Beji `32.76.06.1004` |
+| 11 | Kota Bogor — Bogor Tengah | Gudang, Bogor Tengah `32.71.03.1001` |
+| 12 | Kabupaten Bogor — Cibinong | Pondok Rajeg, Cibinong `32.01.01.1001` *(retained)* |
 
-*Jabodetabek set (13)* — every city/regency in the metro area, to compare forecasts within one urban region (e.g. rainy Bogor vs coastal North Jakarta):
+*Other major cities (8, 40%)*
 
-| Area | Villages |
-|---|---|
-| Jakarta | Kemayoran (Pusat, also in the national set), Penjaringan (Utara), Cengkareng Barat (Barat), Tebet Timur (Selatan), Pisangan Baru (Timur) |
-| Bogor | Batu Tulis (Kota), Pondok Rajeg / Cibinong (Kabupaten) |
-| Depok | Sukmajaya |
-| Tangerang | Sukarasa (Kota), Ciater / Serpong (Tangerang Selatan), Balaraja (Kabupaten) |
-| Bekasi | Bekasijaya (Kota), Sagara Makmur / Tarumajaya (Kabupaten) |
+| # | City | Village (BMKG code) | Zone |
+|---|---|---|---|
+| 13 | Bandung | Braga, Sumur Bandung `32.73.19.1001` | WIB |
+| 14 | Surabaya | Embong Kaliasin, Genteng (CBD) `35.78.07.1001` | WIB |
+| 15 | Medan | Pasar Baru, Medan Kota `12.71.01.1001` *(retained)* | WIB |
+| 16 | Semarang | Miroto, Semarang Tengah `33.74.01.1001` | WIB |
+| 17 | Yogyakarta | Kricak, Tegalrejo `34.71.01.1001` *(retained)* | WIB |
+| 18 | Denpasar | Dangin Puri Kelod (city centre) `51.71.02.2001` | WITA |
+| 19 | Makassar | Bontorannu, Mariso `73.71.01.1001` *(retained)* | WITA |
+| 20 | Palembang | 35 Ilir, Ilir Barat II `16.71.01.1001` *(retained)* | WIB |
+
+Choices: Duren Sawit rather than Cakung (Cakung's first village is named "Jatinegara", easily confused with Jatinegara district); Kemiri Muka as the Beji village on Margonda; central districts for Bandung, Surabaya, Semarang and Denpasar instead of the previous edge/island villages.
+
+**Retired 2026-12-17 (19, kept with `is_active = false` and `monitored_until`):** Kemayoran, Tebet Timur, Cengkareng Barat, Pisangan Baru, Bekasijaya, Sagara Makmur, Sukmajaya, Batu Tulis, Balaraja (Kab. Tangerang, not in the list), Karang Pilang (Surabaya edge), Serangan (Denpasar island village), Padang, Pontianak, Balikpapan, Banjarmasin, Manado, Kupang, Ambon, Jayapura. **No rows deleted:** their ~1 day of forecasts and 1 year of reanalysis stay, and their seed rows keep every relationship test valid. Collection and the dashboard use active locations only.
+
+**Coverage trade-off:** no WIT location remains active (Ambon, Jayapura retired); WITA only via Makassar and Denpasar. Timezone correctness stays covered by unit tests, `dim_datetime` checks and the retired villages' history.
 
 Village codes in Ambon use the `20xx` series (e.g. `81.71.02.2001`), not `10xx`; some district codes don't exist (e.g. Depok `32.76.01`, `32.76.02`), so every code is checked against the API before it's added.
 
@@ -177,7 +192,7 @@ ERD and dbt-docs lineage go in `docs/`.
 
 | Asset | Schedule | Notes |
 |---|---|---|
-| `bmkg_forecast_raw` | **hourly at :17** (odd minute: GitHub's scheduler is busiest at :00) | 27 requests per run at ~1/s, ~30 s (limit: 60/min/IP). BMKG updates **twice a day**, so most hourly runs find nothing new (stored once, logged as `unchanged`); hourly polling pins each new version's publish time to within an hour via `first_seen_at`. Once a week of data shows the publish times, narrow to ~4 runs/day around them to save GitHub minutes and Neon compute. |
+| `bmkg_forecast_raw` | **hourly at :17** (odd minute: GitHub's scheduler is busiest at :00) | 20 requests per run (limit: 60/min/IP). BMKG updates **twice a day**, so most hourly runs find nothing new (stored once, logged as `unchanged`); hourly polling pins each new version's publish time to within an hour via `first_seen_at`. Once a week of data shows the publish times, narrow to ~4 runs/day around them to save GitHub minutes and Neon compute. |
 | `openmeteo_hourly` | **daily 01:37 UTC** (08:37 WIB), with `raw_retention` (`daily_job`) | Watermark-based, not partitioned (see below). Daily runs fetch ~8 days per location (cost ~1 each) |
 | `bmkg_earthquake_raw` | every 1 h (M9) | |
 | `dbt_models` (`dagster-dbt`) | in `daily_job`, after `openmeteo_hourly` | `dbt build` = seeds + models + 49 tests. dbt sources are mapped to the Python assets that fill them, so the Dagster graph shows BMKG / Open-Meteo → staging → marts |
@@ -314,6 +329,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | 2026-12-17 | Earthquake flow kept as M9 (in scope) |
 | 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
 | 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
+| 2026-12-17 | Location list → 20 active (12 Jabodetabek + 8 cities); 8 retained, 12 added, 19 retired but kept (`is_active`, `monitored_until`); Open-Meteo backfills the new 12 |
 | 2026-12-17 | BMKG compliance basis (A reading of Open Data docs + Terms): no written permission within documented scope; §9.1 attribution and §9.4 integrity mandatory; record in docs/compliance/BMKG.md |
 | 2026-12-17 | Throttle 45 attempts/min incl. retries (+ ≤ 9 earthquake) < 60/IP; original vs derived labels on every page; measures stored as numeric (migration 005) |
 | 2026-12-17 | Hourly collection: 5 parallel workers with own connections, ≤ 50 requests/min; hourly job skips dbt; daily status report with warning annotations |
@@ -338,6 +354,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 |---|---|
 | ~~BMKG rate limit, attribution, units~~ | Closed 2026-12-17 (§3) |
 | BMKG rainfall missing rate rising (36% → 50.5% → 61% on day 1; the 12:00 UTC issue has no `tp` at all) | Watch the daily status report; check whether the 00:00 UTC issue keeps carrying rainfall. If BMKG drops it for good, say so on the dashboard and keep rain scoring on the weather category |
+| No active WIT location after the 20-location change | Accept (priority list) or add one WIT city later |
 | GitHub Actions minutes (private repo, 2,000/month) | Verify the hourly job bills 1 min after the speed-up; revisit if CI usage grows |
 | Evidence 40 is unmaintained | Pinned; revisit (Studio, or another static tool) if a security issue or Node incompatibility appears |
 | `analysis_date` really UTC | Compare `first_seen_at` of new versions with `analysis_date` after a few days of hourly collection |

@@ -23,7 +23,7 @@ select city, region,
     sum(awaiting_actual) as awaiting_actual, sum(missing_actual) as missing_actual,
     sum(negative_lead) as negative_lead
 from cuayo.match_coverage
-where not _placeholder
+where not _placeholder and is_active
 group by 1, 2
 order by missing_actual desc, city
 ```

@@ -31,7 +31,9 @@ class Location:
     lon: float
 
 
-def load_locations(path: Path = LOCATIONS_CSV) -> list[Location]:
+def load_locations(path: Path = LOCATIONS_CSV, include_inactive: bool = False) -> list[Location]:
+    """The monitored locations. The seed keeps every location ever monitored (so history
+    keeps its dimension row); only `is_active = true` rows are collected."""
     with path.open(newline="", encoding="utf-8") as f:
         return [
             Location(
@@ -43,6 +45,7 @@ def load_locations(path: Path = LOCATIONS_CSV) -> list[Location]:
                 lon=float(r["lon"]),
             )
             for r in csv.DictReader(f)
+            if include_inactive or r["is_active"].strip().lower() == "true"
         ]
 
 

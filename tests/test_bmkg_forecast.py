@@ -320,3 +320,22 @@ def test_default_budget_stays_under_bmkg_limit():
 
     earthquake_worst = len(earthquake.FEEDS) * 3  # 3 attempts per feed
     assert RateLimiter().max_calls + earthquake_worst < 60
+
+
+# --- the monitored location list ------------------------------------------------------------
+
+
+def test_active_location_allocation():
+    """20 active: 12 Jabodetabek + 8 other cities; retired villages stay in the seed."""
+    import csv
+
+    from ingestion.config import LOCATIONS_CSV, load_locations
+
+    rows = list(csv.DictReader(LOCATIONS_CSV.open()))
+    active = [r for r in rows if r["is_active"] == "true"]
+    assert len(load_locations()) == len(active) == 20
+    assert sum(r["in_jabodetabek"] == "true" for r in active) == 12
+    assert sum(r["in_national"] == "true" for r in active) == 8
+    assert len({r["adm4"] for r in rows}) == len(rows)  # no duplicate codes
+    assert len(load_locations(include_inactive=True)) == len(rows)  # history kept
+    assert all(r["monitored_until"] for r in rows if r["is_active"] != "true")
