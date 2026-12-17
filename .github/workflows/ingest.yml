@@ -18,9 +18,12 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DATABASE_URL_UNPOOLED: ${{ secrets.DATABASE_URL_UNPOOLED }}
+      CUAYO_SKIP_DBT: "1"  # the hourly job doesn't run dbt; skip parsing it
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
       - run: uv sync --frozen --no-dev
       - name: Apply migrations
         run: uv run python -m ingestion.db

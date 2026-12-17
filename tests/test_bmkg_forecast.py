@@ -241,3 +241,53 @@ def test_migrations_never_target_a_different_database(monkeypatch):
     assert db.migration_url() == "postgresql://u:p@ep-dev-pooler.aws.neon.tech/neondb"
     monkeypatch.setenv("DATABASE_URL", "postgresql://u:p@ep-prod-pooler.aws.neon.tech/neondb")
     assert db.migration_url() == prod_direct
+
+
+# --- concurrent collection (5 workers, own connection each) ----------------------------------
+
+
+def test_rate_limiter_caps_starts_per_window():
+    from ingestion.http import RateLimiter
+
+    t = {"now": 0.0}
+    waits: list[float] = []
+
+    def sleep(s):
+        waits.append(s)
+        t["now"] += s
+
+    lim = RateLimiter(max_calls=3, window_s=60, clock=lambda: t["now"], sleep=sleep)
+    for _ in range(4):
+        lim.acquire()
+    assert waits and abs(sum(waits) - 60) < 1e-6  # 4th start waited for the window
+
+
+@pytest.mark.db
+@respx.mock
+def test_concurrent_run_matches_sequential_semantics(db, bmkg_payload):
+    """Workers with their own connections: every location loaded once, a second run adds
+    nothing (F8), and one failing location doesn't stop the others (F1)."""
+    import os
+
+    from ingestion.db import connect
+
+    other = Location("12.71.01.1001", "Pasar Baru", "Medan", "Asia/Jakarta", 3.58, 98.68)
+    bad = Location("13.71.01.1001", "Belakang Pondok", "Padang", "Asia/Jakarta", -0.95, 100.36)
+    medan = copy.deepcopy(bmkg_payload)
+    medan["lokasi"]["adm4"] = medan["data"][0]["lokasi"]["adm4"] = other.adm4
+    respx.get(URL).mock(return_value=httpx.Response(200, json=bmkg_payload))
+    respx.get(BMKG_FORECAST_URL.format(adm4=other.adm4)).mock(
+        return_value=httpx.Response(200, json=medan)
+    )
+    respx.get(BMKG_FORECAST_URL.format(adm4=bad.adm4)).mock(return_value=httpx.Response(503))
+    factory = lambda: connect(os.environ["TEST_DATABASE_URL"])  # noqa: E731
+    with make_client() as c:
+        first = bmkg_forecast.run(
+            None, c, [JAKARTA, other, bad], workers=3, conn_factory=factory, **NO_SLEEP
+        )
+        second = bmkg_forecast.run(
+            None, c, [JAKARTA, other, bad], workers=3, conn_factory=factory, **NO_SLEEP
+        )
+    assert first.statuses == {JAKARTA.adm4: "success", other.adm4: "success", bad.adm4: "failed"}
+    assert second.statuses[JAKARTA.adm4] == "unchanged"
+    assert _count(db, "raw.bmkg_forecast") == 2

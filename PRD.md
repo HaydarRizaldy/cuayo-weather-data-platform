@@ -1,6 +1,6 @@
-# PRD — Cuayo Weather Data Platform (v1.7)
+# PRD — Cuayo Weather Data Platform (v1.8)
 
-Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard private until BMKG permits); M8 open · Neon tooling set up (§4a) · v1.7
+Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard private until BMKG permits); M8 open · Neon tooling set up (§4a) · v1.8
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
@@ -282,6 +282,18 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 **Other fixes:** migrations used `.env.local`'s production direct URL even when `DATABASE_URL` pointed at another branch — now only when it's the same database (regression test). dbt gets connection retries + keepalives after a Neon compute restart dropped a connection mid-build (`SSL SYSCALL error: EOF detected`).
 
+## 12d. Operations: Actions minutes and monitoring (2026-12-17)
+
+**GitHub Actions budget.** The repo is private (BMKG gate), so it has 2,000 free minutes a month, and each job is billed in whole minutes. Measured before this change: hourly ingest ~1.2–1.7 min (billed 2) → ~1,490 min/month, daily ~3, dashboard ~2, CI ~2 jobs × 2–3 per push — too close to the cap.
+- The hourly step spent ~68 s collecting 27 locations one by one (1.1 s pause + BMKG request + several Neon round trips from GitHub's US runners each), plus a dbt parse it never used.
+- **Fix:** 5 locations at a time, each worker on its **own connection** (every location is still its own transaction, F5); request starts capped at **50 per rolling minute** by `RateLimiter` (BMKG allows 60/IP; GitHub runners share IPs); `CUAYO_SKIP_DBT=1` keeps the hourly job from parsing dbt; uv cache on all workflows. Locally: 27 locations in ~4 s (was ~68 s on Actions). Target: hourly job < 60 s → billed 1 min → ~745 min/month.
+- Tests: rate-limiter window; parallel run = sequential semantics (each location once, run-twice adds nothing, a failing location doesn't stop others).
+- Not done (not chosen): making the repo public (unlimited minutes) — would need synthetic BMKG fixtures first.
+
+**Monitoring while data builds up.** Failures already email. Quiet signals didn't, so `daily.yml` now ends with `scripts/status_report.py`: a summary on the run page (forecast hours, scored / awaiting / missing reanalysis, BMKG rainfall missing rate, earthquakes, accuracy so far by lead bucket, collection problems, dbt warnings) and `::warning::` annotations when: BMKG rainfall missing > 60% (last 24 h), any reanalysis gap (`missing_actual` > 0), any dbt test/freshness warn or fail, any failed/quarantined location runs in the last 2 days.
+
+**First catch (2026-12-17):** BMKG rainfall missing rose to **61%**. Cause verified in the raw payloads: the **12:00 UTC issue has no `tp` key at all** (966 of 966 steps in the last 6 h), while the 00:00 UTC issue had it for about half its steps. A BMKG-side change or pattern, not a pipeline fault; stored as unknown, never 0; rain accuracy uses BMKG's weather category, so scoring is unaffected. The dbt null-rate warning will now fire on daily builds — expected, and a reason to keep watching.
+
 ## 13. Success criteria
 
 - Every failure scenario in §8 has a passing automated test.
@@ -301,6 +313,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | 2026-12-17 | Earthquake flow kept as M9 (in scope) |
 | 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
 | 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
+| 2026-12-17 | Hourly collection: 5 parallel workers with own connections, ≤ 50 requests/min; hourly job skips dbt; daily status report with warning annotations |
 | 2026-12-17 | Dashboard: classic open-source Evidence 40.1.8 (static, pinned) rather than hosted Evidence Studio; private builds only until BMKG permits |
 | 2026-12-17 | Dashboard reads via `cuayo_reader` (marts only); dates/times formatted in Postgres; empty sources return a marked placeholder row |
 | 2026-12-17 | R2: keep `local_datetime` as an audit column, tested against UTC + zone on every row |
@@ -322,7 +335,8 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 |---|---|
 | **BMKG written permission** (republishing, third-party integration) | Email BMKG (§3a). **Blocks:** making the repo public with real fixtures, and the public M7 dashboard |
 | ~~BMKG rate limit, attribution, units~~ | Closed 2026-12-17 (§3) |
-| BMKG rainfall missing rate rising (36% → 50.5% on day 1) | Watch the Data quality page; the dbt warning fires above 60% |
+| BMKG rainfall missing rate rising (36% → 50.5% → 61% on day 1; the 12:00 UTC issue has no `tp` at all) | Watch the daily status report; check whether the 00:00 UTC issue keeps carrying rainfall. If BMKG drops it for good, say so on the dashboard and keep rain scoring on the weather category |
+| GitHub Actions minutes (private repo, 2,000/month) | Verify the hourly job bills 1 min after the speed-up; revisit if CI usage grows |
 | Evidence 40 is unmaintained | Pinned; revisit (Studio, or another static tool) if a security issue or Node incompatibility appears |
 | `analysis_date` really UTC | Compare `first_seen_at` of new versions with `analysis_date` after a few days of hourly collection |
 | Neon free-tier compute hours vs hourly wake-ups | Check usage in the Neon console after the first week |

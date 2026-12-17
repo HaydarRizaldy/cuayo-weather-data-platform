@@ -24,7 +24,7 @@ from pydantic import ValidationError
 
 from ingestion.config import BMKG_FORECAST_URL, REQUEST_INTERVAL_S, Location, load_locations
 from ingestion.db import connect
-from ingestion.http import FetchError, fetch, make_client
+from ingestion.http import FetchError, RateLimiter, fetch, make_client
 from ingestion.models import ForecastPayload
 
 SOURCE = "bmkg_forecast"
@@ -166,19 +166,58 @@ def reparse(conn: psycopg.Connection) -> int:
 
 
 def run(
-    conn: psycopg.Connection,
+    conn: psycopg.Connection | None,
     client: httpx.Client,
     locations: list[Location],
     *,
     interval_s: float = REQUEST_INTERVAL_S,
     sleep=time.sleep,
+    workers: int = 1,
+    conn_factory=None,
+    limiter: RateLimiter | None = None,
     **fetch_kw,
 ) -> RunSummary:
+    """Collect every location.
+
+    workers == 1: one at a time on `conn`, `interval_s` apart (simple; used by tests).
+    workers > 1:  that many locations at once, each worker thread with its OWN connection
+                  from `conn_factory` (so each location is still its own transaction, F5),
+                  request starts capped by `limiter` (<= 50/min, BMKG allows 60).
+    """
     summary = RunSummary(run_id=uuid.uuid4())
-    for i, loc in enumerate(locations):
-        if i:
-            sleep(interval_s)
-        summary.statuses[loc.adm4] = collect_location(conn, client, loc, summary.run_id, **fetch_kw)
+    if workers <= 1 or conn_factory is None:
+        for i, loc in enumerate(locations):
+            if i:
+                sleep(interval_s)
+            summary.statuses[loc.adm4] = collect_location(
+                conn, client, loc, summary.run_id, **fetch_kw
+            )
+        return summary
+
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    limiter = limiter or RateLimiter()
+    local = threading.local()
+    opened: list[psycopg.Connection] = []
+    opened_lock = threading.Lock()
+
+    def worker(loc: Location) -> str:
+        if not hasattr(local, "conn"):
+            local.conn = conn_factory()
+            with opened_lock:
+                opened.append(local.conn)
+        limiter.acquire()
+        return collect_location(local.conn, client, loc, summary.run_id, **fetch_kw)
+
+    try:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(worker, locations))
+    finally:
+        for c in opened:
+            c.close()
+    for loc, status in zip(locations, results, strict=True):
+        summary.statuses[loc.adm4] = status
     return summary
 
 
@@ -188,8 +227,8 @@ def main() -> int:
             print(f"reparsed: {reparse(conn)} new step rows")
         return 0
     locations = load_locations()
-    with connect() as conn, make_client() as client:
-        summary = run(conn, client, locations)
+    with make_client() as client:
+        summary = run(None, client, locations, workers=5, conn_factory=connect)
     counts: dict[str, int] = {}
     for s in summary.statuses.values():
         counts[s] = counts.get(s, 0) + 1

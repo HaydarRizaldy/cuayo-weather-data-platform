@@ -66,8 +66,9 @@ def _result(summary, extra: dict | None = None) -> MaterializeResult:
 def bmkg_forecast_raw(context: AssetExecutionContext) -> MaterializeResult:
     """BMKG forecasts for every location: raw payload + typed steps
     (raw.bmkg_forecast, raw.bmkg_forecast_step)."""
-    with connect() as conn, make_client() as client:
-        summary = bmkg_forecast.run(conn, client, load_locations())
+    # 5 locations at a time, each on its own connection; <= 50 requests/min (BMKG: 60).
+    with make_client() as client:
+        summary = bmkg_forecast.run(None, client, load_locations(), workers=5, conn_factory=connect)
     context.log.info(f"BMKG statuses: {dict(Counter(summary.statuses.values()))}")
     return _result(summary)
 
@@ -97,9 +98,16 @@ if os.environ.get("DATABASE_URL"):
     for _k, _v in dbt_env(os.environ["DATABASE_URL"]).items():
         os.environ.setdefault(_k, _v)
 
+# The hourly job doesn't touch dbt; CUAYO_SKIP_DBT=1 (set in ingest.yml) skips parsing
+# the dbt project at import, which otherwise costs every hourly run several seconds.
+SKIP_DBT = os.environ.get("CUAYO_SKIP_DBT") == "1"
+
 dbt_project = DbtProject(project_dir=DBT_DIR, profiles_dir=DBT_DIR)
-dbt_project.prepare_if_dev()  # `dagster dev` re-parses dbt so model edits show up
-if not dbt_project.manifest_path.exists():  # fresh checkout or CI: build the manifest once
+if not SKIP_DBT:
+    dbt_project.prepare_if_dev()  # `dagster dev` re-parses dbt so model edits show up
+if (
+    not SKIP_DBT and not dbt_project.manifest_path.exists()
+):  # fresh checkout or CI: build the manifest once
     subprocess.run(
         [
             sys.executable,
@@ -133,10 +141,15 @@ class _Translator(DagsterDbtTranslator):
         return super().get_asset_key(dbt_resource_props)
 
 
-@dbt_assets(manifest=dbt_project.manifest_path, dagster_dbt_translator=_Translator())
-def dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):
-    """All dbt models, seeds and tests (`dbt build`): staging, intermediate and marts."""
-    yield from dbt.cli(["build"], context=context).stream()
+dbt_defs: list = []
+if not SKIP_DBT:
+
+    @dbt_assets(manifest=dbt_project.manifest_path, dagster_dbt_translator=_Translator())
+    def dbt_models(context: AssetExecutionContext, dbt: DbtCliResource):
+        """All dbt models, seeds and tests (`dbt build`): staging, intermediate and marts."""
+        yield from dbt.cli(["build"], context=context).stream()
+
+    dbt_defs = [dbt_models]
 
 
 @asset(
@@ -156,12 +169,14 @@ bmkg_forecast_job = define_asset_job(
     "bmkg_forecast_job", selection=[bmkg_forecast_raw, bmkg_earthquake_raw]
 )
 daily_job = define_asset_job(
-    "daily_job", selection=AssetSelection.assets(openmeteo_hourly, raw_retention, dbt_models)
+    "daily_job", selection=AssetSelection.assets(openmeteo_hourly, raw_retention, *dbt_defs)
 )
 
 defs = Definitions(
-    assets=[bmkg_forecast_raw, bmkg_earthquake_raw, openmeteo_hourly, raw_retention, dbt_models],
-    resources={"dbt": DbtCliResource(project_dir=dbt_project, profiles_dir=DBT_DIR)},
+    assets=[bmkg_forecast_raw, bmkg_earthquake_raw, openmeteo_hourly, raw_retention, *dbt_defs],
+    resources={}
+    if SKIP_DBT
+    else {"dbt": DbtCliResource(project_dir=dbt_project, profiles_dir=DBT_DIR)},
     jobs=[bmkg_forecast_job, daily_job],
     schedules=[
         ScheduleDefinition(
