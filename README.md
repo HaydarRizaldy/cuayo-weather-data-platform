@@ -1,60 +1,108 @@
-# Cuayo Weather Data Platform
+# CUAYO — Weather Data Platform
 
-An end-to-end data platform for Indonesian weather: BMKG forecasts for 20 locations (12 across Jabodetabek, 8 other major cities) are
-collected every hour, loaded idempotently into PostgreSQL (Neon), and — in later milestones —
-modelled with dbt, orchestrated with Dagster, and published as a live Evidence dashboard that
-asks **how accurate BMKG's 3-day forecasts are**.
+An end-to-end data platform and dashboard that checks **how accurate Indonesia's official BMKG weather forecasts are**, for anyone who relies on them (and for data engineers curious how it's built).
 
-Status: **M0–M7 + M9 done** — hourly BMKG forecasts and earthquakes, 1-year Open-Meteo backfill + daily updates, dbt models with 104 tests (100 data tests + 4 unit tests), Dagster on GitHub Actions, a private Evidence dashboard, and CI that proves 7 kinds of bad data are caught. See [PRD.md](PRD.md) for the full plan.
+![Dashboard Preview](./assets/dashboard-preview.png)
+*Accuracy page: BMKG's skill against a naive "same as yesterday" guess, and its forecast against what happened for a chosen place.*
 
-## Run it
+🔗 **Live Demo:** not published yet (one switch away, see [deploy guide](docs/operations/deploy.md)) | 📄 **[Documentation (PRD)](PRD.md)**
 
-```bash
-uv sync                                   # Python deps
-neon init --project-id <id> --org-id <id> # writes DATABASE_URL to .env.local (git-ignored)
-uv run python -m ingestion.db             # apply migrations
-uv run python -m ingestion.bmkg_forecast  # collect BMKG once
-uv run python -m ingestion.openmeteo      # Open-Meteo (first run backfills 365 days)
-uv run python -m transform build          # dbt: seeds, models, tests (DATABASE_URL)
-uv run python -m transform --db DEV_DATABASE_URL build  # same, on a Neon dev branch
-uv run dagster dev -m orchestration.definitions  # Dagster UI with the asset graph
-./scripts/ci_dbt.sh                       # CI's dbt checks (needs an EMPTY database in DATABASE_URL)
-uv run pytest -q                          # tests; DB tests need TEST_DATABASE_URL (a Neon test branch)
+---
+
+## ✨ Key Features
+* **Forecast accuracy, measured honestly:** every BMKG forecast for 20 places (12 across Jabodetabek, 8 major cities) is scored against Open-Meteo reanalysis by lead time (0–24 / 24–48 / 48–72 h), with temperature, humidity, wind, cloud and rain.
+* **Skill, not just error:** the headline compares BMKG with a naive "same hour yesterday" forecast, so 0.8 °C means something.
+* **Interactive visualizations:** place picker, forecast-vs-actual line chart, error-by-hour heatmap, error map, ranked tables with 95% ranges, rain contingency and per-category reliability.
+* **Earthquakes:** BMKG's public quake feeds merged into one clean event list, with publication delay, magnitude and depth.
+* **Automated pipeline:** hourly collection, daily reanalysis + rebuild, with alerts when collection goes stale and a public timeline of any gaps.
+* **Data integrity first:** idempotent loads, bad payloads quarantined, values BMKG omits shown as *not reported* (never 0), BMKG originals and CUAYO's derived figures labelled on every page, 104 dbt tests + 46 Python tests in CI.
+
+## 🛠️ Tech Stack
+* **Frontend:** [Evidence](https://evidence.dev) 40 (SvelteKit, Tailwind CSS): SQL + Markdown pages built to a static site
+* **Data Visualization:** ECharts and Leaflet (via Evidence components), OpenStreetMap tiles
+* **Backend & Pipeline:** Python 3.12 (httpx, psycopg), Dagster for orchestration, dbt for modelling and tests
+* **Database:** PostgreSQL on Neon (production / test / dev branches)
+* **Deployment:** GitHub Actions triggered by cron-job.org; Vercel (prebuilt static output, gated by `PUBLISH_DASHBOARD`)
+
+## 🚀 Getting Started
+
+### Prerequisites
+* Python 3.12+ and [uv](https://docs.astral.sh/uv/)
+* Node.js 22+ and npm
+* A PostgreSQL database ([Neon](https://neon.tech) free tier works; the [Neon CLI](https://neon.tech/docs/reference/neon-cli) sets up `.env.local`)
+* **No API keys:** BMKG and Open-Meteo are public APIs
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/HaydarRizaldy/cuayo-weather-data-platform.git
+   cd cuayo-weather-data-platform
+   ```
+
+2. **Install dependencies**
+   ```bash
+   uv sync                          # Python
+   cd dashboard && npm ci && cd ..  # dashboard
+   ```
+
+3. **Set up environment variables**
+   Create a git-ignored `.env.local` in the root directory (`neon init --project-id <id> --org-id <id>` writes the first ones for you):
+   ```env
+   DATABASE_URL=postgresql://...            # pooled; collector, dbt, dashboard
+   DATABASE_URL_UNPOOLED=postgresql://...   # migrations
+   READER_DATABASE_URL=postgresql://...     # read-only role the dashboard uses (marts only)
+   TEST_DATABASE_URL=postgresql://...       # throwaway branch: tests truncate tables here
+   DEV_DATABASE_URL=postgresql://...        # optional: copy of production for model work
+   ```
+
+4. **Load data and build the models**
+   ```bash
+   uv run python -m ingestion.db             # apply migrations
+   uv run python -m ingestion.bmkg_forecast  # collect BMKG forecasts once
+   uv run python -m ingestion.earthquake     # collect BMKG earthquakes once
+   uv run python -m ingestion.openmeteo      # reanalysis (first run backfills 365 days)
+   uv run python -m transform build          # dbt: seeds, models, tests
+   ```
+
+5. **Run the dashboard**
+   ```bash
+   cd dashboard
+   eval "$(cd .. && uv run python scripts/dashboard_env.py READER_DATABASE_URL --export)"
+   npm run sources && npm run dev   # or: npm run build (static site in dashboard/build)
+   ```
+   Open `http://localhost:3000` in your browser to view the dashboard.
+
+**Tests and tools:** `uv run pytest -q` (DB tests need `TEST_DATABASE_URL`) · `uv run ruff check .` · `./scripts/ci_dbt.sh` (CI's dbt checks; needs an empty database) · `uv run dagster dev -m orchestration.definitions` (asset graph UI).
+
+## 📂 Project Structure
+```text
+├── ingestion/           # Collectors: BMKG forecasts + earthquakes, Open-Meteo; validate, load idempotently
+├── migrations/          # SQL schema for raw/ops tables and the read-only reader role
+├── dbt/                 # staging → intermediate → marts, 104 tests (incl. unit tests), seeds
+├── transform/           # Runs dbt against a chosen database URL
+├── orchestration/       # Dagster assets, jobs and schedules
+├── dashboard/           # Evidence site: pages/, sources/ (SQL), components/, static/
+├── deploy/vercel/       # Vercel Build Output config (headers, routes)
+├── scripts/             # CI checks, status report, dashboard/deploy helpers
+├── tests/               # pytest: retries, quarantine, idempotency, time zones
+├── docs/                # Operations (scheduling, deploy) and BMKG compliance record
+├── .github/workflows/   # ci, ingest (hourly), daily (+ dashboard build/deploy)
+└── PRD.md               # Full plan, data model, decisions and results
 ```
 
-## What's in place
+## 🗺️ Roadmap
+- [x] Hourly BMKG collection, Open-Meteo reanalysis, earthquakes, dbt models with tests
+- [x] Accuracy dashboard: skill vs baseline, forecast vs actual, time of day, map, rain reliability
+- [x] Reliable scheduling (cron-job.org) with stale-collection alerts
+- [x] Web deploy pipeline (Vercel, gated)
+- [ ] Publish the dashboard publicly
+- [ ] Redesign: top-bar menu, light/dark mode, custom cards and gauges
+- [ ] Remembered place across pages, Bahasa Indonesia toggle, mobile-first layout
+- [ ] Re-read skill and rain reliability after 2–4 weeks of data; climatology baseline
+- [ ] Case study write-up (M8)
 
-- `ingestion/bmkg_forecast.py` — fetch → validate → idempotent insert → per-location run log.
-  One location failing never stops the others; each location is one transaction.
-- `migrations/001_init.sql` — `raw.bmkg_forecast`, `raw.quarantine`, `ops.ingestion_run`.
-- Tests for retries (5xx, timeouts, 429 `Retry-After`), schema-change quarantine, mid-load
-  failure rollback, and "run twice, add nothing".
-- `ingestion/openmeteo.py` — reanalysis by per-location watermark, upserted so revisions land.
-- `ingestion/maintenance.py` — raw JSONB kept 90 days; typed tables keep everything.
-- `dbt/` — staging → intermediate → marts: forecast snapshots, reanalysis, forecast accuracy
-  (daily, by lead time), latest forecast, pipeline health; freshness on every source.
-- `orchestration/definitions.py` — Dagster assets (Python + dbt), jobs and schedules.
-- `ingestion/earthquake.py` — BMKG earthquake feeds, one row per event across feeds and runs.
-- `dashboard/` — Evidence (classic 40.1.8, pinned): accuracy (skill vs a "same as yesterday"
-  baseline, forecast-vs-actual chart, per-place 95% ranges, humidity/wind/cloud, elevation
-  check, error by hour of day and on a map, accuracy over time, what each BMKG weather category
-  meant, forecast revisions), latest forecast, earthquakes (incl. publication delay, magnitude
-  and depth), and "About the data" (glossary, how it's built, hourly collection gaps). Private for now (built as a GitHub artifact); reads with a marts-only role.
-- `deploy/vercel/config.json` + `scripts/prepare_vercel_output.sh` — publish the built site to
-  Vercel as prebuilt static output; off until `PUBLISH_DASHBOARD=true`
-  ([docs/operations/deploy.md](docs/operations/deploy.md)).
-- `scripts/` — CI checks: fixtures, incremental = full refresh, injected bad data must fail;
-  `dashboard_env.py` for Evidence's connection.
-
-```bash
-cd dashboard && npm ci
-eval "$(cd .. && uv run python scripts/dashboard_env.py READER_DATABASE_URL --export)"
-npm run sources && npm run build   # static site in dashboard/build
-```
-- `.github/workflows/`: `ingest.yml` (hourly, cron-job.org only), `daily.yml` (01:37 UTC; ends with the dashboard build), `dashboard.yml`, `ci.yml` (lint + tests). The hourly and daily runs are triggered by cron-job.org, because GitHub's own scheduler dropped runs: see [docs/operations/scheduling.md](docs/operations/scheduling.md).
-
-## Data sources
-
+## 📊 Data Sources & Attribution
 - **Sumber: BMKG** — *Prakiraan Cuaca* and *Gempabumi* data, Badan Meteorologi, Klimatologi,
   dan Geofisika, https://www.bmkg.go.id/ (forecast API:
   https://api.bmkg.go.id/publik/prakiraan-cuaca). Accessed from 2026-12-17 onward; each stored
@@ -62,3 +110,10 @@ npm run sources && npm run build   # static site in dashboard/build
   values are kept exactly as published, and CUAYO's own analysis is labelled as derived.
   Compliance record: [docs/compliance/BMKG.md](docs/compliance/BMKG.md).
 - Historical weather (reanalysis): weather data by **Open-Meteo.com**, CC BY 4.0.
+- Map tiles: © OpenStreetMap contributors.
+
+## 🤝 Contributing & License
+This is a personal portfolio project; issues and suggestions are welcome.
+**License: not yet chosen.** The code license will be added before the repository goes public.
+Data stays under its sources' terms (BMKG Open Data terms; Open-Meteo CC BY 4.0) whatever
+license the code gets.
