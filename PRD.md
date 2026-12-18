@@ -351,7 +351,7 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 **Not done, by choice:** a climatology baseline needs many years of reanalysis (we hold one year); persistence is the standard naive baseline and is enough until then.
 
-**Deploy (pending the owner's go-ahead):** merge, then once on production `uv run python -m transform build --full-refresh -s mart_accuracy_daily+` (covers both rounds) (new columns; `on_schema_change='fail'` stops the daily run otherwise), then rebuild the dashboard.
+**Deployed to production 2026-12-18 12:24 UTC** (PR #1, squash-merged; CI green): `--full-refresh` of the changed models, then a complete `transform build` (PASS 126, WARN 1, ERROR 0). Lesson: rebuilding the `dim_location` table drops the views that depend on it (Postgres drops them with the table), so a selective `--full-refresh` must be followed by a full build. The daily job always runs one. The `dashboard` workflow on `main` built from production; deploy skipped (publishing off).
 
 **Round 2 (same day): the remaining review points and ideas.**
 
