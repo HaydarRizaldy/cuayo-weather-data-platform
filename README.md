@@ -113,7 +113,7 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - Map tiles: © OpenStreetMap contributors.
 
 ## 🤝 Contributing & License
-This is a personal portfolio project; issues and suggestions are welcome.
-**License: not yet chosen.** The code license will be added before the repository goes public.
-Data stays under its sources' terms (BMKG Open Data terms; Open-Meteo CC BY 4.0) whatever
-license the code gets.
+This is a personal portfolio project; issues and suggestions are welcome. Please open an issue or submit a pull request.
+The code is distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more information.
+The data is not covered by it and stays under its sources' terms: BMKG Open Data terms
+(attribution "Sumber: BMKG", values unaltered) and Open-Meteo (CC BY 4.0).
