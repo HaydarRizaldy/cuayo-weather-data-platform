@@ -76,7 +76,8 @@ select
     abs_sum / n as mae_c,
     case when n > 1 then 1.96 * sqrt(greatest(sq_sum - abs_sum ^ 2 / n, 0) / (n - 1) / n) end as ci95_c,
     bias_c,
-    n >= 100 as enough_data
+    n >= 100 as enough_data,
+    case when n >= 100 then 'Yes' else 'Not yet' end as ranked_label
 from t
 -- Ranked places first, best to worst; places without enough data alphabetically, so the
 -- table never implies a ranking the data can't support.
@@ -258,7 +259,7 @@ hour, for one place over the last 7 days of reanalysis.
 
 <LineChart data={fva} x=local_time y=temperature_c series=line
   seriesOrder={['What happened (reanalysis)', 'BMKG, 0–24 h ahead', 'BMKG, 24–48 h ahead', 'Same hour yesterday (baseline)']}
-  seriesColors={{'What happened (reanalysis)': '#111827', 'BMKG, 0–24 h ahead': '#2563eb', 'BMKG, 24–48 h ahead': '#7c3aed', 'Same hour yesterday (baseline)': '#d97706'}}
+  seriesColors={{'What happened (reanalysis)': '#10B981', 'BMKG, 0–24 h ahead': '#3B82F6', 'BMKG, 24–48 h ahead': '#A855F7', 'Same hour yesterday (baseline)': '#F59E0B'}}
   yAxisTitle="Temperature (°C)" yMin=20 sort=false
   title={`${fva_place[0].location_name} · local time`} />
 
@@ -301,7 +302,7 @@ Bias below 0 means BMKG forecast too cool at that hour.
 
 <BarChart data={by_hour} x=hour y=bias_c yAxisTitle="Bias (°C)" xAxisTitle="Local hour" yFmt="+0.0;-0.0" sort=false />
 
-<Heatmap data={by_hour_city} x=hour y=city value=bias_c xSort=hour_sort ySort=city ySortOrder=asc valueFmt="+0.0;-0.0" min=-3 max=3 colorPalette={['#2563eb', '#f8fafc', '#d97706']} title="Bias by place and local hour (°C) · blue = too cool, amber = too warm" />
+<Heatmap data={by_hour_city} x=hour y=city value=bias_c xSort=hour_sort ySort=city ySortOrder=asc valueFmt="+0.0;-0.0" min=-3 max=3 colorPalette={['#3B82F6', '#94A3B8', '#F59E0B']} title="Bias by place and local hour (°C) · blue = too cool, amber = too warm" />
 
 Blank cells are hours with no scored forecast yet.
 
@@ -328,7 +329,7 @@ then the wide ± ranges below overlap, so "best" and "worst" would mostly be noi
   <Column id=mae_c title="MAE (°C)" fmt="0.00" />
   <Column id=ci95_c title="± (95%)" fmt="0.00" />
   <Column id=bias_c title="Bias (°C)" fmt="+0.00;-0.00" />
-  <Column id=enough_data title="Ranked" />
+  <Column id=ranked_label title="Ranked" />
 </DataTable>
 
 ### On the map
@@ -336,7 +337,7 @@ then the wide ± ranges below overlap, so "best" and "worst" would mostly be noi
 Each place coloured by its bias: blue where BMKG forecast too cool, amber where too warm.
 
 <PointMap data={error_map} lat=lat long=lon value="Bias (°C)" valueFmt="+0.00;-0.00" min=-2 max=2 pointName=city height=380
-  colorPalette={['#2563eb', '#f8fafc', '#d97706']}
+  colorPalette={['#3B82F6', '#94A3B8', '#F59E0B']}
   basemap={'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}
   attribution="© OpenStreetMap contributors" />
 

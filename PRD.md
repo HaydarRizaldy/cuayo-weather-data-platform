@@ -375,6 +375,8 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0 — 100 
 
 **Deferred to the redesign build** (need the custom layout): remembered place across pages, Bahasa Indonesia toggle, mobile-first layout, share images per page. **Waiting for data:** rain-category reliability and accuracy-over-time trends need weeks; revisions grow to ~6 issues per hour.
 
+**Dashboard redesign built (2026-12-19).** Built in Evidence: `components/TopBar.svelte` (sticky bar, CUAYO logo top-left, section menu with active underline, sun/moon switch that sets `html[data-theme]`, which Evidence follows and remembers), Evidence's header, sidebar, breadcrumbs and page outline hidden, 1200 px column (`pages/+layout.svelte`); CUAYO light/dark palettes, chart palette and colour scale in `evidence.config.yaml` (`appearance: system`, switcher on); Plus Jakarta Sans + Inter from Google Fonts; Overview rebuilt as cards — hero (MAE, bias, skill), error-by-lead-time bars (`CuayoLeadBars`), six highlight cards with semicircle gauges (`CuayoStat`, `CuayoGauge`), next-hours tiles (`CuayoHours`), place-ranking progress, latest earthquake, read-this-first. Motion: count-up numbers, gauge sweep, bar growth, staggered tiles, card hover lift, theme cross-fade — all off under `prefers-reduced-motion`. Chart colours on Accuracy chosen to read in both modes. Verified: all five pages render in light and dark (1440 px) and the Overview at 390 px with no console or query errors; heading colours checked in both modes. Inner pages keep Evidence's components under the new theme; full card styling there is the next step. README image: Overview, light/dark diagonal split, from the production-data build (site not public yet).
+
 ## 13. Success criteria
 
 - Every failure scenario in §8 has a passing automated test.
@@ -436,6 +438,7 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0 — 100 
 | ~~cron-job.org triggers (§12e)~~ | Done 2026-12-18: token + jobs set up, on-time runs confirmed, `ingest.yml` schedule removed |
 | Public dashboard | Vercel token + project + GitHub settings (`docs/operations/deploy.md`), then `PUBLISH_DASHBOARD=true` |
 | Skill result (−56% on day one) | Re-read after 2–4 weeks; consider a bias-corrected comparison and a climatology baseline once more reanalysis is loaded |
+| BMKG rainfall: 100% missing on 18 Dec | First full day with no rainfall values at all; watch whether BMKG has dropped `tp` for good, then say so on the dashboard |
 | ~~Migrations on the unpooled URL~~ | Done in M2 |
 
 ## 16. Data requirements R1–R4 (2026-12-17) — resolved

@@ -8,7 +8,7 @@
 	export let derived = false;
 </script>
 
-<div class="mt-10 border-t pt-4 text-sm text-gray-600">
+<div class="mt-12 border-t border-base-300 pt-4 text-sm text-base-content-muted">
 	<p>
 		<strong>Sumber: BMKG</strong> — <em>{title}</em>, Badan Meteorologi, Klimatologi, dan
 		Geofisika, diakses {accessDate},

@@ -3,3 +3,38 @@ plugins:
     "@evidence-dev/core-components": {}
   datasources:
     "@evidence-dev/postgres": {}
+
+# CUAYO theme (PRD §12f). Light and dark
+# palettes; visitors switch with the sun/moon toggle in the top bar (components/TopBar).
+appearance:
+  default: system
+  switcher: true
+theme:
+  colors:
+    primary: { light: "#0B6BAF", dark: "#93CCFF" }
+    primary-content: { light: "#FFFFFF", dark: "#081425" }
+    accent: { light: "#B45309", dark: "#FBBF24" }
+    accent-content: { light: "#FFFFFF", dark: "#081425" }
+    base-100: { light: "#F5F8FC", dark: "#081425" }
+    base-200: { light: "#EEF3F9", dark: "#152031" }
+    base-300: { light: "#DCE3EC", dark: "#2A3548" }
+    base-heading: { light: "#0F1B2D", dark: "#F1F5FB" }
+    base-content: { light: "#1E2A3B", dark: "#E6EDF8" }
+    base-content-muted: { light: "#4A5568", dark: "#AAB6C8" }
+    info: { light: "#0B6BAF", dark: "#93CCFF" }
+    info-content: { light: "#FFFFFF", dark: "#081425" }
+    positive: { light: "#047857", dark: "#34D399" }
+    positive-content: { light: "#FFFFFF", dark: "#081425" }
+    warning: { light: "#B45309", dark: "#FBBF24" }
+    warning-content: { light: "#FFFFFF", dark: "#081425" }
+    negative: { light: "#B91C1C", dark: "#FCA5A5" }
+    negative-content: { light: "#FFFFFF", dark: "#081425" }
+    card: { light: "#FFFFFF", dark: "#111C2D" }
+  colorPalettes:
+    default:
+      light: ["#0B6BAF", "#D97706", "#047857", "#7C3AED", "#B91C1C", "#0891B2"]
+      dark: ["#93CCFF", "#FBBF24", "#34D399", "#C4B5FD", "#FCA5A5", "#67E8F9"]
+  colorScales:
+    default:
+      light: ["#DCEBF7", "#0B6BAF"]
+      dark: ["#1F2A3C", "#93CCFF"]

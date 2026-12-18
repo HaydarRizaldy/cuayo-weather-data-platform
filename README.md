@@ -3,7 +3,7 @@
 An end-to-end data platform and dashboard that checks **how accurate Indonesia's official BMKG weather forecasts are**, for anyone who relies on them (and for data engineers curious how it's built).
 
 ![Dashboard Preview](./assets/dashboard-preview.png)
-*Accuracy page: BMKG's skill against a naive "same as yesterday" guess, and its forecast against what happened for a chosen place.*
+*Overview in light and dark mode: BMKG's next-day temperature error and skill against a naive "same as yesterday" guess, highlights, and the next hours' forecast. Captured from the production-data build.*
 
 🔗 **Live Demo:** not published yet (one switch away, see [deploy guide](docs/operations/deploy.md)) | 📄 **[Documentation (PRD)](PRD.md)**
 
@@ -13,12 +13,13 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 * **Forecast accuracy, measured honestly:** every BMKG forecast for 20 places (12 across Jabodetabek, 8 major cities) is scored against Open-Meteo reanalysis by lead time (0–24 / 24–48 / 48–72 h), with temperature, humidity, wind, cloud and rain.
 * **Skill, not just error:** the headline compares BMKG with a naive "same hour yesterday" forecast, so 0.8 °C means something.
 * **Interactive visualizations:** place picker, forecast-vs-actual line chart, error-by-hour heatmap, error map, ranked tables with 95% ranges, rain contingency and per-category reliability.
+* **Custom design:** sticky top-bar menu, CUAYO logo, Plus Jakarta Sans + Inter, card layout with gauges and hourly tiles, **light and dark mode** with a sun/moon switch, subtle motion that respects *reduce motion*, and a phone layout.
 * **Earthquakes:** BMKG's public quake feeds merged into one clean event list, with publication delay, magnitude and depth.
 * **Automated pipeline:** hourly collection, daily reanalysis + rebuild, with alerts when collection goes stale and a public timeline of any gaps.
 * **Data integrity first:** idempotent loads, bad payloads quarantined, values BMKG omits shown as *not reported* (never 0), BMKG originals and CUAYO's derived figures labelled on every page, 104 dbt tests + 46 Python tests in CI.
 
 ## 🛠️ Tech Stack
-* **Frontend:** [Evidence](https://evidence.dev) 40 (SvelteKit, Tailwind CSS): SQL + Markdown pages built to a static site
+* **Frontend:** [Evidence](https://evidence.dev) 40 (SvelteKit, Tailwind CSS): SQL + Markdown pages built to a static site, with custom Svelte components (top bar, stat cards, gauges, hourly tiles)
 * **Data Visualization:** ECharts and Leaflet (via Evidence components), OpenStreetMap tiles
 * **Backend & Pipeline:** Python 3.12 (httpx, psycopg), Dagster for orchestration, dbt for modelling and tests
 * **Database:** PostgreSQL on Neon (production / test / dev branches)
@@ -82,7 +83,7 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 ├── dbt/                 # staging → intermediate → marts, 104 tests (incl. unit tests), seeds
 ├── transform/           # Runs dbt against a chosen database URL
 ├── orchestration/       # Dagster assets, jobs and schedules
-├── dashboard/           # Evidence site: pages/, sources/ (SQL), components/, static/
+├── dashboard/           # Evidence site: pages/, sources/ (SQL), components/ (TopBar, CuayoStat, …), static/
 ├── deploy/vercel/       # Vercel Build Output config (headers, routes)
 ├── scripts/             # CI checks, status report, dashboard/deploy helpers
 ├── tests/               # pytest: retries, quarantine, idempotency, time zones
@@ -97,8 +98,9 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - [x] Reliable scheduling (cron-job.org) with stale-collection alerts
 - [x] Web deploy pipeline (Vercel, gated)
 - [ ] Publish the dashboard publicly
-- [ ] Redesign: top-bar menu, light/dark mode, custom cards and gauges
-- [ ] Remembered place across pages, Bahasa Indonesia toggle, mobile-first layout
+- [x] Redesign: top-bar menu, light/dark mode, custom cards and gauges
+- [ ] Card styling on the inner pages (Accuracy, Latest forecast, Earthquakes)
+- [ ] Remembered place across pages, Bahasa Indonesia toggle
 - [ ] Re-read skill and rain reliability after 2–4 weeks of data; climatology baseline
 - [ ] Case study write-up (M8)
 
