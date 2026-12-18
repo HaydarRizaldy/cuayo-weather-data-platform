@@ -11,6 +11,7 @@ select
     is_felt,
     array_to_string(feeds, ', ')     as feeds,
     possible_duplicate,
+    round(seen_after_minutes::numeric) as seen_after_minutes, -- null = happened before collection began
     -- access date = latest day the earthquake feeds were fetched (WIB)
     (select to_char(max(run_date_wib), 'FMDD FMMonth YYYY') from marts.mart_pipeline_health
       where source = 'bmkg_earthquake')                       as access_label
@@ -19,5 +20,5 @@ from marts.fct_earthquake
 union all
 select null::text, null::text, null::timestamptz, null::double precision, null::double precision,
        null::numeric, null::numeric, null::text, null::text, null::text,
-       null::boolean, null::text, null::boolean, null::text, true
+       null::boolean, null::text, null::boolean, null::numeric, null::text, true
 where not exists (select 1 from marts.fct_earthquake)

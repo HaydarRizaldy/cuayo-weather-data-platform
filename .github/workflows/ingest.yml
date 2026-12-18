@@ -1,10 +1,10 @@
 name: ingest
 
-# Hourly BMKG forecast collection via Dagster. Odd minute on purpose: GitHub's
-# scheduler is busiest (and most delayed) at the top of the hour.
+# Hourly BMKG forecast collection via Dagster. Triggered only by cron-job.org calling
+# workflow_dispatch (top of every hour, arrives ~:01). GitHub's own schedule was removed on
+# 2026-12-18: it dropped most runs and, once cron-job.org worked, only doubled runs.
+# See docs/operations/scheduling.md.
 on:
-  schedule:
-    - cron: "17 * * * *"
   workflow_dispatch:
 
 concurrency:

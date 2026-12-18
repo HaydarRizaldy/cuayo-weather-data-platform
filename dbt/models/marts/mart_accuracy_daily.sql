@@ -20,6 +20,22 @@ select
     avg(temperature_abs_error_c)                                 as temperature_mae_c,
     avg(temperature_error_c)                                     as temperature_bias_c,
     sqrt(avg(temperature_error_c ^ 2))                           as temperature_rmse_c,
+    -- Skill vs the persistence baseline, kept as SUMS over the same pairs (only pairs with
+    -- a baseline value) so any grouping can compute 1 - sum(bmkg) / sum(persistence).
+    count(persistence_abs_error_c)                               as skill_n,
+    sum(temperature_abs_error_c) filter (where persistence_abs_error_c is not null)
+                                                                 as skill_bmkg_abs_error_sum_c,
+    sum(persistence_abs_error_c)                                 as skill_persistence_abs_error_sum_c,
+    -- Other variables: each has its own count, because either side can be null.
+    count(humidity_error_pct)                                    as humidity_n,
+    avg(abs(humidity_error_pct))                                 as humidity_mae_pct,
+    avg(humidity_error_pct)                                      as humidity_bias_pct,
+    count(wind_speed_error_kmh)                                  as wind_n,
+    avg(abs(wind_speed_error_kmh))                               as wind_mae_kmh,
+    avg(wind_speed_error_kmh)                                    as wind_bias_kmh,
+    count(cloud_cover_error_pct)                                 as cloud_n,
+    avg(abs(cloud_cover_error_pct))                              as cloud_mae_pct,
+    avg(cloud_cover_error_pct)                                   as cloud_bias_pct,
     -- Rain is scored only where both sides are known; the rest is counted, not dropped.
     count(*) filter (where forecast_rain is not null and actual_rain is not null) as rain_scored,
     count(*) filter (where forecast_rain is null or actual_rain is null)          as rain_unknown,

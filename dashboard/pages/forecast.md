@@ -1,5 +1,6 @@
 ---
 title: Latest forecast
+sidebar_position: 2
 ---
 
 ```sql status

@@ -5,7 +5,7 @@ collected every hour, loaded idempotently into PostgreSQL (Neon), and — in lat
 modelled with dbt, orchestrated with Dagster, and published as a live Evidence dashboard that
 asks **how accurate BMKG's 3-day forecasts are**.
 
-Status: **M0–M7 + M9 done** — hourly BMKG forecasts and earthquakes, 1-year Open-Meteo backfill + daily updates, dbt models with 96 tests (incl. unit tests), Dagster on GitHub Actions, a private Evidence dashboard, and CI that proves 7 kinds of bad data are caught. See [PRD.md](PRD.md) for the full plan.
+Status: **M0–M7 + M9 done** — hourly BMKG forecasts and earthquakes, 1-year Open-Meteo backfill + daily updates, dbt models with 104 tests (100 data tests + 4 unit tests), Dagster on GitHub Actions, a private Evidence dashboard, and CI that proves 7 kinds of bad data are caught. See [PRD.md](PRD.md) for the full plan.
 
 ## Run it
 
@@ -35,8 +35,14 @@ uv run pytest -q                          # tests; DB tests need TEST_DATABASE_U
   (daily, by lead time), latest forecast, pipeline health; freshness on every source.
 - `orchestration/definitions.py` — Dagster assets (Python + dbt), jobs and schedules.
 - `ingestion/earthquake.py` — BMKG earthquake feeds, one row per event across feeds and runs.
-- `dashboard/` — Evidence (classic 40.1.8, pinned): accuracy, latest forecast, data quality,
-  earthquakes. Private for now (built as a GitHub artifact); reads with a marts-only role.
+- `dashboard/` — Evidence (classic 40.1.8, pinned): accuracy (skill vs a "same as yesterday"
+  baseline, forecast-vs-actual chart, per-place 95% ranges, humidity/wind/cloud, elevation
+  check, error by hour of day and on a map, accuracy over time, what each BMKG weather category
+  meant, forecast revisions), latest forecast, earthquakes (incl. publication delay, magnitude
+  and depth), and "About the data" (glossary, how it's built, hourly collection gaps). Private for now (built as a GitHub artifact); reads with a marts-only role.
+- `deploy/vercel/config.json` + `scripts/prepare_vercel_output.sh` — publish the built site to
+  Vercel as prebuilt static output; off until `PUBLISH_DASHBOARD=true`
+  ([docs/operations/deploy.md](docs/operations/deploy.md)).
 - `scripts/` — CI checks: fixtures, incremental = full refresh, injected bad data must fail;
   `dashboard_env.py` for Evidence's connection.
 
@@ -45,7 +51,7 @@ cd dashboard && npm ci
 eval "$(cd .. && uv run python scripts/dashboard_env.py READER_DATABASE_URL --export)"
 npm run sources && npm run build   # static site in dashboard/build
 ```
-- `.github/workflows/`: `ingest.yml` (hourly at :17), `daily.yml` (01:37 UTC; ends with the dashboard build), `dashboard.yml`, `ci.yml` (lint + tests). The hourly and daily runs are triggered by cron-job.org, because GitHub's own scheduler dropped runs: see [docs/operations/scheduling.md](docs/operations/scheduling.md).
+- `.github/workflows/`: `ingest.yml` (hourly, cron-job.org only), `daily.yml` (01:37 UTC; ends with the dashboard build), `dashboard.yml`, `ci.yml` (lint + tests). The hourly and daily runs are triggered by cron-job.org, because GitHub's own scheduler dropped runs: see [docs/operations/scheduling.md](docs/operations/scheduling.md).
 
 ## Data sources
 

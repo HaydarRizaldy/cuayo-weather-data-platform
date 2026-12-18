@@ -40,6 +40,17 @@ models:
         data_tests:
           - accepted_range: {arguments: {min_value: 0, max_value: 250}}
 
+  - name: stg_openmeteo__grid
+    description: >
+      One row per location: elevation Open-Meteo downscaled to (90 m terrain model at the
+      requested point) and the grid cell centre, from the newest stored response.
+    columns:
+      - name: adm4
+        data_tests: [unique, not_null]
+      - name: elevation_m
+        data_tests:
+          - accepted_range: {arguments: {min_value: -50, max_value: 5000}}
+
   - name: stg_openmeteo__hourly
     data_tests:
       - unique_combination_of_columns:

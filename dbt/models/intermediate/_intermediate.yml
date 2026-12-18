@@ -19,6 +19,27 @@ models:
                 values: ['0-24h', '24-48h', '48-72h']
 
 unit_tests:
+  # Skill baseline: persistence uses the same clock hour on the last full day before issue
+  # (24 h back for leads up to 24 h, 48 h back for 24-48 h), never a later hour.
+  - name: persistence_uses_only_hours_known_at_issue_time
+    model: int_forecast_vs_actual
+    given:
+      - input: ref('stg_bmkg__forecast_step')
+        rows:
+          - {adm4: a, issued_at: "2026-12-10 00:00:00+00", valid_at: "2026-12-10 06:00:00+00", lead_hours: 6, temperature_c: 30}
+          - {adm4: a, issued_at: "2026-12-09 00:00:00+00", valid_at: "2026-12-10 06:00:00+00", lead_hours: 30, temperature_c: 30}
+          - {adm4: a, issued_at: "2026-12-10 06:00:00+00", valid_at: "2026-12-10 06:00:00+00", lead_hours: 0, temperature_c: 30}
+      - input: ref('stg_openmeteo__hourly')
+        rows:
+          - {adm4: a, valid_at: "2026-12-08 06:00:00+00", temperature_c: 26}
+          - {adm4: a, valid_at: "2026-12-09 06:00:00+00", temperature_c: 27}
+          - {adm4: a, valid_at: "2026-12-10 06:00:00+00", temperature_c: 29}
+    expect:
+      rows:
+        - {issued_at: "2026-12-10 00:00:00+00", persistence_temperature_c: 27, persistence_abs_error_c: 2}
+        - {issued_at: "2026-12-09 00:00:00+00", persistence_temperature_c: 26, persistence_abs_error_c: 3}
+        - {issued_at: "2026-12-10 06:00:00+00", persistence_temperature_c: 27, persistence_abs_error_c: 2}
+
   # R3: a 3-hour rain total is known only when all three hours are known.
   - name: rain_window_is_unknown_when_an_hour_is_missing
     model: int_forecast_vs_actual

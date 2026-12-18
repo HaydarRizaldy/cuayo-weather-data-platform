@@ -1,6 +1,6 @@
-# PRD — Cuayo Weather Data Platform (v2.1)
+# PRD — Cuayo Weather Data Platform (v2.2)
 
-Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · scheduling via cron-job.org (§12e) · v2.1
+Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · scheduling via cron-job.org (§12e) · analysis upgrades + dashboard redesign in progress (§12f) · v2.2
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
@@ -163,20 +163,26 @@ All timestamps stored in **UTC**. BMKG local times (WIB/WITA/WIT) are converted 
 | seed | `locations` | location | table | The 27 villages with set flags |
 | staging | `stg_bmkg__forecast_step` | location × issued_at × valid_at | view | Typed, renamed; `lead_hours = valid_at − issued_at` |
 | staging | `stg_openmeteo__hourly` | location × valid_at | view | |
+| staging | `stg_openmeteo__grid` | location | view | From the newest stored Open-Meteo response: the elevation Open-Meteo downscaled to (90 m terrain model at the requested point) and the grid cell centre (§12f) |
 | staging | `stg_ops__ingestion_run` | run × location | view | |
-| intermediate | `int_forecast_vs_actual` | location × issued_at × valid_at | view | Forecast joined to reanalysis at the same hour; lead bucket; temperature/humidity error; rain flags |
-| marts | `dim_location` | location | table | |
+| intermediate | `int_forecast_vs_actual` | location × issued_at × valid_at | view | Forecast joined to reanalysis at the same hour; lead bucket; temperature, humidity, wind-speed and cloud-cover errors; persistence baseline (§12f); rain flags |
+| marts | `dim_location` | location | table | Adds `elevation_m` from `stg_openmeteo__grid` |
 | marts | `dim_weather_condition` | BMKG weather code | table | Built from codes seen in the data (no hand-written list); `is_rain` = rain/thunder/drizzle category |
 | marts | `dim_datetime` | UTC hour | table | WIB/WITA/WIT clock times |
 | marts | `fct_forecast_snapshot` | location × issued_at × valid_at | **view** | Every forecast version. A view, not a table: `raw.bmkg_forecast_step` already stores it durably and a copy would double the largest dataset against the free-tier limit (§11) |
 | marts | `fct_weather_actual` | location × valid_at | **incremental** (delete+insert on `updated_at`) | Revisions flow through |
 | marts | `fct_forecast_accuracy` | location × issued_at × valid_at | view | Row-level pairs |
-| marts | `mart_accuracy_daily` | location × local date × lead bucket | **incremental** (re-computes last 10 days) | Temperature MAE / bias / RMSE; rain hits, misses, false alarms, correct negatives |
+| marts | `mart_accuracy_daily` | location × local date × lead bucket | **incremental** (re-computes last 10 days) | Temperature MAE / bias / RMSE; skill sums vs persistence; humidity, wind, cloud MAE / bias with their own counts; rain hits, misses, false alarms, correct negatives. `on_schema_change='fail'`: new columns need a one-off `--full-refresh` |
+| marts | `mart_forecast_vs_actual_hourly` | location × valid_at | table | Last 7 days of reanalysis: reanalysis temperature, BMKG's newest forecast from the 0–24 h and 24–48 h buckets, persistence. Feeds the forecast-vs-actual chart |
+| marts | `mart_accuracy_by_hour` | location × local hour × lead bucket | table | Temperature error sums by local clock hour (§12f round 2) |
+| marts | `mart_rain_by_category` | BMKG weather category × lead bucket | table | Pairs, known, rained (≥ 0.2 mm / 3 h), mean / max rain; unknown never counted (singular test) |
+| marts | `mart_forecast_revisions` | location × valid hour (≥ 2 issues) | table | Oldest vs newest issue, spread, each one's absolute error |
+| marts | `mart_collection_hourly` | hourly source × UTC hour | view | Zero-filled from first to latest BMKG run, so missed schedule slots show as gaps |
 | marts | `mart_latest_forecast` | location × upcoming hour | view | Newest issue time, newest slice |
 | marts | `mart_pipeline_health` | source × day (WIB) | view | Run outcomes + BMKG rainfall completeness |
-| marts (M9) | `fct_earthquake` | event | — | Not built yet |
+| marts (M9) | `fct_earthquake` | event | table | Local times, possible-duplicate flag, `seen_after_minutes` (first seen − origin time, only for quakes after collection began; upper bound, hourly polling) |
 
-**Analysis definitions** (dbt `vars` + `_marts.yml`): errors are forecast − actual; **forecast rain** = BMKG's rain/thunder/drizzle category (not `tp`, which is missing ~36% of the time); **actual rain** = ≥ 0.2 mm over the 3 hours ending at the forecast time; lead buckets 0–24 / 24–48 / 48–72 h; daily accuracy uses each location's local date.
+**Analysis definitions** (dbt `vars` + `_marts.yml`): errors are forecast − actual; **forecast rain** = BMKG's rain/thunder/drizzle category (not `tp`, which is missing ~36% of the time); **actual rain** = ≥ 0.2 mm over the 3 hours ending at the forecast time; lead buckets 0–24 / 24–48 / 48–72 h; daily accuracy uses each location's local date. **Persistence baseline** = reanalysis temperature at the same clock hour on the last full day before issue (`valid_at − 24 h × ceil(lead/24)`, at least 24 h), so it uses only what existed at issue time; **skill** = 1 − MAE(BMKG) / MAE(persistence) over pairs that have both, computed from sums so any grouping is exact. **Per-place uncertainty** = 95% interval of the MAE (1.96 × standard error of the absolute errors, using sum of squares = RMSE² × n); places are ranked only at ≥ 100 scored hours.
 
 Forecast and reanalysis join only at matching hours (inner join). Forecast hours without reanalysis yet (the future, or yesterday's lag) are left out, never filled in.
 
@@ -321,7 +327,53 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 - `daily.yml` keeps a GitHub `schedule` only as a **backup at 03:37 UTC**: a guard job skips the run if a `workflow_dispatch` daily run already happened that UTC day, and warns when it has to step in.
 - `dashboard.yml` no longer has its own schedule; it is the last job of `daily.yml` (`workflow_call`), so one trigger covers both.
 - `scripts/status_report.py` lists UTC hours in the last 24 h without a BMKG collection (warning) and **fails the daily run (exit 1, so GitHub emails) when the newest collection is > 2 h old**.
-- The `schedule:` in `ingest.yml` is removed once cron-job.org's first hourly runs are confirmed (avoids double minutes).
+- **Confirmed 2026-12-18:** cron-job.org started `ingest` on time 10 hours in a row (runs begin ~:01; the job is set to :00, which is fine for API-triggered runs). GitHub's own schedule fired once more (05:31 UTC), doubling a run, so the `schedule:` was removed from `ingest.yml`.
+
+## 12f. Analysis upgrades and dashboard redesign (2026-12-18)
+
+**Why.** A design review challenged the first dashboard: a raw MAE (0.77 °C) has no reference point; ranking 20 places on 5–22 scored hours each is mostly noise; "BMKG runs cool" could be a height mismatch rather than BMKG's error; only temperature and rain were scored although humidity, wind and cloud are stored on both sides; and there was no view of forecast vs what happened. Five changes followed.
+
+| # | Change | Where |
+|---|---|---|
+| 1 | **Skill vs a naive baseline** (persistence, §5 definitions) as the headline | `int_forecast_vs_actual`, `mart_accuracy_daily` (sums), Overview + Accuracy |
+| 2 | **Forecast vs what happened** chart per place, last 7 days | `mart_forecast_vs_actual_hourly`, Accuracy |
+| 3 | **Elevation check** for the cool bias | `stg_openmeteo__grid` → `dim_location.elevation_m`, Accuracy scatter + correlation |
+| 4 | **95% intervals and a 100-hour minimum** before places are ranked; unranked places listed alphabetically | Accuracy |
+| 5 | **Humidity, wind speed and cloud cover** MAE / bias | `int_forecast_vs_actual`, `mart_accuracy_daily`, Accuracy |
+
+**Built and verified on `dev-dbt`** (reset from production 2026-12-18 11:43 UTC): `dbt build --full-refresh` 113 nodes, PASS 112, WARN 1 (the known BMKG rainfall null rate), ERROR 0 — 90 data tests + 4 unit tests, including a new unit test that persistence never uses an hour after the issue time. Dashboard built from `dev-dbt` and rendered headless (Overview, Accuracy): no console errors. ruff clean; pytest 46 passed.
+
+**First readings (242 scored hours, 0–24 h, 17–18 Dec — provisional):**
+- BMKG MAE 0.77 °C vs persistence 0.49 °C → **skill −56%**: on day one, "same as yesterday" beats BMKG. Known handicaps: BMKG publishes **whole degrees only** (0 of 3,879 values has a decimal; rounding alone costs ≈ 0.24 °C MAE), and persistence comes from the same reanalysis used as truth. Removing BMKG's mean bias (−0.46 °C) would still leave ≈ 0.68 °C. Re-read after 2–4 weeks of changing weather before drawing any conclusion.
+- **Elevation:** Open-Meteo already downscales reanalysis to each village's 90 m-DEM height (Bandung 709 m, Kota Bogor 268 m, Jakarta Utara −3 m). Correlation of per-place bias with elevation: **−0.27** across 20 places; low-lying Semarang (−1.96), Kab. Bekasi (−1.08), Medan (−0.94) and Denpasar (−0.93) run as cool as Bandung (−0.96). Elevation is not the main explanation on current data.
+- **Other variables (0–24 h):** humidity MAE 3.0 %-pts, bias +1.5 (BMKG more humid); wind speed MAE 2.7 km/h, bias −1.6 (BMKG calmer; matched means 3.7 vs 5.3 km/h, same km/h scale); cloud cover MAE 3.2 %-pts, but both sides sit near 97% in the rainy season, so it says little yet.
+- **Per place:** 95% intervals ±0.13 to ±0.65 °C; no place has 100 hours yet, so no ranking is shown.
+
+**Not done, by choice:** a climatology baseline needs many years of reanalysis (we hold one year); persistence is the standard naive baseline and is enough until then.
+
+**Deploy (pending the owner's go-ahead):** merge, then once on production `uv run python -m transform build --full-refresh -s mart_accuracy_daily+` (covers both rounds) (new columns; `on_schema_change='fail'` stops the daily run otherwise), then rebuild the dashboard.
+
+**Round 2 (same day): the remaining review points and ideas.**
+
+| Item | What was built | First reading (provisional) |
+|---|---|---|
+| Problem: earthquakes didn't fit the site's question | Framed as "the other half of BMKG's open data" on Overview; own analysis: publication delay, magnitude bins, depth vs magnitude | 2 quakes seen live, first seen 30 and 55 min after origin (upper bound: hourly polling); 44 events, M2.6–6.8, depth 2–595 km |
+| Problem: Data quality spoke to engineers | Renamed **About the data** (same URL `/data-quality`), last in the menu; adds a glossary (reanalysis, lead time, MAE, bias, RMSE, skill, hit rate, false-alarm ratio, not reported) and "How this site is built" | — |
+| Plain-language summary | "In short" box on Overview, written from the data (MAE, persistence, rain hit rate) | "off by 0.8 °C … worse than assuming yesterday's temperature (0.5 °C) … rain forecast 26% of the time" |
+| Error by hour of day | Bar chart (all places) + heatmap place × local hour, diverging scale centred on 0 | Cool bias concentrates 15:00–20:00 local (−0.8 to −2.0 °C, some hours on 1–8 pairs); near 0 at 04:00–07:00 |
+| Error on a map | PointMap of places coloured by bias (OpenStreetMap tiles, scale ±2 °C) | — |
+| Accuracy over time | Daily MAE per lead bucket | 2 days so far |
+| What each weather category meant | Table per BMKG category: hours, share that rained, mean / max rain | "Mostly Cloudy" rained 36% of 187 h; "Light Rain" 69% of 29 h; "Mist/Haze" 7 of 7 h (not counted as rain today) |
+| Forecast revisions | Hours forecast ≥ 2 times: share changed, oldest vs newest error | 37 hours; BMKG changed 54%; newest error 0.56 °C vs oldest 0.67 °C |
+| Collection gaps shown | Hourly timeline on About the data | 13 of 29 hours without a run (the GitHub-scheduler gap, §12e) |
+
+Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0 — 100 data tests + 4 unit tests; all five pages rendered headless with no console or query errors; ruff clean.
+
+**Fixes before publishing (2026-12-18):** CUAYO logo, favicon and touch icons replace Evidence's; "Built with Evidence" and source-query toggles hidden (`pages/+layout.svelte`); menu ordered Overview → Accuracy → Latest forecast → Earthquakes → About the data; stray spaces before punctuation after values removed; wide tables wrap their headers; forecast-vs-actual chart drops empty series, uses distinct colours and short local-time labels; heatmap rows alphabetical, hours in order, scale centred on 0 °C; map scale centred on 0 °C.
+
+**Web deploy prepared (off until the owner switches it on):** `dashboard.yml` has a `deploy` job gated on the repo variable `PUBLISH_DASHBOARD == 'true'`. It packages the built site as a Vercel Build Output API v3 directory (`scripts/prepare_vercel_output.sh`, `deploy/vercel/config.json`: security headers, clean page routes, immutable asset caching), runs `vercel deploy --prebuilt --prod` (CLI pinned 39.3.0, personal-account token, no build or database access on Vercel), then requests every page on `DASHBOARD_URL` and fails on any non-200. Setup and go-live steps: `docs/operations/deploy.md`.
+
+**Deferred to the redesign build** (need the custom layout): remembered place across pages, Bahasa Indonesia toggle, mobile-first layout, share images per page. **Waiting for data:** rain-category reliability and accuracy-over-time trends need weeks; revisions grow to ~6 issues per hour.
 
 ## 13. Success criteria
 
@@ -335,6 +387,14 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 | Date | Decision |
 |---|---|
+| 2026-12-18 | Publish via GitHub Actions → Vercel (personal Hobby account, token in repo secrets), prebuilt static output, gated by `PUBLISH_DASHBOARD`; smoke-test every page on the production domain (§12f, `docs/operations/deploy.md`) |
+| 2026-12-18 | `ingest.yml` GitHub schedule removed; cron-job.org is the only hourly trigger (§12e) |
+| 2026-12-18 | Data quality page renamed "About the data" (URL kept) with glossary and build overview; earthquakes kept, framed as BMKG's other open dataset with their own analysis (§12f round 2) |
+| 2026-12-18 | Collection gaps shown on an hourly zero-filled timeline bounded by the latest run; quake publication delay measured only for quakes after collection began and labelled an upper bound (§12f round 2) |
+| 2026-12-18 | Headline metric = skill vs persistence, not raw MAE; persistence uses only hours known at issue time; climatology baseline deferred (needs multi-year reanalysis) (§12f) |
+| 2026-12-18 | Places ranked only at ≥ 100 scored hours, every MAE shown with a 95% interval; unranked places listed alphabetically (§12f) |
+| 2026-12-18 | Humidity, wind speed and cloud cover scored alongside temperature; elevation taken from Open-Meteo's response (90 m DEM), not a separate source (§12f) |
+| 2026-12-18 | Dashboard redesign: built in Evidence (not a custom site); top-bar menu, CUAYO logo top-left, Plus Jakarta Sans + Inter, light and dark mode with a switch (§12f) |
 | 2026-12-18 | Workflows triggered by cron-job.org (`workflow_dispatch`, fine-grained token, Actions r/w on this repo only); GitHub schedule kept only as a guarded daily backup; dashboard chained to the daily job; daily run fails if collection is > 2 h stale (§12e) |
 | 2026-12-17 | 15 locations across WIB/WITA/WIT |
 | 2026-12-17 | Dashboard: Evidence.dev, deployed to Vercel (live link) |
@@ -373,7 +433,9 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 | Evidence 40 is unmaintained | Pinned; revisit (Studio, or another static tool) if a security issue or Node incompatibility appears |
 | `analysis_date` really UTC | Compare `first_seen_at` of new versions with `analysis_date` after a few days of hourly collection |
 | Neon free-tier compute hours vs hourly wake-ups | Check usage in the Neon console after the first week |
-| cron-job.org triggers (§12e) | create the token and the two cron-job.org jobs (`docs/operations/scheduling.md`); then confirm on-time `workflow_dispatch` runs and remove the `ingest.yml` schedule |
+| ~~cron-job.org triggers (§12e)~~ | Done 2026-12-18: token + jobs set up, on-time runs confirmed, `ingest.yml` schedule removed |
+| Public dashboard | Vercel token + project + GitHub settings (`docs/operations/deploy.md`), then `PUBLISH_DASHBOARD=true` |
+| Skill result (−56% on day one) | Re-read after 2–4 weeks; consider a bias-corrected comparison and a climatology baseline once more reanalysis is loaded |
 | ~~Migrations on the unpooled URL~~ | Done in M2 |
 
 ## 16. Data requirements R1–R4 (2026-12-17) — resolved

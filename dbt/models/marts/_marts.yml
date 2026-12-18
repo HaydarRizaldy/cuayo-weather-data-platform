@@ -105,6 +105,101 @@ models:
         data_tests:
           - accepted_range:
               arguments: {min_value: 0, max_value: 20}
+      - name: skill_n
+        description: >
+          Pairs that also have a persistence-baseline value (reanalysis at the same clock
+          hour on the last full day before issue). Skill = 1 - skill_bmkg_abs_error_sum_c /
+          skill_persistence_abs_error_sum_c, summed over any grouping.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: skill_persistence_abs_error_sum_c
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0}
+      - name: humidity_mae_pct
+        description: Relative humidity MAE (percentage points) over humidity_n pairs.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100}
+      - name: wind_mae_kmh
+        description: >
+          10 m wind speed MAE (km/h) over wind_n pairs. Both sides are km/h (BMKG `ws`,
+          Open-Meteo default unit); matched means agree in scale (3.7 vs 5.3 km/h,
+          checked 2026-12-18).
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 200}
+      - name: cloud_mae_pct
+        description: Total cloud cover MAE (percentage points) over cloud_n pairs.
+        data_tests:
+          - accepted_range:
+              arguments: {min_value: 0, max_value: 100}
+
+  - name: mart_forecast_vs_actual_hourly
+    description: >
+      Last 7 days of reanalysis, per location and hour: the reanalysis temperature and
+      BMKG's newest forecast for that hour from the 0-24 h and 24-48 h buckets, plus the
+      persistence baseline. Feeds the "forecast vs what happened" chart.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, valid_at]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
+      - name: actual_temperature_c
+        data_tests: [not_null]
+
+  - name: mart_accuracy_by_hour
+    description: Temperature error sums by location, local hour of day (0-23) and lead bucket.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, local_hour, lead_bucket]
+    columns:
+      - name: adm4
+        data_tests: [not_null, {relationships: {arguments: {to: ref('dim_location'), field: adm4}}}]
+      - name: local_hour
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0, max_value: 23}}
+
+  - name: mart_rain_by_category
+    description: >
+      Per BMKG weather category and lead bucket: pairs, pairs with known reanalysis rain,
+      how many rained (>= rain_threshold_mm / 3 h), mean and max 3-hour rain.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [weather_category, lead_bucket]
+    columns:
+      - name: n_rained
+        description: Never more than n_known (unknown hours are not counted as dry or wet).
+
+  - name: mart_forecast_revisions
+    description: >
+      Per location and valid hour with reanalysis and >= 2 BMKG issues: oldest vs newest
+      forecast, spread across issues, and each one's absolute error.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [adm4, valid_at]
+    columns:
+      - name: n_issues
+        data_tests:
+          - accepted_range: {arguments: {min_value: 2}}
+      - name: forecast_range_c
+        data_tests:
+          - accepted_range: {arguments: {min_value: 0}}
+
+  - name: mart_collection_hourly
+    description: >
+      One row per UTC hour since collection began x hourly source, zero-filled, so missed
+      schedule slots show up as gaps (is_gap) instead of disappearing.
+    data_tests:
+      - unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [source, hour_utc]
 
   - name: mart_latest_forecast
     description: The newest forecast for each location and upcoming hour.

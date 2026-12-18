@@ -28,5 +28,12 @@ select
           and 111.32 * sqrt(power(o.lat - e.lat, 2)
               + power((o.lon - e.lon) * cos(radians((o.lat + e.lat) / 2)), 2)) <= 100
     ) as possible_duplicate,
-    e.first_seen_at
+    e.first_seen_at,
+    -- How long after the quake CUAYO first saw it in BMKG's feeds. Only for quakes that
+    -- happened after collection started (older ones were already listed on the first run).
+    -- An upper bound on BMKG's publication delay: collection is hourly, so up to ~60 min of
+    -- it can be our polling interval, not BMKG.
+    case when e.event_time >= min(e.first_seen_at) over ()
+        then extract(epoch from e.first_seen_at - e.event_time) / 60
+    end as seen_after_minutes
 from e

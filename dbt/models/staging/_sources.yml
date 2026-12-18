@@ -20,6 +20,10 @@ sources:
         freshness:
           warn_after: {count: 48, period: hour}
           error_after: {count: 72, period: hour}
+      - name: openmeteo_response
+        description: >
+          Raw Open-Meteo archive responses (JSONB, kept 90 days). Used only for response
+          metadata: the elevation Open-Meteo downscaled to and the grid cell it picked.
       - name: bmkg_earthquake
         description: >
           BMKG earthquake events, one row per (origin time, coordinates), merged across the

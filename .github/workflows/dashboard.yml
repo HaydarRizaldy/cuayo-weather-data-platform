@@ -1,8 +1,9 @@
 name: dashboard
 
-# Daily PRIVATE build of the Evidence dashboard from production, using the read-only
-# cuayo_reader role. Saved as a workflow artifact (downloadable by repo members only).
-# Not deployed publicly: that is the owner's decision (PRD §3a, docs/compliance/BMKG.md).
+# Daily build of the Evidence dashboard from production, using the read-only cuayo_reader
+# role. Always saved as a workflow artifact (repo members only). Published to Vercel ONLY
+# when the repo variable PUBLISH_DASHBOARD is 'true' (the owner's decision: PRD §3a,
+# docs/compliance/BMKG.md); setup in docs/operations/deploy.md.
 # Runs as the last job of daily.yml (workflow_call), after the marts are rebuilt, and
 # by hand (workflow_dispatch). No schedule of its own: see docs/operations/scheduling.md.
 on:
@@ -43,3 +44,49 @@ jobs:
           name: cuayo-dashboard
           path: dashboard/build
           retention-days: 7
+
+  deploy:
+    needs: build
+    # Off until the owner sets the repo variable PUBLISH_DASHBOARD=true (and the Vercel
+    # secrets/variables exist). A daily run can never publish by accident.
+    if: vars.PUBLISH_DASHBOARD == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: ${{ vars.DASHBOARD_URL }}
+    env:
+      # IDs from the Vercel project's settings.
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ vars.VERCEL_PROJECT_ID }}
+      # Production domain (e.g. https://cuayo.vercel.app). The per-deployment URL Vercel
+      # prints is behind Vercel Authentication on Hobby, so smoke tests use this instead.
+      DASHBOARD_URL: ${{ vars.DASHBOARD_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: cuayo-dashboard
+          path: dashboard/build
+      - name: Check Vercel settings
+        run: |
+          for v in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID DASHBOARD_URL; do
+            [ -n "${!v}" ] || { echo "::error::$v is not set (docs/operations/deploy.md)"; exit 1; }
+          done
+      - name: Package as Vercel build output (no build on Vercel)
+        run: ./scripts/prepare_vercel_output.sh dashboard/build
+      - name: Deploy to production
+        id: deploy
+        run: |
+          url=$(npx --yes vercel@39.3.0 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test every page (production domain)
+        run: |
+          base="${DASHBOARD_URL%/}"
+          for path in / /accuracy /forecast /earthquakes /data-quality; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' -L "$base$path")
+            echo "$path -> $code"
+            [ "$code" = 200 ] || { echo "::error::$path returned $code"; exit 1; }
+          done

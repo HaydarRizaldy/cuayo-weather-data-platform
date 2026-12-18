@@ -1,9 +1,33 @@
 ---
 title: Earthquakes
+sidebar_position: 3
 ---
 
 ```sql quakes
 select * from cuayo.earthquakes where not _placeholder order by event_time desc
+```
+
+```sql live
+select
+    count(seen_after_minutes) as live_events,
+    median(seen_after_minutes) as median_min,
+    min(seen_after_minutes) as min_min,
+    max(seen_after_minutes) as max_min
+from cuayo.earthquakes
+where not _placeholder
+```
+
+```sql live_list
+select time_wib, magnitude, region, seen_after_minutes, feeds
+from cuayo.earthquakes
+where not _placeholder and seen_after_minutes is not null
+order by event_time desc
+```
+
+```sql mag_bins
+select floor(magnitude * 2) / 2 as magnitude_from, count(*) as events
+from cuayo.earthquakes where not _placeholder
+group by 1 order by 1
 ```
 
 ```sql summary
@@ -55,6 +79,44 @@ flagged below, not merged.
   <Column id=feeds title="Feeds" />
   <Column id=possible_duplicate title="Possible duplicate (CUAYO check)" />
 </DataTable>
+
+## How quickly does BMKG publish?
+
+For quakes that happened after CUAYO started collecting, the time until each first appeared in
+BMKG's feeds. CUAYO checks hourly, so each figure is an upper bound: up to ~60 minutes of it can
+be our polling interval rather than BMKG.
+
+{#if live[0].live_events > 0}
+
+<BigValue data={live} value=live_events title="Quakes seen live" />
+<BigValue data={live} value=median_min title="Median time to appear (min)" fmt="0" />
+<BigValue data={live} value=max_min title="Slowest (min)" fmt="0" />
+
+<DataTable data={live_list}>
+  <Column id=time_wib title="Time (WIB)" />
+  <Column id=magnitude title="Magnitude" />
+  <Column id=region title="Region" wrap=true />
+  <Column id=seen_after_minutes title="First seen after (min)" />
+  <Column id=feeds title="Feeds" />
+</DataTable>
+
+{:else}
+
+<Alert status=info>No quake has happened since collection began yet.</Alert>
+
+{/if}
+
+## Magnitude and depth
+
+How often each magnitude appears (half-unit bins), and how deep the quakes were. Most are
+small and shallow; deep events are typically subduction-zone quakes.
+
+<BarChart data={mag_bins} x=magnitude_from y=events xAxisTitle="Magnitude (from)" yAxisTitle="Events" sort=false />
+
+<ScatterPlot data={quakes} x=magnitude y=depth_km xAxisTitle="Magnitude" yAxisTitle="Depth (km)" tooltipTitle=region />
+
+The feeds list only recent events (latest, recent M5+, recent felt), so these counts describe
+what BMKG published while CUAYO was collecting, not Indonesia's full seismicity.
 
 {:else}
 

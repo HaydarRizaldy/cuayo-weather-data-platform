@@ -13,7 +13,7 @@ Actions, unchanged.
 
 | Workflow | Triggered by | When |
 |---|---|---|
-| `ingest.yml` (hourly BMKG collection) | cron-job.org | every hour at :17 |
+| `ingest.yml` (hourly BMKG collection) | cron-job.org only (GitHub schedule removed 2026-12-18) | every hour at :00 (runs start ~:01) |
 | `daily.yml` (Open-Meteo, dbt build, status report, dashboard) | cron-job.org | 01:37 UTC = 08:37 WIB |
 | `daily.yml` backup | GitHub `schedule` | 03:37 UTC; skips itself if a daily run already happened that UTC day |
 | `dashboard.yml` | last job of `daily.yml` (`workflow_call`) | after every daily run; or by hand |
