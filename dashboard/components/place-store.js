@@ -20,9 +20,11 @@ const read = () => {
 
 // Evidence loads auto-imported components from dashboard/components and pages/layout from
 // its template copy, so this module can be instantiated twice: keep ONE set of stores.
-const G = (globalThis.__cuayoPlace ??= { place: writable(DEFAULT_CITY), scope: writable(null), started: false });
+const G = (globalThis.__cuayoPlace ??= { place: writable(DEFAULT_CITY), scope: writable(null), ambient: writable(null), started: false });
 export const place = G.place;
 export const scope = G.scope;
+// The background follows the last place focused on the Overview, across pages; null = all places.
+export const ambient = G.ambient;
 export function startPlace() {
 	if (G.started) return;
 	G.started = true;
@@ -40,6 +42,7 @@ export function syncScopeFromUrl() {
 	const s = valid(v) ? v : null;
 	if (get(scope) !== s) scope.set(s);
 	if (s) place.set(s);
+	if (onHome) ambient.set(s);
 }
 
 // Focus the Overview on a place (or null = all places). From another page this navigates to
@@ -47,6 +50,7 @@ export function syncScopeFromUrl() {
 export function setScope(city) {
 	city = valid(city) ? city : null;
 	scope.set(city);
+	ambient.set(city);
 	if (city) place.set(city);
 	const url = city ? `/?place=${encodeURIComponent(city)}` : '/';
 	const onHome = location.pathname.replace(/\/+$/, '') === '';

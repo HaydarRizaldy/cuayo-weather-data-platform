@@ -12,6 +12,7 @@
 	import En from './En.svelte';
 	import Id from './Id.svelte';
 	import { idDate } from './i18n.js';
+	import { sky } from './sky.js';
 	// English names for BMKG's source titles (the Indonesian title stays alongside it)
 	const TITLE_EN = { 'Prakiraan Cuaca': 'Weather Forecast', Gempabumi: 'Earthquakes' };
 	$: titleEn = TITLE_EN[title] ?? title;
@@ -26,6 +27,9 @@
 			<em>{title}</em>, Badan Meteorologi, Klimatologi, dan Geofisika, diakses {idDate(accessDate)},
 			<a href={link} target="_blank" rel="noopener">{link}</a>.</Id>
 		</p>
+		{#if $sky}
+			<p class="sky"><En inline>The background colours follow BMKG’s forecast for {$sky.location} at {$sky.local_time} ({$sky.weather}), not live observations.</En><Id inline>Warna latar mengikuti forecast BMKG untuk {$sky.location} pada {idDate($sky.local_time)}, bukan pengamatan langsung.</Id></p>
+		{/if}
 		{#if derived}
 			<p><En inline>CUAYO did the analysis on this page using BMKG data. It’s not an official BMKG product.</En><Id inline>Analisis di halaman ini dibuat oleh CUAYO dari data BMKG, dan bukan produk resmi BMKG.</Id></p>
 		{/if}

@@ -11,13 +11,31 @@
 	import { onMount } from 'svelte';
 	import { MOTION_SCRIPT, startMotion } from '../components/motion.js';
 	export let data;
-	onMount(startMotion);
+	import { ambient } from '../components/place-store.js';
+	import { sky, skyFor, SKY_PROPERTIES } from '../components/sky.js';
+	let forecast = [];
+	let now = Date.now();
+	onMount(() => {
+		startMotion();
+		data.__db
+			.query("select city, location_name, local_time, valid_at_utc, weather from cuayo.latest_forecast where not _placeholder")
+			.then((rows) => (forecast = Array.from(rows)))
+			.catch(() => {}); // no forecast: the brand glows stay
+		const timer = setInterval(() => (now = Date.now()), 5 * 60_000);
+		return => clearInterval(timer);
+	});
+	$: sky.set($ambient ? skyFor(forecast.filter((r) => r.city === $ambient), now) : null);
+	$: if (typeof document !== 'undefined') {
+		if ($sky) document.documentElement.dataset.sky = $sky.mood;
+		else delete document.documentElement.dataset.sky;
+	}
 	// Inner pages (Evidence tables/charts) sit on one frosted panel; the Overview has its own cards
 	$: home = ($page.url.pathname.replace(/\/+$/, '') || '/') === '/';
 </script>
 
 <svelte:head>
 	{@html EARLY_SCRIPT}
+	{@html SKY_PROPERTIES}
 	{@html MOTION_SCRIPT}
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
@@ -57,7 +75,7 @@
 		--glow-2: rgb(103 232 249 / 0.38);
 		--glow-3: rgb(167 139 250 / 0.32);
 		--glow-4: rgb(253 224 71 / 0.22);
-		transition: background-color 220ms ease-out, color 220ms ease-out;
+		transition: background-color 220ms ease-out, color 220ms ease-out, --glow-1 1.6s ease, --glow-2 1.6s ease, --glow-3 1.6s ease, --glow-4 1.6s ease;
 	}
 	:global(html[data-theme='dark']) {
 		--glass: rgb(20 32 54 / 0.5);
@@ -71,6 +89,24 @@
 		--glow-3: rgb(124 58 237 / 0.3);
 		--glow-4: rgb(14 165 233 / 0.16);
 	}
+	/* Weather background: <html data-sky> is set from BMKG's forecast for the focused place (components/sky.js).
+	   Light/dark stays the visitor's choice; only the four glows change. */
+	:global(html[data-sky='clear']) { --glow-1: rgb(251 191 36 / 0.42); --glow-2: rgb(125 211 252 / 0.34); --glow-3: rgb(253 186 116 / 0.32); --glow-4: rgb(253 224 71 / 0.3); }
+	:global(html[data-sky='partly']) { --glow-1: rgb(96 165 250 / 0.4); --glow-2: rgb(186 230 253 / 0.38); --glow-3: rgb(252 211 77 / 0.28); --glow-4: rgb(203 213 225 / 0.3); }
+	:global(html[data-sky='cloud']) { --glow-1: rgb(148 163 184 / 0.42); --glow-2: rgb(186 200 216 / 0.38); --glow-3: rgb(165 180 252 / 0.22); --glow-4: rgb(203 213 225 / 0.32); }
+	:global(html[data-sky='rain']) { --glow-1: rgb(71 105 160 / 0.4); --glow-2: rgb(100 140 180 / 0.34); --glow-3: rgb(129 140 248 / 0.24); --glow-4: rgb(148 163 184 / 0.3); }
+	:global(html[data-sky='storm']) { --glow-1: rgb(51 65 110 / 0.42); --glow-2: rgb(71 85 140 / 0.34); --glow-3: rgb(109 40 217 / 0.26); --glow-4: rgb(100 116 139 / 0.32); }
+	:global(html[data-sky='clear-night']) { --glow-1: rgb(99 102 241 / 0.34); --glow-2: rgb(56 189 248 / 0.22); --glow-3: rgb(129 140 248 / 0.3); --glow-4: rgb(30 58 138 / 0.18); }
+	:global(html[data-sky='cloud-night']) { --glow-1: rgb(100 116 139 / 0.38); --glow-2: rgb(129 140 248 / 0.22); --glow-3: rgb(71 85 105 / 0.26); --glow-4: rgb(148 163 184 / 0.24); }
+	:global(html[data-sky='rain-night']) { --glow-1: rgb(51 65 85 / 0.4); --glow-2: rgb(71 105 160 / 0.3); --glow-3: rgb(79 70 229 / 0.22); --glow-4: rgb(100 116 139 / 0.26); }
+	:global(html[data-theme='dark'][data-sky='clear']) { --glow-1: rgb(217 119 6 / 0.3); --glow-2: rgb(14 165 233 / 0.26); --glow-3: rgb(234 88 12 / 0.22); --glow-4: rgb(250 204 21 / 0.14); }
+	:global(html[data-theme='dark'][data-sky='partly']) { --glow-1: rgb(37 99 235 / 0.36); --glow-2: rgb(14 165 233 / 0.26); --glow-3: rgb(217 119 6 / 0.2); --glow-4: rgb(100 116 139 / 0.2); }
+	:global(html[data-theme='dark'][data-sky='cloud']) { --glow-1: rgb(71 85 105 / 0.42); --glow-2: rgb(51 65 85 / 0.36); --glow-3: rgb(79 70 229 / 0.18); --glow-4: rgb(100 116 139 / 0.2); }
+	:global(html[data-theme='dark'][data-sky='rain']) { --glow-1: rgb(30 64 175 / 0.36); --glow-2: rgb(14 116 144 / 0.28); --glow-3: rgb(67 56 202 / 0.22); --glow-4: rgb(71 85 105 / 0.24); }
+	:global(html[data-theme='dark'][data-sky='storm']) { --glow-1: rgb(49 46 129 / 0.42); --glow-2: rgb(30 41 59 / 0.4); --glow-3: rgb(109 40 217 / 0.3); --glow-4: rgb(71 85 105 / 0.24); }
+	:global(html[data-theme='dark'][data-sky='clear-night']) { --glow-1: rgb(30 58 138 / 0.42); --glow-2: rgb(67 56 202 / 0.26); --glow-3: rgb(76 29 149 / 0.26); --glow-4: rgb(14 165 233 / 0.1); }
+	:global(html[data-theme='dark'][data-sky='cloud-night']) { --glow-1: rgb(51 65 85 / 0.4); --glow-2: rgb(30 41 59 / 0.36); --glow-3: rgb(55 48 163 / 0.2); --glow-4: rgb(71 85 105 / 0.16); }
+	:global(html[data-theme='dark'][data-sky='rain-night']) { --glow-1: rgb(30 41 59 / 0.45); --glow-2: rgb(23 37 84 / 0.38); --glow-3: rgb(49 46 129 / 0.24); --glow-4: rgb(51 65 85 / 0.2); }
 	/* Glows on a fixed layer behind everything (works on iOS, where fixed backgrounds don't) */
 	:global(body::before) {
 		content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
