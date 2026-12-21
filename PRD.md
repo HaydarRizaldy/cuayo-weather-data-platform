@@ -1,13 +1,13 @@
 # PRD: Cuayo Weather Data Platform (v2.2)
 
-Status: in build · M0–M7 + M9 done 2026-12-17 (dashboard built privately; public deploy is the owner's call); M8 open · Neon tooling set up (§4a) · scheduling via cron-job.org (§12e) · analysis upgrades + dashboard redesign in progress (§12f) · v2.2
+Status: live · M0–M7 + M9 done 2026-12-17; public dashboard at https://cuayo.vercel.app since 2026-12-21 (rebuilt daily) · M8 (case study) open · Neon tooling set up (§4a) · scheduling via cron-job.org (§12e) · analysis upgrades, redesign, ID / EN switch, place focus and glass UI done (§12f) · v2.2
 Facts marked **(verified)** were checked against the live APIs on 2026-12-17. Items still marked **(open)** couldn't be checked automatically and are listed in §15.
 
 ---
 
 ## 1. Summary
 
-An end-to-end data platform that collects BMKG weather forecasts for 27 Indonesian locations (15 national cities + Jabodetabek) several times a day, plus historical actual weather from Open-Meteo and BMKG earthquake events. Data is loaded idempotently into PostgreSQL, modelled with dbt (raw → staging → marts), quality-checked with tests, run automatically on a schedule, and published as a live dashboard that answers:
+An end-to-end data platform that collects BMKG weather forecasts every hour for 20 Indonesian locations (12 across Jabodetabek and 8 major cities; the list was 27 until 2026-12-17), plus historical actual weather from Open-Meteo and BMKG earthquake events. Data is loaded idempotently into PostgreSQL, modelled with dbt (raw → staging → marts), quality-checked with tests, run automatically on a schedule, and published as a live bilingual (ID / EN) dashboard at https://cuayo.vercel.app that answers:
 
 > **How accurate are BMKG's 3-day forecasts, and how does accuracy fall with lead time?**
 
