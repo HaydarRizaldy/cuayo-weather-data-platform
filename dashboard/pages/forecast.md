@@ -16,7 +16,7 @@ select * from cuayo.data_status
 select distinct city from cuayo.latest_forecast where not _placeholder order by city
 ```
 
-<h1 class="cuayo-page-title"><En inline>Latest forecast</En><Id inline>Prakiraan terbaru</Id></h1>
+<h1 class="cuayo-page-title"><En inline>Latest forecast</En><Id inline>Forecast terbaru</Id></h1>
 
 <DataLabel kind=original />
 
@@ -31,28 +31,28 @@ order by valid_at_utc, location_name
 
 <En>
 
-The newest BMKG forecast for each upcoming hour. **"not reported"** means BMKG left rainfall out
-of the forecast. It is not the same as 0 mm.
+BMKG’s newest forecast for every upcoming hour. **"not reported"** means BMKG left rainfall out
+of the forecast. That’s not the same as 0 mm.
 
 </En>
 <Id>
 
-Prakiraan BMKG terbaru untuk setiap jam ke depan, dengan keterangan cuaca asli dari BMKG.
-**"tidak dilaporkan"** berarti BMKG tidak menyertakan curah hujan dalam prakiraan, bukan berarti
+Forecast BMKG terbaru untuk setiap jam ke depan, dengan keterangan cuaca asli dari BMKG.
+**"tidak dilaporkan"** berarti BMKG tidak menyertakan curah hujan di forecast, bukan berarti
 0 mm.
 
 </Id>
 
 {#key $lang}
 <DataTable data={$lang === 'id' ? forecast.map(r => ({ ...r, local_time: $localDate(r.local_time), weather: r.weather_id ?? r.weather, rainfall: r.rainfall === 'not reported' ? 'tidak dilaporkan' : r.rainfall })) : forecast} rows=40>
-  <Column id=local_time title={$tr('Local time', 'Waktu lokal')} />
+  <Column id=local_time title={$tr('Local time', 'Waktu setempat')} />
   <Column id=location_name title={$tr('Village', 'Kelurahan/desa')} />
   <Column id=weather title={$tr('Weather', 'Cuaca')} />
   <Column id=temperature_c title={$tr('Temp (°C)', 'Suhu (°C)')} />
   <Column id=humidity title={$tr('Humidity (%)', 'Kelembapan (%)')} />
   <Column id=wind_speed_kmh title={$tr('Wind (km/h)', 'Angin (km/jam)')} />
   <Column id=rainfall title={$tr('Rainfall', 'Curah hujan')} />
-  <Column id=lead_h title={$tr('Lead (h, CUAYO)', 'Jarak waktu (jam, CUAYO)')} />
+  <Column id=lead_h title={$tr('Lead (h, CUAYO)', 'Lead time (jam, CUAYO)')} />
 </DataTable>
 {/key}
 

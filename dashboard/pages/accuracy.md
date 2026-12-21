@@ -10,7 +10,7 @@ hide_title: true
 	const signed = (r) => (r == null ? '–' : (r > 0 ? '+' : '') + r.toFixed(2));
 	const LEAD = { '0-24h': '0–24 jam', '24-48h': '24–48 jam', '48-72h': '48–72 jam' };
 	$: lead = (rows) => (ID ? rows.map((r) => ({ ...r, lead_bucket: LEAD[r.lead_bucket] ?? r.lead_bucket })) : rows);
-	const LINE = { 'What happened (reanalysis)': 'Yang terjadi (reanalisis)', 'BMKG, 0–24 h ahead': 'BMKG, 0–24 jam sebelumnya', 'BMKG, 24–48 h ahead': 'BMKG, 24–48 jam sebelumnya', 'Same hour yesterday (baseline)': 'Jam yang sama kemarin (pembanding)' };
+	const LINE = { 'What happened (reanalysis)': 'Yang terjadi (reanalysis)', 'BMKG, 0–24 h ahead': 'BMKG, 0–24 jam sebelumnya', 'BMKG, 24–48 h ahead': 'BMKG, 24–48 jam sebelumnya', 'Same hour yesterday (baseline)': 'Jam yang sama kemarin (baseline)' };
 	const LINE_COLORS = ['#10B981', '#3B82F6', '#A855F7', '#F59E0B'];
 	$: lineName = (en) => (ID ? LINE[en] ?? en : en);
 	$: lineOrder = Object.keys(LINE).map(lineName);
@@ -224,29 +224,29 @@ order by 1
 select * from cuayo.weather_conditions where not _placeholder
 ```
 
-<h1 class="cuayo-page-title"><En inline>Forecast accuracy</En><Id inline>Akurasi prakiraan</Id></h1>
+<h1 class="cuayo-page-title"><En inline>Forecast accuracy</En><Id inline>Akurasi forecast</Id></h1>
 
 <DataLabel kind=derived />
 
 <En>
 
-Scores cover the **20 locations currently monitored**. Villages retired from the list keep their
-history in the database but are left out here.
+Scores cover the **20 locations we monitor today**. Villages dropped from the list keep their
+history in the database, but they’re left out here.
 
 </En>
 <Id>
 
-Skor mencakup **20 lokasi yang saat ini dipantau**. Kelurahan/desa yang sudah dikeluarkan dari
-daftar tetap tersimpan riwayatnya di basis data, tetapi tidak ditampilkan di sini.
+Skor mencakup **20 lokasi yang dipantau saat ini**. Kelurahan/desa yang sudah keluar dari
+daftar tetap tersimpan riwayatnya di database, tapi tidak ditampilkan di sini.
 
 </Id>
 
 {#if by_lead.length == 0}
 
 <Alert status=info>
-<En>Nothing to score yet: no collected forecast hour has reanalysis so far. This page fills in
-automatically once it does.</En><Id>Belum ada yang bisa dinilai: belum ada jam prakiraan terkumpul yang punya reanalisis.
-Halaman ini terisi otomatis begitu tersedia.</Id>
+<En>Nothing to score yet: none of the collected forecast hours has reanalysis so far. This page
+fills in on its own once they do.</En><Id>Belum ada yang bisa dinilai: belum ada jam forecast yang punya data reanalysis. Halaman ini
+akan terisi otomatis begitu datanya ada.</Id>
 </Alert>
 
 {:else}
@@ -254,74 +254,74 @@ Halaman ini terisi otomatis begitu tersedia.</Id>
 {#if by_lead.some(r => r.scored_hours < 200)}
 
 <Alert status=warning>
-<En><b>Early results.</b> At least one lead-time bucket has fewer than 200 scored forecast hours, so
-these numbers can still move a lot. Read them as provisional; the scored-hours column shows how
-much each figure rests on.</En><Id><b>Hasil awal.</b> Setidaknya satu kelompok jarak waktu punya kurang dari 200 jam prakiraan
-yang dinilai, jadi angka-angka ini masih bisa banyak berubah. Anggap sebagai sementara; kolom jam
-dinilai menunjukkan dasar tiap angka.</Id>
+<En><b>Early results.</b> At least one lead-time group has fewer than 200 scored forecast hours, so
+these numbers can still move a lot. Treat them as provisional; the scored-hours column shows how
+much data each one rests on.</En><Id><b>Hasil awal.</b> Setidaknya satu kelompok lead time punya kurang dari 200 jam forecast yang
+dinilai, jadi angkanya masih bisa banyak berubah. Anggap sementara dulu; kolom jam dinilai
+menunjukkan seberapa banyak data di balik tiap angka.</Id>
 </Alert>
 
 {/if}
 
 <En>
 
-## Is BMKG better than a naive guess?
+## Does BMKG beat a naive guess?
 
-An error of 0.8 °C means little on its own. The question is whether BMKG beats the simplest
-possible forecast: **"the same temperature as at this hour yesterday"** (more precisely, the same
-clock hour on the last full day before BMKG issued its forecast, so the guess only uses what was
-known at the time). **Skill** compares the two: above 0 means BMKG is better than the guess, 0
-means no better, below 0 means worse.
+An error of 0.8 °C doesn’t say much by itself. The real question is whether BMKG beats the
+simplest possible forecast: **"the same temperature as this hour yesterday"** (to be exact, the
+same clock hour on the last full day before BMKG issued its forecast, so the guess only uses what
+was known at the time). **Skill** compares the two: above 0 means BMKG is better than the guess,
+0 means no better, below 0 means worse.
 
 </En>
 <Id>
 
 ## Apakah BMKG lebih baik dari tebakan naif?
 
-Galat 0.8 °C tidak banyak berarti jika berdiri sendiri. Pertanyaannya: apakah BMKG mengalahkan
-prakiraan paling sederhana, yaitu **"suhu sama seperti jam ini kemarin"** (tepatnya, jam yang sama
-pada hari penuh terakhir sebelum BMKG merilis prakiraannya, sehingga tebakan hanya memakai apa yang
-sudah diketahui saat itu). **Skill** membandingkan keduanya: di atas 0 berarti BMKG lebih baik dari
-tebakan, 0 berarti tidak lebih baik, di bawah 0 berarti lebih buruk.
+Error 0.8 °C tidak banyak artinya kalau berdiri sendiri. Pertanyaan sebenarnya: apakah BMKG bisa
+mengalahkan forecast paling sederhana, yaitu **"suhu sama seperti jam ini kemarin"** (tepatnya, jam
+yang sama pada hari penuh terakhir sebelum BMKG merilis forecast-nya, jadi tebakan ini hanya memakai
+info yang sudah ada saat itu). **Skill** membandingkan keduanya: di atas 0 berarti BMKG lebih baik
+dari tebakan, 0 berarti sama saja, di bawah 0 berarti lebih buruk.
 
 </Id>
 
 {#key $lang}
 <DataTable data={lead(by_lead)}>
-  <Column id=lead_bucket title={$tr('Lead time', 'Jarak waktu')} />
+  <Column id=lead_bucket title={$tr('Lead time', 'Lead time')} />
   <Column id=skill_n title={$tr('Hours compared', 'Jam dibandingkan')} fmt="#,##0" />
-  <Column id=skill_bmkg_mae_c title={$tr('BMKG error (°C)', 'Galat BMKG (°C)')} fmt="0.00" />
-  <Column id=persistence_mae_c title={$tr('Naive guess error (°C)', 'Galat tebakan naif (°C)')} fmt="0.00" />
+  <Column id=skill_bmkg_mae_c title={$tr('BMKG error (°C)', 'Error BMKG (°C)')} fmt="0.00" />
+  <Column id=persistence_mae_c title={$tr('Naive guess error (°C)', 'Error tebakan naif (°C)')} fmt="0.00" />
   <Column id=skill title="Skill" fmt="+0%;-0%" contentType=delta />
 </DataTable>
 {/key}
 
 <Alert status=info>
-<En><b>How to read this, early on.</b> Two things handicap BMKG here. BMKG publishes temperatures in
-whole degrees, which alone adds about 0.24 °C of error. And the naive guess is taken from the same
-reanalysis used as "what happened", so it shares that model's own quirks. With only a day or two
-of data, a calm spell also flatters "same as yesterday". The comparison becomes meaningful after
-a few weeks, across changing weather.</En><Id><b>Cara membacanya di tahap awal.</b> Dua hal merugikan BMKG di sini. BMKG merilis suhu
-dalam derajat bulat, yang dengan sendirinya menambah galat sekitar 0.24 °C. Selain itu, tebakan naif
-diambil dari reanalisis yang sama yang dipakai sebagai "yang terjadi", sehingga ikut mewarisi
-kekhasan model itu. Dengan data baru satu-dua hari, cuaca yang tenang juga menguntungkan "sama
-seperti kemarin". Perbandingan ini baru bermakna setelah beberapa minggu, saat cuaca berganti-ganti.</Id>
+<En><b>How to read this for now.</b> Two things work against BMKG here. BMKG publishes temperatures
+in whole degrees, which on its own adds about 0.24 °C of error. And the naive guess comes from the
+same reanalysis we use as "what happened", so it shares that model’s quirks. With only a day or
+two of data, a calm spell also flatters "same as yesterday". The comparison starts to mean
+something after a few weeks of changing weather.</En><Id><b>Cara membacanya untuk sekarang.</b> Ada dua hal yang merugikan BMKG di sini. BMKG merilis suhu
+dalam derajat bulat, yang dengan sendirinya menambah error sekitar 0.24 °C. Selain itu, tebakan naif
+diambil dari reanalysis yang sama dengan yang kami pakai sebagai "yang terjadi", jadi ikut membawa
+kebiasaan model itu. Dengan data baru satu-dua hari, cuaca yang tenang juga menguntungkan "sama
+seperti kemarin". Perbandingan ini baru bermakna setelah beberapa minggu, saat cuaca sudah berganti-ganti.</Id>
 </Alert>
 
 <En>
 
 ## Forecast vs what happened
 
-The clearest way to see accuracy: BMKG's forecast for each hour against the reanalysis for that
+The clearest way to see accuracy: BMKG’s forecast for each hour next to the reanalysis for that
 hour, for one place over the last 7 days of reanalysis.
 
 </En>
 <Id>
 
-## Prakiraan vs yang terjadi
+## Forecast vs yang terjadi
 
-Cara paling jelas melihat akurasi: prakiraan BMKG untuk tiap jam dibandingkan dengan reanalisis
-untuk jam itu, di satu tempat selama 7 hari reanalisis terakhir.
+Cara paling jelas melihat akurasi: forecast BMKG untuk tiap jam disandingkan dengan reanalysis untuk
+jam yang sama, di satu tempat selama 7 hari reanalysis terakhir.
 
 </Id>
 
@@ -339,20 +339,20 @@ untuk jam itu, di satu tempat selama 7 hari reanalisis terakhir.
 
 <En>
 
-Gaps in a BMKG line mean BMKG published no forecast for that hour from that lead time (CUAYO
-started collecting on 17 Dec 2026), not a value of zero.
+A gap in a BMKG line means BMKG published no forecast for that hour at that lead time (CUAYO
+started collecting on 17 Dec 2026). It isn’t a value of zero.
 
 </En>
 <Id>
 
-Celah pada garis BMKG berarti BMKG tidak merilis prakiraan untuk jam itu dari jarak waktu tersebut
-(CUAYO mulai mengumpulkan pada 17 Des 2026), bukan nilai nol.
+Celah di garis BMKG berarti BMKG tidak merilis forecast untuk jam itu pada lead time tersebut
+(CUAYO mulai mengumpulkan data pada 17 Des 2026). Itu bukan nilai nol.
 
 </Id>
 
 {:else}
 
-<Alert status=info><En inline>No paired hours for this place yet.</En><Id inline>Belum ada jam berpasangan untuk tempat ini.</Id></Alert>
+<Alert status=info><En inline>No matched hours for this place yet.</En><Id inline>Belum ada jam yang bisa dipasangkan untuk tempat ini.</Id></Alert>
 
 {/if}
 
@@ -360,24 +360,24 @@ Celah pada garis BMKG berarti BMKG tidak merilis prakiraan untuk jam itu dari ja
 
 ## Temperature: does accuracy drop with lead time?
 
-Mean absolute error (°C) of BMKG temperature forecasts against reanalysis, by how far ahead the
-forecast was made. Bias above 0 means BMKG forecast too warm.
+The mean absolute error (°C) of BMKG’s temperature forecasts against reanalysis, by how far ahead
+each forecast was made. Bias above 0 means BMKG forecast too warm.
 
 </En>
 <Id>
 
-## Suhu: apakah akurasi turun seiring jarak waktu?
+## Suhu: apakah akurasi turun seiring lead time?
 
-Galat absolut rata-rata (°C) prakiraan suhu BMKG terhadap reanalisis, menurut seberapa jauh ke
-depan prakiraan dibuat. Bias di atas 0 berarti BMKG memprakirakan terlalu hangat.
+Mean absolute error (°C) forecast suhu BMKG terhadap reanalysis, dikelompokkan menurut seberapa jauh
+ke depan forecast dibuat. Bias di atas 0 berarti BMKG memprakirakan terlalu hangat.
 
 </Id>
 
 {#key $lang}
-<BarChart data={lead(by_lead)} x=lead_bucket y=mae_c sort=false yAxisTitle={$tr('MAE (°C)', 'Galat absolut rata-rata (°C)')} />
+<BarChart data={lead(by_lead)} x=lead_bucket y=mae_c sort=false yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} />
 
 <DataTable data={lead(by_lead)}>
-  <Column id=lead_bucket title={$tr('Lead time', 'Jarak waktu')} />
+  <Column id=lead_bucket title={$tr('Lead time', 'Lead time')} />
   <Column id=scored_hours title={$tr('Scored hours', 'Jam dinilai')} fmt="#,##0" />
   <Column id=days title={$tr('Days', 'Hari')} />
   <Column id=mae_c title="MAE (°C)" fmt="0.00" />
@@ -390,28 +390,28 @@ depan prakiraan dibuat. Bias di atas 0 berarti BMKG memprakirakan terlalu hangat
 
 ### Over time
 
-Daily error by lead time. Once weeks of data build up, a lasting step here would hint that BMKG
-changed its forecasting model.
+Daily error by lead time. Once a few weeks of data pile up, a lasting jump here could hint that
+BMKG changed its forecasting model.
 
 </En>
 <Id>
 
 ### Dari waktu ke waktu
 
-Galat harian menurut jarak waktu. Setelah data terkumpul berminggu-minggu, lonjakan yang menetap di
-sini bisa menandakan BMKG mengganti model prakiraannya.
+Error harian per lead time. Kalau data sudah terkumpul beberapa minggu, lonjakan yang menetap di
+sini bisa jadi tanda BMKG mengganti model forecast-nya.
 
 </Id>
 
 {#key $lang}
-<LineChart data={lead(over_time)} x=valid_date y=mae_c series=lead_bucket yAxisTitle={$tr('MAE (°C)', 'Galat absolut rata-rata (°C)')} yMin=0 sort=false />
+<LineChart data={lead(over_time)} x=valid_date y=mae_c series=lead_bucket yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} yMin=0 sort=false />
 {/key}
 
 <En>
 
 ## Time of day (0–24 h ahead)
 
-Does BMKG miss the afternoon peak or the night-time low? Error by each place's local clock hour.
+Does BMKG miss the afternoon peak or the night-time low? Error by each place’s local clock hour.
 Bias below 0 means BMKG forecast too cool at that hour.
 
 </En>
@@ -419,7 +419,7 @@ Bias below 0 means BMKG forecast too cool at that hour.
 
 ## Waktu dalam sehari (0–24 jam ke depan)
 
-Apakah BMKG meleset pada puncak siang atau titik terendah malam? Galat menurut jam setempat tiap
+Apakah BMKG meleset di puncak siang atau suhu terendah malam? Error menurut jam setempat tiap
 lokasi. Bias di bawah 0 berarti BMKG memprakirakan terlalu dingin pada jam itu.
 
 </Id>
@@ -436,19 +436,18 @@ Blank cells are hours with no scored forecast yet.
 
 ## By place
 
-A place's error is only comparable with another's when both rest on enough hours. Each figure
-shows a **95% range** (±), and places are **ranked only once they have 100 scored hours**.
+You can only compare two places fairly when both have enough hours behind them. Each figure
+shows a **95% range** (±), and places are **only ranked once they have 100 scored hours**.
 
 </En>
 <Id>
 
-Sel kosong adalah jam yang belum punya prakiraan dinilai.
+Sel kosong berarti jam itu belum punya forecast yang dinilai.
 
 ## Per tempat
 
-Galat satu tempat baru bisa dibandingkan dengan tempat lain jika keduanya didukung cukup banyak jam.
-Setiap angka menyertakan **rentang 95%** (±), dan tempat **baru diberi peringkat setelah punya 100
-jam dinilai**.
+Dua tempat baru bisa dibandingkan dengan adil kalau keduanya punya cukup banyak jam. Setiap angka
+menyertakan **rentang 95%** (±), dan tempat **baru masuk ranking setelah punya 100 jam dinilai**.
 
 </Id>
 
@@ -456,11 +455,11 @@ jam dinilai**.
 
 <Alert status=info>
 <En><b>No ranking yet.</b> The place with the fewest scored hours has
-{ranking_status[0].min_hours}; a ranking appears once places reach 100. Until
-then the wide ± ranges below overlap, so "best" and "worst" would mostly be noise.</En><Id><b>Belum ada peringkat.</b> Tempat dengan jam dinilai paling sedikit baru punya
-{ranking_status[0].min_hours}; peringkat muncul setelah semua tempat mencapai 100. Sampai saat itu,
-rentang ± yang lebar di bawah saling tumpang-tindih, jadi "terbaik" dan "terburuk" sebagian besar
-hanya derau.</Id>
+{ranking_status[0].min_hours}; the ranking appears once every place reaches 100. Until
+then the wide ± ranges below overlap, so "best" and "worst" would mostly be noise.</En><Id><b>Belum ada ranking.</b> Tempat dengan jam dinilai paling sedikit baru punya
+{ranking_status[0].min_hours}; ranking muncul setelah semua tempat mencapai 100. Sampai saat itu,
+rentang ± yang lebar di bawah masih saling tumpang-tindih, jadi "terbaik" dan "terburuk" sebagian
+besar cuma noise.</Id>
 </Alert>
 
 {/if}
@@ -469,12 +468,12 @@ hanya derau.</Id>
 <DataTable data={cityL(by_city)} rows=30 wrapTitles=true>
   <Column id=city title={$tr('City', 'Kota')} />
   <Column id=region title={$tr('Region', 'Wilayah')} />
-  <Column id=location_set title={$tr('Set', 'Kelompok')} />
+  <Column id=location_set title={$tr('Group', 'Kelompok')} />
   <Column id=scored_hours title={$tr('Scored hours', 'Jam dinilai')} fmt="#,##0" />
   <Column id=mae_c title="MAE (°C)" fmt="0.00" />
   <Column id=ci95_c title="± (95%)" fmt="0.00" />
   <Column id=bias_c title="Bias (°C)" fmt="+0.00;-0.00" />
-  <Column id=ranked_label title={$tr('Ranked', 'Diperingkat')} />
+  <Column id=ranked_label title={$tr('Ranked', 'Masuk ranking')} />
 </DataTable>
 {/key}
 
@@ -482,15 +481,15 @@ hanya derau.</Id>
 
 ### On the map
 
-Each place coloured by its bias: blue where BMKG forecast too cool, amber where too warm.
+Each place is coloured by its bias: blue where BMKG forecast too cool, amber where it forecast too warm.
 
 </En>
 <Id>
 
 ### Di peta
 
-Setiap tempat diberi warna menurut biasnya: biru jika BMKG memprakirakan terlalu dingin, kuning jika
-terlalu hangat.
+Setiap tempat diberi warna sesuai bias-nya: biru kalau BMKG memprakirakan terlalu dingin, kuning
+kalau terlalu hangat.
 
 </Id>
 
@@ -504,22 +503,21 @@ terlalu hangat.
 ### Is the cool bias an elevation effect?
 
 A cool bias in hill towns could come from a height mismatch rather than from BMKG. But
-Open-Meteo already corrects its temperatures to each village's own height (from a 90 m terrain
+Open-Meteo already adjusts its temperatures to each village’s own height (using a 90 m terrain
 model), and across {elev_corr[0].places} places the correlation between
 elevation and bias is {signed(elev_corr[0].r)} (−1 to +1; near 0
-means no link). If low-lying places run as cool as hill towns, height isn't the explanation.
+means no link). If low-lying places run as cool as hill towns, height isn’t the explanation.
 
 </En>
 <Id>
 
 ### Apakah bias dingin karena ketinggian?
 
-Bias dingin di kota perbukitan bisa berasal dari selisih ketinggian, bukan dari BMKG. Namun
-Open-Meteo sudah menyesuaikan suhunya dengan ketinggian tiap kelurahan/desa (dari model medan 90 m),
-dan di {elev_corr[0].places} tempat, korelasi antara ketinggian dan bias adalah
-{signed(elev_corr[0].r)} (−1 sampai +1; mendekati 0 berarti tidak ada
-hubungan). Jika tempat dataran rendah sama dinginnya dengan kota perbukitan, ketinggian bukan
-penjelasannya.
+Bias dingin di kota perbukitan bisa saja karena selisih ketinggian, bukan karena BMKG. Tapi
+Open-Meteo sudah menyesuaikan suhunya dengan ketinggian tiap kelurahan/desa (memakai model medan
+90 m), dan di {elev_corr[0].places} tempat, korelasi antara ketinggian dan bias adalah
+{signed(elev_corr[0].r)} (−1 sampai +1; mendekati 0 berarti tidak ada hubungan). Kalau tempat
+di dataran rendah sama dinginnya dengan kota perbukitan, ketinggian bukan penyebabnya.
 
 </Id>
 
@@ -531,7 +529,7 @@ penjelasannya.
 
 ## Humidity, wind and cloud (0–24 h ahead)
 
-Mean absolute error and bias of BMKG's other forecast values against reanalysis. Bias above 0
+Mean absolute error and bias for BMKG’s other forecast values against reanalysis. Bias above 0
 means BMKG forecast more (more humid, windier, cloudier) than the reanalysis.
 
 </En>
@@ -539,9 +537,9 @@ means BMKG forecast more (more humid, windier, cloudier) than the reanalysis.
 
 ## Kelembapan, angin, dan awan (0–24 jam ke depan)
 
-Galat absolut rata-rata dan bias untuk nilai prakiraan BMKG lainnya terhadap reanalisis. Bias di atas
-0 berarti BMKG memprakirakan lebih tinggi (lebih lembap, lebih berangin, lebih berawan) daripada
-reanalisis.
+Mean absolute error dan bias untuk nilai forecast BMKG lainnya terhadap reanalysis. Bias di atas 0
+berarti BMKG memprakirakan lebih tinggi (lebih lembap, lebih berangin, lebih berawan) daripada
+reanalysis.
 
 </Id>
 
@@ -557,39 +555,39 @@ reanalisis.
 
 <En>
 
-Cloud cover sits near 100% on both sides in the rainy season, so its small error says little yet.
+Cloud cover sits near 100% on both sides in the rainy season, so its small error doesn’t tell us much yet.
 
 ## Rain
 
-Forecast rain = BMKG's rain/thunder/drizzle category. Actual rain = at least 0.2 mm in the 3 hours
-ending at the forecast time. Hours where either side is unknown are **counted as unknown and left
-out** of the scores, never treated as dry.
+Forecast rain = BMKG’s rain, thunder or drizzle category. Actual rain = at least 0.2 mm in the 3
+hours ending at the forecast time. If either side is unknown, the hour is **counted as unknown and
+left out** of the scores. It’s never treated as dry.
 
 </En>
 <Id>
 
-Tutupan awan berada di sekitar 100% di kedua sisi pada musim hujan, jadi galatnya yang kecil belum
+Tutupan awan ada di sekitar 100% di kedua sisi selama musim hujan, jadi error-nya yang kecil belum
 banyak berarti.
 
 ## Hujan
 
-Hujan diprakirakan = kategori hujan/badai petir/gerimis BMKG. Hujan sebenarnya = minimal 0.2 mm
-dalam 3 jam yang berakhir pada jam prakiraan. Jam yang salah satu sisinya tidak diketahui **dihitung
-sebagai tidak diketahui dan tidak dimasukkan** ke skor, tidak pernah dianggap kering.
+Hujan di forecast = kategori hujan, badai petir, atau gerimis dari BMKG. Hujan sebenarnya = minimal
+0.2 mm dalam 3 jam yang berakhir pada jam forecast. Kalau salah satu sisinya tidak diketahui, jam itu
+**dihitung sebagai tidak diketahui dan tidak dimasukkan** ke skor. Jam itu tidak pernah dianggap kering.
 
 </Id>
 
 {#key $lang}
 <DataTable data={lead(rain)} wrapTitles=true>
-  <Column id=lead_bucket title={$tr('Lead time', 'Jarak waktu')} />
+  <Column id=lead_bucket title={$tr('Lead time', 'Lead time')} />
   <Column id=scored title={$tr('Scored', 'Dinilai')} fmt="#,##0" />
   <Column id=unknown title={$tr('Unknown (excluded)', 'Tidak diketahui (dikecualikan)')} fmt="#,##0" />
   <Column id=hits title={$tr('Hits', 'Tepat')} />
   <Column id=misses title={$tr('Misses', 'Terlewat')} />
-  <Column id=false_alarms title={$tr('False alarms', 'Alarm palsu')} />
-  <Column id=correct_no_rain title={$tr('Correct no-rain', 'Tidak hujan, tepat')} />
-  <Column id=hit_rate title={$tr('Hit rate', 'Tingkat tepat')} fmt="0%" />
-  <Column id=false_alarm_ratio title={$tr('False-alarm ratio', 'Rasio alarm palsu')} fmt="0%" />
+  <Column id=false_alarms title={$tr('False alarms', 'False alarm')} />
+  <Column id=correct_no_rain title={$tr('Correct dry', 'Kering, tepat')} />
+  <Column id=hit_rate title={$tr('Hit rate', 'Hit rate')} fmt="0%" />
+  <Column id=false_alarm_ratio title={$tr('False-alarm ratio', 'Rasio false alarm')} fmt="0%" />
 </DataTable>
 {/key}
 
@@ -605,8 +603,8 @@ rain" shows which categories the scores above treat as a rain forecast.
 
 ### Arti tiap kategori cuaca BMKG (0–24 jam ke depan)
 
-Saat BMKG menyebut "hujan ringan" atau "berawan", seberapa sering benar-benar hujan? "Dihitung
-hujan" menunjukkan kategori mana yang dianggap prakiraan hujan dalam skor di atas.
+Saat BMKG bilang "hujan ringan" atau "berawan", seberapa sering benar-benar hujan? Kolom "Dihitung
+hujan" menunjukkan kategori mana yang dianggap forecast hujan dalam skor di atas.
 
 </Id>
 
@@ -623,24 +621,24 @@ hujan" menunjukkan kategori mana yang dianggap prakiraan hujan dalam skor di ata
 
 <En>
 
-Small categories (a handful of hours) can swing from 0% to 100%; read them once they have more
-hours.
+Small categories (just a handful of hours) can swing from 0% to 100%; give them time to collect
+more hours.
 
 ## Does BMKG's forecast improve as the hour gets closer?
 
-BMKG issues a new forecast about every 12 hours, so the same hour is forecast several times.
-For hours forecast more than once (with reanalysis), the oldest and newest forecasts compared:
+BMKG issues a new forecast about every 12 hours, so the same hour gets forecast several times.
+For hours forecast more than once (with reanalysis), here’s the oldest forecast compared with the newest:
 
 </En>
 <Id>
 
-Kategori kecil (hanya beberapa jam) bisa berayun dari 0% ke 100%; baca setelah jamnya lebih banyak.
+Kategori kecil (cuma beberapa jam) bisa berayun dari 0% ke 100%; tunggu sampai jamnya lebih banyak.
 
-## Apakah prakiraan BMKG membaik saat jamnya makin dekat?
+## Apakah forecast BMKG membaik saat jamnya makin dekat?
 
-BMKG merilis prakiraan baru sekitar tiap 12 jam, jadi jam yang sama diprakirakan beberapa kali. Untuk
-jam yang diprakirakan lebih dari sekali (dan punya reanalisis), prakiraan terlama dan terbaru
-dibandingkan:
+BMKG merilis forecast baru kira-kira tiap 12 jam, jadi jam yang sama diprakirakan beberapa kali. Untuk
+jam yang diprakirakan lebih dari sekali (dan sudah punya reanalysis), berikut perbandingan forecast
+terlama dan terbaru:
 
 </Id>
 
@@ -649,24 +647,24 @@ dibandingkan:
 {#key $lang}
 <BigValue data={revisions} value=hours title={$tr('Hours forecast 2+ times', 'Jam diprakirakan 2+ kali')} fmt="#,##0" />
 <BigValue data={revisions} value=share_changed title={$tr('BMKG changed its forecast', 'BMKG mengubah prakiraannya')} fmt="0%" />
-<BigValue data={revisions} value=oldest_mae_c title={$tr('Oldest forecast error (°C)', 'Galat prakiraan terlama (°C)')} fmt="0.00" />
-<BigValue data={revisions} value=newest_mae_c title={$tr('Newest forecast error (°C)', 'Galat prakiraan terbaru (°C)')} fmt="0.00" />
+<BigValue data={revisions} value=oldest_mae_c title={$tr('Oldest forecast error (°C)', 'Error forecast terlama (°C)')} fmt="0.00" />
+<BigValue data={revisions} value=newest_mae_c title={$tr('Newest forecast error (°C)', 'Error forecast terbaru (°C)')} fmt="0.00" />
 {/key}
 
 <En>
 
-A lower newest-forecast error means the update helped. Up to {revisions[0].max_issues} issues per hour so far; this grows to about six once 3-day forecasts overlap.
+If the newest forecast has a lower error, the update helped. So far there are up to {revisions[0].max_issues} issues per hour; that grows to about six once 3-day forecasts overlap.
 
 </En>
 <Id>
 
-Galat prakiraan terbaru yang lebih rendah berarti pembaruan membantu. Sejauh ini paling banyak {revisions[0].max_issues} rilis per jam; jumlah ini akan naik ke sekitar enam setelah prakiraan 3 hari saling tumpang-tindih.
+Kalau error forecast terbaru lebih rendah, berarti update-nya membantu. Sejauh ini paling banyak {revisions[0].max_issues} rilis per jam; jumlahnya akan naik ke sekitar enam setelah forecast 3 hari saling tumpang-tindih.
 
 </Id>
 
 {:else}
 
-<Alert status=info><En inline>No hour has been forecast twice with reanalysis yet.</En><Id inline>Belum ada jam yang diprakirakan dua kali dan punya reanalisis.</Id></Alert>
+<Alert status=info><En inline>No hour has been forecast twice with reanalysis yet.</En><Id inline>Belum ada jam yang diprakirakan dua kali dan sudah punya reanalysis.</Id></Alert>
 
 {/if}
 

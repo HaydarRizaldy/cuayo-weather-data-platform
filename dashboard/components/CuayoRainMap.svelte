@@ -82,7 +82,7 @@
 
 <div class="cuayo-card rm">
 	<div class="head">
-		<div class="t"><CuayoIcon name="mappin" size={19} /> <span>{$tr('Rain (BMKG forecast)', 'Hujan (prakiraan BMKG)')}</span></div>
+		<div class="t"><CuayoIcon name="mappin" size={19} /> <span>{$tr('Rain (BMKG forecast)', 'Hujan (forecast BMKG)')}</span></div>
 		<div class="seg" role="group" aria-label={$tr('Map area', 'Area peta')}>
 			{#each Object.entries(SCOPES) as [k, s]}
 				<button type="button" class:on={scope === k} aria-pressed={scope === k} on:click={() => setScope(k)}>{s.label}</button>
@@ -90,7 +90,7 @@
 		</div>
 	</div>
 	<div class="mapwrap">
-		<div class="map" bind:this={el} aria-label={$tr('Map of BMKG forecast weather per place', 'Peta prakiraan cuaca BMKG per tempat')}></div>
+		<div class="map" bind:this={el} aria-label={$tr('Map of BMKG’s forecast weather by place', 'Peta forecast cuaca BMKG per tempat')}></div>
 		<div class="zoom">
 			<button type="button" aria-label={$tr('Zoom in', 'Perbesar')} on:click={() => map?.zoomIn()}><CuayoIcon name="plus" size={16} /></button>
 			<button type="button" aria-label={$tr('Zoom out', 'Perkecil')} on:click={() => map?.zoomOut()}><CuayoIcon name="minus" size={16} /></button>
@@ -101,15 +101,15 @@
 	</div>
 	{#if hours.length > 1}
 		<div class="timeline">
-			<button type="button" class="play" aria-label={playing ? $tr('Pause', 'Jeda') : $tr('Play the next hours', 'Putar jam-jam berikutnya')} on:click={toggle}>
+			<button type="button" class="play" aria-label={playing ? $tr('Pause', 'Jeda') : $tr('Play the coming hours', 'Putar jam-jam berikutnya')} on:click={toggle}>
 				<CuayoIcon name={playing ? 'pause' : 'play'} size={15} />
 			</button>
-			<input type="range" min="0" max={hours.length - 1} step="1" bind:value={idx} aria-label={$tr('Forecast hour', 'Jam prakiraan')} aria-valuetext={label}
+			<input type="range" min="0" max={hours.length - 1} step="1" bind:value={idx} aria-label={$tr('Forecast hour', 'Jam forecast')} aria-valuetext={label}
 				style="--p: {(idx / Math.max(1, hours.length - 1)) * 100}%" />
 			<span class="when">{label}</span>
 		</div>
 	{:else}
-		<p class="none">{$tr('No upcoming forecast hours in this build.', 'Tidak ada jam prakiraan mendatang di versi situs ini.')}</p>
+		<p class="none">{$tr('No upcoming forecast hours in this build.', 'Tidak ada jam forecast mendatang di versi ini.')}</p>
 	{/if}
 </div>
 

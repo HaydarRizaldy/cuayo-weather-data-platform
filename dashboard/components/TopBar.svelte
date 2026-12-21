@@ -15,8 +15,8 @@
 	const LINKS = [
 		{ href: '/', en: 'Overview', id: 'Ringkasan', title: ["How accurate are BMKG's forecasts?", 'Seberapa akurat prakiraan BMKG?'] },
 		{ href: '/accuracy', en: 'Accuracy', id: 'Akurasi', title: ['Forecast accuracy', 'Akurasi prakiraan'] },
-		{ href: '/forecast', en: 'Latest forecast', id: 'Prakiraan terbaru', title: ['Latest forecast', 'Prakiraan terbaru'] },
-		{ href: '/earthquakes', en: 'Earthquakes', id: 'Gempa bumi', title: ['Earthquakes', 'Gempa bumi'] },
+		{ href: '/forecast', en: 'Latest forecast', id: 'Forecast terbaru', title: ['Latest forecast', 'Prakiraan terbaru'] },
+		{ href: '/earthquakes', en: 'Earthquakes', id: 'Gempa', title: ['Earthquakes', 'Gempa bumi'] },
 		{ href: '/data-quality', en: 'About the data', id: 'Tentang data', title: ['About the data', 'Tentang data'] }
 	];
 	$: links = LINKS.map((l) => ({ ...l, label: $lang === 'id' ? l.id : l.en }));
@@ -153,8 +153,8 @@
 			</button>
 			<label class="search-box">
 				<CuayoIcon name="search" size={17} />
-				<span class="sr-only">{$tr('Search city or place', 'Cari kota atau tempat')}</span>
-				<input bind:this={input} bind:value={q} type="search" placeholder={$tr('Search city or place…', 'Cari kota atau tempat…')} autocomplete="off"
+				<span class="sr-only">{$tr('Search a city or place', 'Cari kota atau tempat')}</span>
+				<input bind:this={input} bind:value={q} type="search" placeholder={$tr('Search a city or place…', 'Cari kota atau tempat…')} autocomplete="off"
 					role="combobox" aria-expanded={open} aria-controls="cuayo-search-list"
 					aria-activedescendant={open && results[active] ? 'cuayo-r-' + active : undefined}
 					on:focus={() => (open = true)} on:blur={() => setTimeout(() => (open = false), 120)} on:keydown={onInputKey} />
@@ -170,7 +170,7 @@
 							<span class="s">{r.kind === 'place' ? shortCity(r.sub) : r.sub}</span>
 						</li>
 					{:else}
-						<li class="empty">{$tr(`No place or page matches “${q}”.`, `Tidak ada tempat atau halaman untuk “${q}”.`)}</li>
+						<li class="empty">{$tr(`Nothing matches “${q}”.`, `Tidak ada yang cocok dengan “${q}”.`)}</li>
 					{/each}
 				</ul>
 			{/if}

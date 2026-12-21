@@ -8,9 +8,9 @@
 
 	$: id = $lang === 'id';
 	$: TABS = [
-		{ key: 'temp', label: id ? 'Suhu' : 'Temperature', unit: '°C', series: [{ col: 'bmkg_mae', name: 'BMKG', color: 'var(--primary)' }, { col: 'naive_mae', name: id ? 'Tebakan naif' : 'Naive', color: '#A78BFA' }], lowerBetter: true },
-		{ key: 'hit', label: id ? 'Hujan terdeteksi' : 'Rain hit rate', unit: '%', series: [{ col: 'hit_rate', name: id ? 'Tingkat tepat BMKG' : 'BMKG hit rate', color: 'var(--primary)' }], pct: true },
-		{ key: 'far', label: id ? 'Alarm palsu' : 'False alarms', unit: '%', series: [{ col: 'false_alarm_ratio', name: id ? 'Alarm palsu BMKG' : 'BMKG false alarms', color: '#F59E0B' }], pct: true, lowerBetter: true }
+		{ key: 'temp', label: id ? 'Suhu' : 'Temperature', unit: '°C', series: [{ col: 'bmkg_mae', name: 'BMKG', color: 'var(--primary)' }, { col: 'naive_mae', name: id ? 'Tebakan naif' : 'Naive guess', color: '#A78BFA' }], lowerBetter: true },
+		{ key: 'hit', label: id ? 'Hit rate hujan' : 'Rain hit rate', unit: '%', series: [{ col: 'hit_rate', name: id ? 'Hit rate BMKG' : 'BMKG hit rate', color: 'var(--primary)' }], pct: true },
+		{ key: 'far', label: id ? 'False alarm' : 'False alarms', unit: '%', series: [{ col: 'false_alarm_ratio', name: id ? 'False alarm BMKG' : 'BMKG false alarms', color: '#F59E0B' }], pct: true, lowerBetter: true }
 	];
 	$: dayLabel = (r) => (id ? idDate(r.day_label) : r.day_label);
 	let tab = 'temp';
@@ -65,8 +65,8 @@
 
 <div class="cuayo-card tr">
 	<div class="head">
-		<span class="title">{$tr('Forecast accuracy over time', 'Akurasi prakiraan dari waktu ke waktu')}</span>
-		<div class="seg" role="tablist" aria-label={$tr('Metric', 'Ukuran')}>
+		<span class="title">{$tr('Accuracy over time', 'Akurasi dari waktu ke waktu')}</span>
+		<div class="seg" role="tablist" aria-label={$tr('Metric', 'Metrik')}>
 			{#each TABS as t}
 				<button type="button" role="tab" aria-selected={tab === t.key} class:on={tab === t.key} on:click={() => { tab = t.key; hover = null; }}>{t.label}</button>
 			{/each}
@@ -101,10 +101,10 @@
 		</div>
 		<div class="legend">
 			{#each T.series as s}<span><i style="background:{s.color}"></i>{s.name} ({$tr('avg', 'rata-rata')} {f(avg(s.col), T)})</span>{/each}
-			<span class="hint">{T.lowerBetter ? $tr('Lower is better', 'Makin rendah makin baik') : $tr('Higher is better', 'Makin tinggi makin baik')} · {$tr('0–24 h ahead', '0–24 jam ke depan')}</span>
+			<span class="hint">{T.lowerBetter ? $tr('Lower is better', 'Makin rendah makin bagus') : $tr('Higher is better', 'Makin tinggi makin bagus')} · {$tr('0–24 h ahead', '0–24 jam ke depan')}</span>
 		</div>
 	{:else}
-		<p class="empty">{$tr('Nothing scored yet. Daily points appear once reanalysis covers a forecast day.', 'Belum ada yang dinilai. Titik harian muncul setelah reanalisis mencakup satu hari prakiraan.')}</p>
+		<p class="empty">{$tr('Nothing scored yet. Daily points show up once reanalysis covers a forecast day.', 'Belum ada yang dinilai. Titik harian muncul setelah data reanalysis mencakup satu hari forecast.')}</p>
 	{/if}
 </div>
 

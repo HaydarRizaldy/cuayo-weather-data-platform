@@ -53,15 +53,15 @@ where not _placeholder
 <En>
 
 Earthquakes reported by BMKG, collected every hour from its three public feeds: the latest
-event, recent magnitude 5+ events, and recent felt events. One event can appear in several
-feeds and in many hourly runs; it is stored **once**.
+event, recent magnitude 5+ events, and recent felt events. One event can show up in several
+feeds and in many hourly runs, but it’s stored **once**.
 
 </En>
 <Id>
 
-Gempa bumi yang dilaporkan BMKG, dikumpulkan setiap jam dari tiga feed publiknya: gempa terkini,
-gempa magnitudo 5+ terbaru, dan gempa dirasakan terbaru. Satu kejadian bisa muncul di beberapa feed
-dan di banyak pengambilan per jam; kejadian itu disimpan **sekali saja**.
+Gempa yang dilaporkan BMKG, dikumpulkan setiap jam dari tiga feed publiknya: gempa terbaru,
+gempa magnitudo 5+ terakhir, dan gempa dirasakan terakhir. Satu kejadian bisa muncul di beberapa feed
+dan di banyak run per jam, tapi hanya disimpan **sekali**.
 
 </Id>
 
@@ -75,10 +75,10 @@ dan di banyak pengambilan per jam; kejadian itu disimpan **sekali saja**.
 
 <Alert status=warning>
 <En>{summary[0].possible_duplicates} events have another event within 2 minutes and 100 km (a CUAYO check, not BMKG data).
-BMKG gives no event id, so a revised event can look like a new one; these are
-flagged below, not merged.</En><Id>{summary[0].possible_duplicates} kejadian punya kejadian lain dalam selang 2 menit dan 100 km (pemeriksaan CUAYO, bukan data BMKG).
-BMKG tidak memberi ID kejadian, sehingga kejadian yang direvisi bisa tampak seperti kejadian baru;
-kejadian ini ditandai di bawah, tidak digabung.</Id>
+BMKG gives no event ID, so a revised event can look like a new one. We flag these below
+instead of merging them.</En><Id>{summary[0].possible_duplicates} kejadian punya kejadian lain dalam rentang 2 menit dan 100 km (pemeriksaan CUAYO, bukan data BMKG).
+BMKG tidak memberi ID kejadian, jadi kejadian yang direvisi bisa terlihat seperti kejadian baru.
+Kejadian seperti ini ditandai di bawah, tidak digabung.</Id>
 </Alert>
 
 {/if}
@@ -106,27 +106,27 @@ kejadian ini ditandai di bawah, tidak digabung.</Id>
 
 <En>
 
-## How quickly does BMKG publish?
+## How fast does BMKG publish?
 
-For quakes that happened after CUAYO started collecting, the time until each first appeared in
-BMKG's feeds. CUAYO checks hourly, so each figure is an upper bound: up to ~60 minutes of it can
-be our polling interval rather than BMKG.
+For quakes that happened after CUAYO started collecting: how long until each one first appeared in
+BMKG’s feeds. CUAYO checks every hour, so each figure is an upper bound: up to ~60 minutes of it
+can be our polling interval rather than BMKG.
 
 </En>
 <Id>
 
 ## Seberapa cepat BMKG mempublikasikan?
 
-Untuk gempa yang terjadi setelah CUAYO mulai mengumpulkan data: waktu sampai gempa pertama kali
-muncul di feed BMKG. CUAYO memeriksa setiap jam, jadi tiap angka adalah batas atas: hingga ~60 menit
-di antaranya bisa jadi selang pengambilan kami, bukan BMKG.
+Untuk gempa yang terjadi setelah CUAYO mulai mengumpulkan data: berapa lama sampai gempa itu pertama
+kali muncul di feed BMKG. CUAYO mengecek setiap jam, jadi tiap angka adalah batas atas: sampai ~60
+menit di antaranya bisa jadi karena interval polling kami, bukan BMKG.
 
 </Id>
 
 {#if live[0].live_events > 0}
 
 {#key $lang}
-<BigValue data={live} value=live_events title={$tr('Quakes seen live', 'Gempa terpantau langsung')} />
+<BigValue data={live} value=live_events title={$tr('Quakes caught live', 'Gempa terpantau langsung')} />
 <BigValue data={live} value=median_min title={$tr('Median time to appear (min)', 'Median waktu muncul (menit)')} fmt="0" />
 <BigValue data={live} value=max_min title={$tr('Slowest (min)', 'Paling lambat (menit)')} fmt="0" />
 
@@ -141,7 +141,7 @@ di antaranya bisa jadi selang pengambilan kami, bukan BMKG.
 
 {:else}
 
-<Alert status=info><En inline>No quake has happened since collection began yet.</En><Id inline>Belum ada gempa sejak pengumpulan dimulai.</Id></Alert>
+<Alert status=info><En inline>No quake has happened since collection began.</En><Id inline>Belum ada gempa sejak pengumpulan dimulai.</Id></Alert>
 
 {/if}
 
@@ -149,16 +149,16 @@ di antaranya bisa jadi selang pengambilan kami, bukan BMKG.
 
 ## Magnitude and depth
 
-How often each magnitude appears (half-unit bins), and how deep the quakes were. Most are
-small and shallow; deep events are typically subduction-zone quakes.
+How often each magnitude shows up (half-unit bins), and how deep the quakes were. Most are
+small and shallow; the deep ones are usually subduction-zone quakes.
 
 </En>
 <Id>
 
 ## Magnitudo dan kedalaman
 
-Seberapa sering tiap magnitudo muncul (kelompok setengah satuan), dan seberapa dalam gempanya.
-Sebagian besar kecil dan dangkal; gempa dalam biasanya gempa zona subduksi.
+Seberapa sering tiap magnitudo muncul (kelompok per setengah satuan), dan seberapa dalam gempanya.
+Sebagian besar kecil dan dangkal; gempa dalam biasanya gempa di zona subduksi.
 
 </Id>
 
@@ -170,15 +170,15 @@ Sebagian besar kecil dan dangkal; gempa dalam biasanya gempa zona subduksi.
 
 <En>
 
-The feeds list only recent events (latest, recent M5+, recent felt), so these counts describe
-what BMKG published while CUAYO was collecting, not Indonesia's full seismicity.
+The feeds only list recent events (latest, recent M5+, recent felt), so these counts describe
+what BMKG published while CUAYO was collecting, not all of Indonesia’s seismic activity.
 
 </En>
 <Id>
 
-Feed hanya memuat kejadian terbaru (terkini, M5+ terbaru, dirasakan terbaru), jadi jumlah ini
-menggambarkan apa yang dipublikasikan BMKG selama CUAYO mengumpulkan data, bukan seluruh kegempaan
-Indonesia.
+Feed-nya hanya memuat kejadian terbaru (terbaru, M5+ terakhir, dirasakan terakhir), jadi jumlah ini
+menggambarkan apa yang dipublikasikan BMKG selama CUAYO mengumpulkan data, bukan seluruh aktivitas
+gempa di Indonesia.
 
 </Id>
 
@@ -190,17 +190,17 @@ Indonesia.
 
 <En>
 
-Times are BMKG's origin times, stored in UTC and shown in WIB. A dash (–) in a cell means the feed an
-event came from doesn't carry that field. Felt reports come from the felt feed, and BMKG's *Potensi*
-note (usually tsunami potential) comes from the M5+ and latest feeds. A dash is not a "no".
+Times are BMKG’s origin times, stored in UTC and shown in WIB. A dash (–) in a cell means the feed
+that event came from doesn’t include that field. Felt reports come from the felt feed, and BMKG’s
+*Potensi* note (usually tsunami potential) comes from the M5+ and latest feeds. A dash doesn’t mean "no".
 
 </En>
 <Id>
 
 Waktu adalah waktu kejadian dari BMKG, disimpan dalam UTC dan ditampilkan dalam WIB. Tanda strip (–)
-di sel berarti feed asal kejadian tidak memuat kolom itu. Laporan dirasakan berasal dari feed gempa
-dirasakan, dan catatan *Potensi* BMKG (biasanya potensi tsunami) berasal dari feed M5+ dan terkini.
-Tanda strip bukan berarti "tidak".
+di sel berarti feed asal kejadian itu tidak memuat kolom tersebut. Laporan dirasakan berasal dari feed
+gempa dirasakan, dan catatan *Potensi* BMKG (biasanya potensi tsunami) berasal dari feed M5+ dan
+terbaru. Tanda strip bukan berarti "tidak".
 
 </Id>
 

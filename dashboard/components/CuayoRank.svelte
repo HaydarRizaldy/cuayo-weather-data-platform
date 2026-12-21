@@ -27,11 +27,11 @@
 
 <div class="cuayo-card rk">
 	<div class="head">
-		<span class="title">{$tr('Which place does BMKG forecast best?', 'Di mana prakiraan BMKG paling tepat?')}</span>
+		<span class="title">{$tr('Where is BMKG most accurate?', 'Di mana forecast BMKG paling akurat?')}</span>
 		<a href="{$tr('/accuracy#by-place', '/accuracy#per-tempat')}">{$tr('View ranking →', 'Lihat peringkat →')}</a>
 	</div>
 	{#if rows.length}
-		{#if provisional}<span class="cuayo-pill-warn">{$tr(`Provisional · fewest ${minN} of ${minHours} hours`, `Sementara · paling sedikit ${minN} dari ${minHours} jam`)}</span>{/if}
+		{#if provisional}<span class="cuayo-pill-warn">{$tr(`Provisional · lowest is ${minN} of ${minHours} hours`, `Sementara · paling sedikit ${minN} dari ${minHours} jam`)}</span>{/if}
 		<ol>
 			{#each shown as r}
 				{#if r}
@@ -46,7 +46,7 @@
 				{/if}
 			{/each}
 		</ol>
-		<p class="foot">{$tr('Mean absolute temperature error, all lead times · lower is better', 'Galat absolut rata-rata suhu, semua jarak waktu · makin rendah makin baik')}{provisional ? $tr(' · gaps under ~0.2 °C are within noise', ' · selisih di bawah ~0.2 °C masih dalam batas derau') : ''}</p>
+		<p class="foot">{$tr('Average temperature error (MAE), all lead times · lower is better', 'Rata-rata error suhu (MAE), semua lead time · makin rendah makin bagus')}{provisional ? $tr(' · differences under ~0.2 °C are just noise', ' · selisih di bawah ~0.2 °C masih noise') : ''}</p>
 	{:else}
 		<p class="foot">{$tr('No scored hours yet.', 'Belum ada jam yang dinilai.')}</p>
 	{/if}

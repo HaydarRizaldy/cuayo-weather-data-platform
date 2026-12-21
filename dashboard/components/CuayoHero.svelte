@@ -44,18 +44,18 @@
 	</svg>
 
 	<div class="copy">
-		<div class="eyebrow"><CuayoIcon name="layers" size={15} /> <En inline>BMKG Weather Analysis</En><Id inline>Analisis Cuaca BMKG</Id></div>
-		<h1 class="title"><En inline>How accurate are BMKG’s forecasts?</En><Id inline>Seberapa akurat prakiraan BMKG?</Id></h1>
-		<p class="intro"><En inline>A transparent look at BMKG’s public forecasts for 20 places (12 across Jabodetabek and 8 major cities), collected hourly and scored against what the weather turned out to be.</En><Id inline>Tinjauan terbuka atas prakiraan publik BMKG untuk 20 tempat (12 di Jabodetabek dan 8 kota besar), dikumpulkan setiap jam dan dinilai terhadap cuaca yang benar-benar terjadi.</Id></p>
+		<div class="eyebrow"><CuayoIcon name="layers" size={15} /> <En inline>BMKG forecast check</En><Id inline>Cek akurasi forecast BMKG</Id></div>
+		<h1 class="title"><En inline>How accurate are BMKG’s forecasts, really?</En><Id inline>Seberapa akurat forecast BMKG?</Id></h1>
+		<p class="intro"><En inline>Every hour, CUAYO saves BMKG’s public forecasts for 20 places (12 in Jabodetabek and 8 big cities), then checks them against what the weather actually did.</En><Id inline>Setiap jam, CUAYO menyimpan forecast publik BMKG untuk 20 tempat (12 di Jabodetabek dan 8 kota besar), lalu membandingkannya dengan cuaca yang benar-benar terjadi.</Id></p>
 		<div class="actions">
-			<a class="btn primary" href="/accuracy"><En inline>Explore accuracy</En><Id inline>Lihat akurasi</Id> <CuayoIcon name="arrow" size={16} /></a>
-			<a class="btn" href="/forecast"><En inline>See latest forecast</En><Id inline>Prakiraan terbaru</Id></a>
+			<a class="btn primary" href="/accuracy"><En inline>See the accuracy</En><Id inline>Lihat akurasi</Id> <CuayoIcon name="arrow" size={16} /></a>
+			<a class="btn" href="/forecast"><En inline>Latest forecast</En><Id inline>Forecast terbaru</Id></a>
 		</div>
 	</div>
 
 	{#if quake}
 		<a class="quake" href="/earthquakes">
-			<div class="qhead"><CuayoIcon name="pulse" size={18} /> <span><En inline>Latest earthquake</En><Id inline>Gempa terkini</Id></span></div>
+			<div class="qhead"><CuayoIcon name="pulse" size={18} /> <span><En inline>Latest earthquake</En><Id inline>Gempa terbaru</Id></span></div>
 			<div class="qrow">
 				<div class="mag">M{Number(quake.magnitude).toFixed(1)}</div>
 				<span class="go"><CuayoIcon name="chevron" size={16} /></span>

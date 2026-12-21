@@ -22,12 +22,12 @@
 		{/if}
 	</div>
 	<label class="pick">
-		<span class="sr-only">{$tr('Focus on a place', 'Fokus pada satu tempat')}</span>
+		<span class="sr-only">{$tr('Focus on one place', 'Fokus ke satu tempat')}</span>
 		<select value={$scope ?? ''} on:change={(e) => setScope(e.currentTarget.value || null)}>
 			<option value="">{$tr('All 20 places', 'Semua 20 tempat')}</option>
 			{#each PLACES as p}<option value={p.city}>{p.location} · {shortCity(p.city)}</option>{/each}
 		</select>
-		<span>{cur ? $tr('Change place', 'Ganti tempat') : $tr('Focus on a place', 'Pilih satu tempat')}</span>
+		<span>{cur ? $tr('Change place', 'Ganti tempat') : $tr('Pick a place', 'Pilih tempat')}</span>
 		<CuayoIcon name="chevdown" size={15} />
 	</label>
 	{#if cur}

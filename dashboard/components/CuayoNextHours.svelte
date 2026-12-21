@@ -34,7 +34,7 @@
 
 <div class="nh cuayo-reveal" id="next-hours">
 	<div class="head">
-		<h2 class="h"><span class="pin"><CuayoIcon name="pin" size={20} /></span> {$tr('Next hours', 'Jam berikutnya')} <span class="dot">·</span>
+		<h2 class="h"><span class="pin"><CuayoIcon name="pin" size={20} /></span> {$tr('Next hours', 'Jam ke depan')} <span class="dot">·</span>
 			<span class="place">{current ? `${current.location}, ${shortCity(current.city)}` : shortCity($place)}</span></h2>
 		<label class="pick">
 			<span class="sr-only">{$tr('Change location', 'Ganti lokasi')}</span>
@@ -53,7 +53,7 @@
 					{@const t = splitLocal(h.local_time)}
 					{@const k = weatherKind(h.weather)}
 					<div class="tile" class:first={i === 0} style="animation-delay: {i * 45}ms">
-						<div class="time">{#if i === 0}<b>{$tr('Next', 'Berikutnya')}</b><br />{/if}{t.hm}{i === 0 ? ' ' + t.zone : ''}</div>
+						<div class="time">{#if i === 0}<b>{$tr('Next', 'Selanjutnya')}</b><br />{/if}{t.hm}{i === 0 ? ' ' + t.zone : ''}</div>
 						<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" class="ic" class:sun={k === 'sun'}>
 							{#if k === 'sun'}
 								<circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
@@ -71,13 +71,13 @@
 					</div>
 				{/each}
 			</div>
-			<button type="button" class="more" aria-label={$tr('Later hours', 'Jam berikutnya')} on:click={() => scroll(1)}><CuayoIcon name="chevron" size={18} /></button>
+			<button type="button" class="more" aria-label={$tr('Later hours', 'Jam selanjutnya')} on:click={() => scroll(1)}><CuayoIcon name="chevron" size={18} /></button>
 		</div>
-		<p class="note">{$tr('BMKG’s newest forecast in local time', 'Prakiraan BMKG terbaru, waktu setempat')} · <CuayoIcon name="drop" size={12} /> {$tr('relative humidity', 'kelembapan relatif')} · {$tr('every hour on', 'semua jam di')} <a href="/forecast">{$tr('Latest forecast', 'Prakiraan terbaru')}</a></p>
+		<p class="note">{$tr('BMKG’s latest forecast, local time', 'Forecast terbaru BMKG, waktu setempat')} · <CuayoIcon name="drop" size={12} /> {$tr('relative humidity', 'kelembapan relatif')} · {$tr('all hours on', 'semua jam ada di')} <a href="/forecast">{$tr('Latest forecast', 'Forecast terbaru')}</a></p>
 	{:else if stale}
-		<div class="empty">{$tr(`This build’s forecast hours for ${current?.location ?? 'this place'} have passed. The site refreshes daily; see`, `Jam prakiraan untuk ${current?.location ?? 'tempat ini'} di versi situs ini sudah lewat. Situs diperbarui setiap hari; lihat`)} <a href="/forecast">{$tr('Latest forecast', 'Prakiraan terbaru')}</a>.</div>
+		<div class="empty">{$tr(`The forecast hours in this build for ${current?.location ?? 'this place'} are already over. The site updates daily; see`, `Jam forecast untuk ${current?.location ?? 'tempat ini'} di versi ini sudah lewat. Situs di-update setiap hari; lihat`)} <a href="/forecast">{$tr('Latest forecast', 'Forecast terbaru')}</a>.</div>
 	{:else}
-		<div class="empty">{$tr('No forecast for this place in this build.', 'Belum ada prakiraan untuk tempat ini di versi situs ini.')}</div>
+		<div class="empty">{$tr('This build has no forecast for this place.', 'Belum ada forecast untuk tempat ini di versi ini.')}</div>
 	{/if}
 </div>
 

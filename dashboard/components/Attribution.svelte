@@ -27,17 +27,17 @@
 			<a href={link} target="_blank" rel="noopener">{link}</a>.</Id>
 		</p>
 		{#if derived}
-			<p><En inline>Analysis on this page is by CUAYO, derived from BMKG data; it is not an official BMKG product.</En><Id inline>Analisis di halaman ini dibuat oleh CUAYO dari data BMKG; bukan produk resmi BMKG.</Id></p>
+			<p><En inline>CUAYO did the analysis on this page using BMKG data. It’s not an official BMKG product.</En><Id inline>Analisis di halaman ini dibuat oleh CUAYO dari data BMKG, dan bukan produk resmi BMKG.</Id></p>
 		{/if}
 	</div>
 	{#if reanalysis}
 		<div>
 			<p>
-				<En inline>Historical weather: reanalysis from
-				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). This is
-				a weather model's best estimate of what happened, not weather-station readings.</En><Id inline>Cuaca historis: reanalisis dari
-				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Ini adalah
-				perkiraan terbaik model cuaca tentang apa yang terjadi, bukan pembacaan stasiun cuaca.</Id>
+				<En inline>Historical weather comes from
+<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) reanalysis: a weather model’s
+best estimate of what happened, not readings from weather stations.</En><Id inline>Data cuaca historis berasal dari reanalysis
+<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0), yaitu estimasi terbaik
+model cuaca tentang apa yang terjadi, bukan hasil pengukuran stasiun cuaca.</Id>
 			</p>
 		</div>
 	{/if}

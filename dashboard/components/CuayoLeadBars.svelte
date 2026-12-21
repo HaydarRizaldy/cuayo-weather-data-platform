@@ -22,7 +22,7 @@
 				<div class="track"><div class="bar" style="width: {ready ? Math.min(100, (r.mae_c / max) * 100) : 0}%"></div></div>
 				<span class="val">{r.mae_c.toFixed(2)} °C</span>
 			{:else}
-				<div class="track empty"><span>{$tr('Awaiting reanalysis', 'Menunggu reanalisis')}</span></div>
+				<div class="track empty"><span>{$tr('Waiting for reanalysis', 'Menunggu data reanalysis')}</span></div>
 				<span class="val muted">–</span>
 			{/if}
 		</div>
