@@ -140,7 +140,7 @@
 	.timeline { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; }
 	.play { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9999px; background: var(--primary); color: var(--primary-content); }
 	input[type='range'] {
-		-webkit-appearance: none; appearance: none; height: 4px; border-radius: 9999px; cursor: pointer;
+		-webkit-appearance: none; appearance: none; min-width: 0; width: 100%; height: 4px; border-radius: 9999px; cursor: pointer;
 		background: linear-gradient(to right, var(--primary) var(--p), var(--base-300) var(--p));
 	}
 	input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: var(--primary); border: 2px solid var(--card); }

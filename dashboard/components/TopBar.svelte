@@ -13,11 +13,11 @@
 	import { afterNavigate } from '$app/navigation';
 
 	const LINKS = [
-		{ href: '/', en: 'Overview', id: 'Ringkasan', title: ["How accurate are BMKG's forecasts?", 'Seberapa akurat prakiraan BMKG?'] },
-		{ href: '/accuracy', en: 'Accuracy', id: 'Akurasi', title: ['Forecast accuracy', 'Akurasi prakiraan'] },
-		{ href: '/forecast', en: 'Latest forecast', id: 'Forecast terbaru', title: ['Latest forecast', 'Prakiraan terbaru'] },
-		{ href: '/earthquakes', en: 'Earthquakes', id: 'Gempa', title: ['Earthquakes', 'Gempa bumi'] },
-		{ href: '/data-quality', en: 'About the data', id: 'Tentang data', title: ['About the data', 'Tentang data'] }
+		{ href: '/', en: 'Overview', id: 'Ringkasan', icon: 'grid', title: ["How accurate are BMKG's forecasts?", 'Seberapa akurat prakiraan BMKG?'] },
+		{ href: '/accuracy', en: 'Accuracy', id: 'Akurasi', icon: 'target', title: ['Forecast accuracy', 'Akurasi prakiraan'] },
+		{ href: '/forecast', en: 'Latest forecast', id: 'Forecast terbaru', icon: 'rain', title: ['Latest forecast', 'Prakiraan terbaru'] },
+		{ href: '/earthquakes', en: 'Earthquakes', id: 'Gempa', icon: 'pulse', title: ['Earthquakes', 'Gempa bumi'] },
+		{ href: '/data-quality', en: 'About the data', id: 'Tentang data', icon: 'database', title: ['About the data', 'Tentang data'] }
 	];
 	$: links = LINKS.map((l) => ({ ...l, label: $lang === 'id' ? l.id : l.en }));
 
@@ -143,7 +143,7 @@
 			<span class="ind" class:ready={indReady} aria-hidden="true"
 				style="transform: translate({ind.x}px, {ind.y}px); width: {ind.w}px; height: {ind.h}px; opacity: {ind.w ? 1 : 0}"></span>
 			{#each links as l, i}
-				<a bind:this={linkEls[i]} href={l.href} class:active={isActive(l.href, path)} aria-current={isActive(l.href, path) ? 'page' : undefined}>{l.label}</a>
+				<a bind:this={linkEls[i]} href={l.href} class:active={isActive(l.href, path)} aria-current={isActive(l.href, path) ? 'page' : undefined} title={l.label}><CuayoIcon name={l.icon} size={18} /><span class="label">{l.label}</span></a>
 			{/each}
 		</nav>
 
@@ -154,7 +154,7 @@
 			<label class="search-box">
 				<CuayoIcon name="search" size={17} />
 				<span class="sr-only">{$tr('Search a city or place', 'Cari kota atau tempat')}</span>
-				<input bind:this={input} bind:value={q} type="search" placeholder={$tr('Search a city or place…', 'Cari kota atau tempat…')} autocomplete="off"
+				<input bind:this={input} bind:value={q} type="search" placeholder={$tr('Search a place…', 'Cari tempat…')} autocomplete="off"
 					role="combobox" aria-expanded={open} aria-controls="cuayo-search-list"
 					aria-activedescendant={open && results[active] ? 'cuayo-r-' + active : undefined}
 					on:focus={() => (open = true)} on:blur={() => setTimeout(() => (open = false), 120)} on:keydown={onInputKey} />
@@ -204,7 +204,7 @@
 	}
 	.cuayo-topbar-inner {
 		max-width: 1200px; margin: 0 auto; height: 64px;
-		display: flex; align-items: center; gap: 20px; padding: 0 24px;
+		display: flex; align-items: center; gap: 16px; padding: 0 24px;
 	}
 	.cuayo-brand {
 		display: flex; align-items: center; gap: 10px; flex: none; text-decoration: none;
@@ -216,6 +216,7 @@
 		overflow-x: auto; scrollbar-width: none; padding: 4px 0;
 	}
 	.cuayo-nav::-webkit-scrollbar { display: none; }
+	.cuayo-nav :global(.cuayo-icon) { display: none; }
 	.cuayo-nav a {
 		display: flex; align-items: center; padding: 7px 14px; white-space: nowrap; border-radius: 9999px;
 		font-size: 14.5px; font-weight: 500; color: var(--base-content-muted); text-decoration: none;
@@ -283,9 +284,12 @@
 	.cuayo-toggle button.on { background: var(--primary); color: var(--primary-content); }
 	.cuayo-toggle.lang button { width: 34px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; }
 
-	@media (max-width: 1080px) {
-		.search-box { width: 180px; }
+	/* Narrower windows: the section menu becomes icons (name kept for screen readers and as a tooltip) */
+	@media (max-width: 1200px) {
 		.search-box kbd { display: none; }
+		.cuayo-nav a { padding: 9px 11px; }
+		.cuayo-nav :global(.cuayo-icon) { display: block; }
+		.cuayo-nav .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 	}
 	@media (max-width: 900px) {
 		.cuayo-topbar-inner { gap: 10px; padding: 0 16px; }
@@ -302,7 +306,15 @@
 	}
 	@media (max-width: 720px) {
 		.cuayo-brand span { display: none; }
-		.cuayo-nav a { padding: 6px 10px; font-size: 14px; }
+		.cuayo-nav a { padding: 8px 9px; }
+	}
+	/* Phones: the Overview icon already goes home, so the logo makes room for the menu */
+	@media (max-width: 520px) {
+		.cuayo-topbar-inner { gap: 6px; padding: 0 10px; }
+		.cuayo-brand { display: none; }
+		.cuayo-nav a { padding: 8px 7px; }
+		.cuayo-toggle button { width: 27px; }
+		.cuayo-toggle.lang button { width: 29px; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.cuayo-nav a, .cuayo-toggle button, .search-box, .ind.ready { transition: none; }
