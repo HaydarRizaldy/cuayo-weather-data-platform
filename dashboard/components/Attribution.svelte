@@ -7,25 +7,30 @@
 	export let link = 'https://www.bmkg.go.id/publik/cuaca/';
 	export let reanalysis = true;
 	export let derived = false;
+	import En from './En.svelte';
+	import Id from './Id.svelte';
+	import { idDate } from './i18n.js';
 </script>
 
 <footer class="cuayo-attr">
 	<div>
 		<p>
 			<strong>Sumber: BMKG</strong> — <em>{title}</em>, Badan Meteorologi, Klimatologi, dan
-			Geofisika, diakses {accessDate},
+			Geofisika, <En inline>diakses {accessDate}</En><Id inline>diakses {idDate(accessDate)}</Id>,
 			<a href={link} target="_blank" rel="noopener">{link}</a>.
 		</p>
 		{#if derived}
-			<p>Analysis on this page is by CUAYO, derived from BMKG data; it is not an official BMKG product.</p>
+			<p><En inline>Analysis on this page is by CUAYO, derived from BMKG data; it is not an official BMKG product.</En><Id inline>Analisis di halaman ini dibuat oleh CUAYO dari data BMKG; bukan produk resmi BMKG.</Id></p>
 		{/if}
 	</div>
 	{#if reanalysis}
 		<div>
 			<p>
-				Historical weather: reanalysis from
+				<En inline>Historical weather: reanalysis from
 				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) —
-				a weather model's best estimate of what happened, not weather-station readings.
+				a weather model's best estimate of what happened, not weather-station readings.</En><Id inline>Cuaca historis: reanalisis dari
+				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) —
+				perkiraan terbaik model cuaca tentang apa yang terjadi, bukan pembacaan stasiun cuaca.</Id>
 			</p>
 		</div>
 	{/if}

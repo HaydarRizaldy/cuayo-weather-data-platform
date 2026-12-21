@@ -2,11 +2,15 @@
      latest-earthquake card. The cloud is inline SVG (no photo), so it themes with the page. -->
 <script>
 	import CuayoIcon from './CuayoIcon.svelte';
+	import En from './En.svelte';
+	import Id from './Id.svelte';
+	import { lang, tr } from './i18n.js';
 	export let quake = null; // { magnitude, region, time_wib, depth_km, events }
-	const when = (t = '') => {
+	const MON = { en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'] };
+	$: when = (t = '') => {
 		const m = t.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}) (\w+)$/);
 		if (!m) return t;
-		const mon = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1];
+		const mon = MON[$lang][+m[2] - 1];
 		return `${+m[3]} ${mon} ${m[1]} · ${m[4]} ${m[5]}`;
 	};
 </script>
@@ -40,24 +44,24 @@
 	</svg>
 
 	<div class="copy">
-		<div class="eyebrow"><CuayoIcon name="layers" size={15} /> BMKG Weather Analysis</div>
-		<h1 class="title">How accurate are BMKG’s forecasts?</h1>
-		<p class="intro">A transparent look at BMKG’s public forecasts for 20 places — 12 across Jabodetabek and 8 major cities — collected hourly and scored against what the weather turned out to be.</p>
+		<div class="eyebrow"><CuayoIcon name="layers" size={15} /> <En inline>BMKG Weather Analysis</En><Id inline>Analisis Cuaca BMKG</Id></div>
+		<h1 class="title"><En inline>How accurate are BMKG’s forecasts?</En><Id inline>Seberapa akurat prakiraan BMKG?</Id></h1>
+		<p class="intro"><En inline>A transparent look at BMKG’s public forecasts for 20 places — 12 across Jabodetabek and 8 major cities — collected hourly and scored against what the weather turned out to be.</En><Id inline>Tinjauan terbuka atas prakiraan publik BMKG untuk 20 tempat — 12 di Jabodetabek dan 8 kota besar — dikumpulkan setiap jam dan dinilai terhadap cuaca yang benar-benar terjadi.</Id></p>
 		<div class="actions">
-			<a class="btn primary" href="/accuracy">Explore accuracy <CuayoIcon name="arrow" size={16} /></a>
-			<a class="btn" href="/forecast">See latest forecast</a>
+			<a class="btn primary" href="/accuracy"><En inline>Explore accuracy</En><Id inline>Lihat akurasi</Id> <CuayoIcon name="arrow" size={16} /></a>
+			<a class="btn" href="/forecast"><En inline>See latest forecast</En><Id inline>Prakiraan terbaru</Id></a>
 		</div>
 	</div>
 
 	{#if quake}
 		<a class="quake" href="/earthquakes">
-			<div class="qhead"><CuayoIcon name="pulse" size={18} /> <span>Latest earthquake</span></div>
+			<div class="qhead"><CuayoIcon name="pulse" size={18} /> <span><En inline>Latest earthquake</En><Id inline>Gempa terkini</Id></span></div>
 			<div class="qrow">
 				<div class="mag">M{Number(quake.magnitude).toFixed(1)}</div>
 				<span class="go"><CuayoIcon name="chevron" size={16} /></span>
 			</div>
 			<div class="region">{quake.region}</div>
-			<div class="meta">{when(quake.time_wib)} · {quake.depth_km} km deep</div>
+			<div class="meta">{when(quake.time_wib)} · {$tr(`${quake.depth_km} km deep`, `kedalaman ${quake.depth_km} km`)}</div>
 		</a>
 	{/if}
 </section>

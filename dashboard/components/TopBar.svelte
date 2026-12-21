@@ -9,14 +9,29 @@
 	import CuayoIcon from './CuayoIcon.svelte';
 	import { PLACES, shortCity } from './places.js';
 	import { place, startPlace } from './place-store.js';
+	import { lang, tr, setLang } from './i18n.js';
+	import { afterNavigate } from '$app/navigation';
 
-	const links = [
-		{ href: '/', label: 'Overview' },
-		{ href: '/accuracy', label: 'Accuracy' },
-		{ href: '/forecast', label: 'Latest forecast' },
-		{ href: '/earthquakes', label: 'Earthquakes' },
-		{ href: '/data-quality', label: 'About the data' }
+	const LINKS = [
+		{ href: '/', en: 'Overview', id: 'Ringkasan', title: ["How accurate are BMKG's forecasts?", 'Seberapa akurat prakiraan BMKG?'] },
+		{ href: '/accuracy', en: 'Accuracy', id: 'Akurasi', title: ['Forecast accuracy', 'Akurasi prakiraan'] },
+		{ href: '/forecast', en: 'Latest forecast', id: 'Prakiraan terbaru', title: ['Latest forecast', 'Prakiraan terbaru'] },
+		{ href: '/earthquakes', en: 'Earthquakes', id: 'Gempa bumi', title: ['Earthquakes', 'Gempa bumi'] },
+		{ href: '/data-quality', en: 'About the data', id: 'Tentang data', title: ['About the data', 'Tentang data'] }
 	];
+	$: links = LINKS.map((l) => ({ ...l, label: $lang === 'id' ? l.id : l.en }));
+
+	// Browser tab title follows the language (Evidence sets it from the English frontmatter)
+	let navTick = 0;
+	afterNavigate(() => (navTick += 1));
+	$: if (typeof document !== 'undefined') {
+		navTick;
+		const cur = LINKS.find((l) => isActive(l.href, path));
+		if (cur) {
+			const t = cur.title[$lang === 'id' ? 1 : 0];
+			setTimeout(() => (document.title = t), 0);
+		}
+	}
 
 	let theme = 'light';
 	let mac = true;
@@ -49,8 +64,8 @@
 		const t = norm(q.trim());
 		const places = PLACES.filter((p) => !t || norm(p.location + ' ' + p.city).includes(t))
 			.map((p) => ({ kind: 'place', key: p.city, title: p.location, sub: p.city, p }));
-		const pages = links.filter((l) => t && norm(l.label).includes(t))
-			.map((l) => ({ kind: 'page', key: l.href, title: l.label, sub: 'Page', href: l.href }));
+		const pages = links.filter((l) => t && (norm(l.en).includes(t) || norm(l.id).includes(t)))
+			.map((l) => ({ kind: 'page', key: l.href, title: l.label, sub: $tr('Page', 'Halaman'), href: l.href }));
 		return [...places, ...pages].slice(0, 9);
 	})();
 	$: if (active >= results.length) active = 0;
@@ -92,20 +107,20 @@
 			<span>CUAYO</span>
 		</a>
 
-		<nav class="cuayo-nav" aria-label="Sections">
+		<nav class="cuayo-nav" aria-label={$tr('Sections', 'Bagian')}>
 			{#each links as l}
 				<a href={l.href} class:active={isActive(l.href, path)} aria-current={isActive(l.href, path) ? 'page' : undefined}>{l.label}</a>
 			{/each}
 		</nav>
 
 		<div class="cuayo-search" class:open>
-			<button type="button" class="search-btn" aria-label="Search places" on:click={openSearch}>
+			<button type="button" class="search-btn" aria-label={$tr('Search places', 'Cari tempat')} on:click={openSearch}>
 				<CuayoIcon name="search" size={17} />
 			</button>
 			<label class="search-box">
 				<CuayoIcon name="search" size={17} />
-				<span class="sr-only">Search city or place</span>
-				<input bind:this={input} bind:value={q} type="search" placeholder="Search city or place…" autocomplete="off"
+				<span class="sr-only">{$tr('Search city or place', 'Cari kota atau tempat')}</span>
+				<input bind:this={input} bind:value={q} type="search" placeholder={$tr('Search city or place…', 'Cari kota atau tempat…')} autocomplete="off"
 					role="combobox" aria-expanded={open} aria-controls="cuayo-search-list"
 					aria-activedescendant={open && results[active] ? 'cuayo-r-' + active : undefined}
 					on:focus={() => (open = true)} on:blur={() => setTimeout(() => (open = false), 120)} on:keydown={onInputKey} />
@@ -121,20 +136,25 @@
 							<span class="s">{r.kind === 'place' ? shortCity(r.sub) : r.sub}</span>
 						</li>
 					{:else}
-						<li class="empty">No place or page matches “{q}”.</li>
+						<li class="empty">{$tr(`No place or page matches “${q}”.`, `Tidak ada tempat atau halaman untuk “${q}”.`)}</li>
 					{/each}
 				</ul>
 			{/if}
 		</div>
 
-		<div class="cuayo-toggle" role="group" aria-label="Colour theme">
-			<button type="button" class:on={theme === 'light'} aria-pressed={theme === 'light'} title="Light mode" on:click={() => setTheme('light')}>
+		<div class="cuayo-toggle lang" role="group" aria-label={$tr('Language', 'Bahasa')}>
+			<button type="button" class:on={$lang === 'id'} aria-pressed={$lang === 'id'} title="Bahasa Indonesia" lang="id" on:click={() => setLang('id')}>ID</button>
+			<button type="button" class:on={$lang === 'en'} aria-pressed={$lang === 'en'} title="English" lang="en" on:click={() => setLang('en')}>EN</button>
+		</div>
+
+		<div class="cuayo-toggle" role="group" aria-label={$tr('Colour theme', 'Tema warna')}>
+			<button type="button" class:on={theme === 'light'} aria-pressed={theme === 'light'} title={$tr('Light mode', 'Mode terang')} on:click={() => setTheme('light')}>
 				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-				<span class="sr-only">Light</span>
+				<span class="sr-only">{$tr('Light', 'Terang')}</span>
 			</button>
-			<button type="button" class:on={theme === 'dark'} aria-pressed={theme === 'dark'} title="Dark mode" on:click={() => setTheme('dark')}>
+			<button type="button" class:on={theme === 'dark'} aria-pressed={theme === 'dark'} title={$tr('Dark mode', 'Mode gelap')} on:click={() => setTheme('dark')}>
 				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-				<span class="sr-only">Dark</span>
+				<span class="sr-only">{$tr('Dark', 'Gelap')}</span>
 			</button>
 		</div>
 	</div>
@@ -215,6 +235,7 @@
 		color: var(--base-content-muted); transition: background 120ms ease-out, color 120ms ease-out;
 	}
 	.cuayo-toggle button.on { background: var(--primary); color: var(--primary-content); }
+	.cuayo-toggle.lang button { width: 34px; font-size: 12px; font-weight: 700; letter-spacing: 0.03em; }
 
 	@media (max-width: 1080px) {
 		.search-box { width: 180px; }

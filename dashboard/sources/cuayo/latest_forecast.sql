@@ -18,12 +18,13 @@ select
     case when f.precipitation_mm is null then 'not reported'
          -- exact stored value (no rounding): BMKG Terms §9.4 data integrity
          else f.precipitation_mm::numeric::text || ' mm' end as rainfall,
-    w.weather_desc_en                                         as weather
+    w.weather_desc_en                                         as weather,
+    w.weather_desc                                            as weather_id  -- BMKG's own (Indonesian) wording
 from marts.mart_latest_forecast f
 join marts.dim_location l using (adm4)
 left join marts.dim_weather_condition w using (weather_code)
 where l.is_active   -- current monitoring list only
 ) s
 union all
-select null::text, null::text, null::text, null::boolean, null::boolean, null::text, null::timestamptz, null::int, null::numeric, null::numeric, null::numeric, null::numeric, null::text, null::text, true
+select null::text, null::text, null::text, null::boolean, null::boolean, null::text, null::timestamptz, null::int, null::numeric, null::numeric, null::numeric, null::numeric, null::text, null::text, null::text, true
 where not exists (select 1 from marts.mart_latest_forecast)

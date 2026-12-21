@@ -13,10 +13,10 @@ export function weatherKind(w = '') {
 
 // Map legend, driest to wettest. Colours read on both light and dark basemaps.
 export const RAIN_CLASSES = [
-	{ key: 'dry', label: 'No rain', color: '#94A3B8' },
-	{ key: 'light', label: 'Light rain', color: '#60A5FA' },
-	{ key: 'moderate', label: 'Moderate–heavy', color: '#2563EB' },
-	{ key: 'storm', label: 'Thunderstorm', color: '#A855F7' }
+	{ key: 'dry', label: 'No rain', label_id: 'Tidak hujan', color: '#94A3B8' },
+	{ key: 'light', label: 'Light rain', label_id: 'Hujan ringan', color: '#60A5FA' },
+	{ key: 'moderate', label: 'Moderate–heavy', label_id: 'Sedang–lebat', color: '#2563EB' },
+	{ key: 'storm', label: 'Thunderstorm', label_id: 'Badai petir', color: '#A855F7' }
 ];
 export function rainClass(w) {
 	const k = weatherKind(w);

@@ -6,10 +6,12 @@
 	import '../app.css';
 	import { EvidenceDefaultLayout } from '@evidence-dev/core-components';
 	import TopBar from '../components/TopBar.svelte';
+	import { EARLY_SCRIPT } from '../components/i18n.js';
 	export let data;
 </script>
 
 <svelte:head>
+	{@html EARLY_SCRIPT}
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 	<link
@@ -97,6 +99,11 @@
 		font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 9999px;
 		color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent);
 	}
+
+	/* ID / EN switch: prose is rendered in both languages, CSS shows one (i18n.js) */
+	:global(html[lang='id'] .lang-en), :global(html:not([lang='id']) .lang-id) { display: none !important; }
+
+	:global(#evidence-main-article h1.cuayo-page-title) { margin: 8px 0 18px; }
 
 	/* Overview  */
 	:global(.cuayo-grid.four) { grid-template-columns: repeat(4, minmax(0, 1fr)); }

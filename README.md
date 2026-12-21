@@ -10,6 +10,7 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 ---
 
 ## ✨ Key Features
+* **Bahasa Indonesia / English:** an ID / EN switch in the top bar translates every page; BMKG's weather categories appear in BMKG's own Indonesian wording.
 * **Forecast accuracy, measured honestly:** every BMKG forecast for 20 places (12 across Jabodetabek, 8 major cities) is scored against Open-Meteo reanalysis by lead time (0–24 / 24–48 / 48–72 h), with temperature, humidity, wind, cloud and rain.
 * **Skill, not just error:** the headline compares BMKG with a naive "same hour yesterday" forecast, so 0.8 °C means something.
 * **Interactive visualizations:** place picker, forecast-vs-actual line chart, error-by-hour heatmap, error map, ranked tables with 95% ranges, rain contingency and per-category reliability.
@@ -102,7 +103,7 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - [x] Redesign: top-bar menu, light/dark mode, custom cards and gauges
 - [ ] Card styling on the inner pages (Accuracy, Latest forecast, Earthquakes)
 - [x] Overview: place search (⌘K), next hours, rain map timeline, accuracy over time, place ranking
-- [ ] Bahasa Indonesia toggle
+- [x] ID / EN language switch on every page (remembered per browser; defaults to the browser's language)
 - [ ] Re-read skill and rain reliability after 2–4 weeks of data; climatology baseline
 - [ ] Case study write-up (M8)
 

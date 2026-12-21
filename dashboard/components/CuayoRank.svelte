@@ -4,6 +4,7 @@
 <script>
 	import { onMount } from 'svelte';
 	import { shortCity } from './places.js';
+	import { tr } from './i18n.js';
 	export let data = []; // rows: city, mae_c, n
 	export let minHours = 100;
 	export let top = 3;
@@ -18,11 +19,11 @@
 
 <div class="cuayo-card rk">
 	<div class="head">
-		<span class="title">Which place does BMKG forecast best?</span>
-		<a href="/accuracy#by-place">View ranking →</a>
+		<span class="title">{$tr('Which place does BMKG forecast best?', 'Di mana prakiraan BMKG paling tepat?')}</span>
+		<a href="{$tr('/accuracy#by-place', '/accuracy#per-tempat')}">{$tr('View ranking →', 'Lihat peringkat →')}</a>
 	</div>
 	{#if rows.length}
-		{#if provisional}<span class="cuayo-pill-warn">Provisional · fewest {minN} of {minHours} hours</span>{/if}
+		{#if provisional}<span class="cuayo-pill-warn">{$tr(`Provisional · fewest ${minN} of ${minHours} hours`, `Sementara · paling sedikit ${minN} dari ${minHours} jam`)}</span>{/if}
 		<ol>
 			{#each shown as r}
 				{#if r}
@@ -37,9 +38,9 @@
 				{/if}
 			{/each}
 		</ol>
-		<p class="foot">Mean absolute temperature error, all lead times · lower is better{provisional ? ' · gaps under ~0.2 °C are within noise' : ''}</p>
+		<p class="foot">{$tr('Mean absolute temperature error, all lead times · lower is better', 'Galat absolut rata-rata suhu, semua jarak waktu · makin rendah makin baik')}{provisional ? $tr(' · gaps under ~0.2 °C are within noise', ' · selisih di bawah ~0.2 °C masih dalam batas derau') : ''}</p>
 	{:else}
-		<p class="foot">No scored hours yet.</p>
+		<p class="foot">{$tr('No scored hours yet.', 'Belum ada jam yang dinilai.')}</p>
 	{/if}
 </div>
 

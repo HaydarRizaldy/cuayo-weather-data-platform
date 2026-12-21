@@ -1,7 +1,12 @@
 ---
 title: Earthquakes
 sidebar_position: 3
+hide_title: true
 ---
+
+<script>
+	import { tr, lang } from '../../components/i18n.js';
+</script>
 
 ```sql quakes
 select * from cuayo.earthquakes where not _placeholder order by event_time desc
@@ -41,22 +46,39 @@ from cuayo.earthquakes
 where not _placeholder
 ```
 
+<h1 class="cuayo-page-title"><En inline>Earthquakes</En><Id inline>Gempa bumi</Id></h1>
+
 <DataLabel kind=original />
+
+<En>
 
 Earthquakes reported by BMKG, collected every hour from its three public feeds — the latest
 event, recent magnitude 5+ events, and recent felt events. One event can appear in several
 feeds and in many hourly runs; it is stored **once**.
 
-<BigValue data={summary} value=events title="Events collected" />
-<BigValue data={summary} value=m5_plus title="Magnitude 5+" />
-<BigValue data={summary} value=felt title="Felt" />
+</En>
+<Id>
+
+Gempa bumi yang dilaporkan BMKG, dikumpulkan setiap jam dari tiga feed publiknya — gempa terkini,
+gempa magnitudo 5+ terbaru, dan gempa dirasakan terbaru. Satu kejadian bisa muncul di beberapa feed
+dan di banyak pengambilan per jam; kejadian itu disimpan **sekali saja**.
+
+</Id>
+
+{#key $lang}
+<BigValue data={summary} value=events title={$tr('Events collected', 'Kejadian terkumpul')} />
+<BigValue data={summary} value=m5_plus title={$tr('Magnitude 5+', 'Magnitudo 5+')} />
+<BigValue data={summary} value=felt title={$tr('Felt', 'Dirasakan')} />
+{/key}
 
 {#if summary[0].possible_duplicates > 0}
 
 <Alert status=warning>
-<Value data={summary} column=possible_duplicates /> events have another event within 2 minutes (a CUAYO check, not BMKG data)
-and 100 km. BMKG gives no event id, so a revised event can look like a new one; these are
-flagged below, not merged.
+<En>{summary[0].possible_duplicates} events have another event within 2 minutes and 100 km (a CUAYO check, not BMKG data).
+BMKG gives no event id, so a revised event can look like a new one; these are
+flagged below, not merged.</En><Id>{summary[0].possible_duplicates} kejadian punya kejadian lain dalam selang 2 menit dan 100 km (pemeriksaan CUAYO, bukan data BMKG).
+BMKG tidak memberi ID kejadian, sehingga kejadian yang direvisi bisa tampak seperti kejadian baru;
+kejadian ini ditandai di bawah, tidak digabung.</Id>
 </Alert>
 
 {/if}
@@ -69,16 +91,20 @@ flagged below, not merged.
   basemap={'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}
   attribution="© OpenStreetMap contributors" />
 
-<DataTable data={quakes} rows=25 search=true>
-  <Column id=time_wib title="Time (WIB)" />
-  <Column id=magnitude title="Magnitude" />
-  <Column id=depth_km title="Depth (km)" />
-  <Column id=region title="Region" wrap=true />
-  <Column id=felt_report title="Felt (MMI)" wrap=true />
-  <Column id=tsunami_potential title="BMKG note (Potensi)" wrap=true />
+{#key $lang}
+<DataTable data={$lang === 'id' ? quakes.map(r => ({ ...r, possible_duplicate: r.possible_duplicate ? 'Ya' : 'Tidak' })) : quakes} rows=25 search=true>
+  <Column id=time_wib title={$tr('Time (WIB)', 'Waktu (WIB)')} />
+  <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} />
+  <Column id=depth_km title={$tr('Depth (km)', 'Kedalaman (km)')} />
+  <Column id=region title={$tr('Region', 'Wilayah')} wrap=true />
+  <Column id=felt_report title={$tr('Felt (MMI)', 'Dirasakan (MMI)')} wrap=true />
+  <Column id=tsunami_potential title={$tr('BMKG note (Potensi)', 'Catatan BMKG (Potensi)')} wrap=true />
   <Column id=feeds title="Feeds" />
-  <Column id=possible_duplicate title="Possible duplicate (CUAYO check)" />
+  <Column id=possible_duplicate title={$tr('Possible duplicate (CUAYO check)', 'Kemungkinan duplikat (pemeriksaan CUAYO)')} />
 </DataTable>
+{/key}
+
+<En>
 
 ## How quickly does BMKG publish?
 
@@ -86,46 +112,95 @@ For quakes that happened after CUAYO started collecting, the time until each fir
 BMKG's feeds. CUAYO checks hourly, so each figure is an upper bound: up to ~60 minutes of it can
 be our polling interval rather than BMKG.
 
+</En>
+<Id>
+
+## Seberapa cepat BMKG mempublikasikan?
+
+Untuk gempa yang terjadi setelah CUAYO mulai mengumpulkan data: waktu sampai gempa pertama kali
+muncul di feed BMKG. CUAYO memeriksa setiap jam, jadi tiap angka adalah batas atas: hingga ~60 menit
+di antaranya bisa jadi selang pengambilan kami, bukan BMKG.
+
+</Id>
+
 {#if live[0].live_events > 0}
 
-<BigValue data={live} value=live_events title="Quakes seen live" />
-<BigValue data={live} value=median_min title="Median time to appear (min)" fmt="0" />
-<BigValue data={live} value=max_min title="Slowest (min)" fmt="0" />
+{#key $lang}
+<BigValue data={live} value=live_events title={$tr('Quakes seen live', 'Gempa terpantau langsung')} />
+<BigValue data={live} value=median_min title={$tr('Median time to appear (min)', 'Median waktu muncul (menit)')} fmt="0" />
+<BigValue data={live} value=max_min title={$tr('Slowest (min)', 'Paling lambat (menit)')} fmt="0" />
 
 <DataTable data={live_list}>
-  <Column id=time_wib title="Time (WIB)" />
-  <Column id=magnitude title="Magnitude" />
-  <Column id=region title="Region" wrap=true />
-  <Column id=seen_after_minutes title="First seen after (min)" />
+  <Column id=time_wib title={$tr('Time (WIB)', 'Waktu (WIB)')} />
+  <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} />
+  <Column id=region title={$tr('Region', 'Wilayah')} wrap=true />
+  <Column id=seen_after_minutes title={$tr('First seen after (min)', 'Pertama terlihat setelah (menit)')} />
   <Column id=feeds title="Feeds" />
 </DataTable>
+{/key}
 
 {:else}
 
-<Alert status=info>No quake has happened since collection began yet.</Alert>
+<Alert status=info><En inline>No quake has happened since collection began yet.</En><Id inline>Belum ada gempa sejak pengumpulan dimulai.</Id></Alert>
 
 {/if}
+
+<En>
 
 ## Magnitude and depth
 
 How often each magnitude appears (half-unit bins), and how deep the quakes were. Most are
 small and shallow; deep events are typically subduction-zone quakes.
 
-<BarChart data={mag_bins} x=magnitude_from y=events xAxisTitle="Magnitude (from)" yAxisTitle="Events" sort=false />
+</En>
+<Id>
 
-<ScatterPlot data={quakes} x=magnitude y=depth_km xAxisTitle="Magnitude" yAxisTitle="Depth (km)" tooltipTitle=region />
+## Magnitudo dan kedalaman
+
+Seberapa sering tiap magnitudo muncul (kelompok setengah satuan), dan seberapa dalam gempanya.
+Sebagian besar kecil dan dangkal; gempa dalam biasanya gempa zona subduksi.
+
+</Id>
+
+{#key $lang}
+<BarChart data={mag_bins} x=magnitude_from y=events xAxisTitle={$tr('Magnitude (from)', 'Magnitudo (dari)')} yAxisTitle={$tr('Events', 'Kejadian')} sort=false />
+
+<ScatterPlot data={quakes} x=magnitude y=depth_km xAxisTitle={$tr('Magnitude', 'Magnitudo')} yAxisTitle={$tr('Depth (km)', 'Kedalaman (km)')} tooltipTitle=region />
+{/key}
+
+<En>
 
 The feeds list only recent events (latest, recent M5+, recent felt), so these counts describe
 what BMKG published while CUAYO was collecting, not Indonesia's full seismicity.
 
+</En>
+<Id>
+
+Feed hanya memuat kejadian terbaru (terkini, M5+ terbaru, dirasakan terbaru), jadi jumlah ini
+menggambarkan apa yang dipublikasikan BMKG selama CUAYO mengumpulkan data, bukan seluruh kegempaan
+Indonesia.
+
+</Id>
+
 {:else}
 
-<Alert status=info>No earthquake events collected yet.</Alert>
+<Alert status=info><En inline>No earthquake events collected yet.</En><Id inline>Belum ada kejadian gempa yang terkumpul.</Id></Alert>
 
 {/if}
+
+<En>
 
 Times are BMKG's origin times, stored in UTC and shown in WIB. "—" means the feed an event came
 from doesn't carry that field (felt reports come from the felt feed; BMKG's *Potensi* note — usually
 tsunami potential — from the M5+ and latest feeds); it is not a "no".
+
+</En>
+<Id>
+
+Waktu adalah waktu kejadian dari BMKG, disimpan dalam UTC dan ditampilkan dalam WIB. "—" berarti feed
+asal kejadian tidak memuat kolom itu (laporan dirasakan berasal dari feed gempa dirasakan; catatan
+*Potensi* BMKG — biasanya potensi tsunami — dari feed M5+ dan terkini); itu bukan berarti "tidak".
+
+</Id>
 
 <Attribution accessDate={summary[0].access_label} title="Gempabumi" link="https://www.bmkg.go.id/publik/gempa" reanalysis={false} />

@@ -3,13 +3,16 @@
      Rain hit rate / false alarms: share of rainy hours BMKG caught / rain calls that stayed dry. -->
 <script>
 	import { onMount } from 'svelte';
+	import { lang, tr, idDate } from './i18n.js';
 	export let data = []; // rows: day_label, bmkg_mae, naive_mae, hit_rate, false_alarm_ratio, n
 
-	const TABS = [
-		{ key: 'temp', label: 'Temperature', unit: '°C', series: [{ col: 'bmkg_mae', name: 'BMKG', color: 'var(--primary)' }, { col: 'naive_mae', name: 'Naive', color: '#A78BFA' }], lowerBetter: true },
-		{ key: 'hit', label: 'Rain hit rate', unit: '%', series: [{ col: 'hit_rate', name: 'BMKG hit rate', color: 'var(--primary)' }], pct: true },
-		{ key: 'far', label: 'False alarms', unit: '%', series: [{ col: 'false_alarm_ratio', name: 'BMKG false alarms', color: '#F59E0B' }], pct: true, lowerBetter: true }
+	$: id = $lang === 'id';
+	$: TABS = [
+		{ key: 'temp', label: id ? 'Suhu' : 'Temperature', unit: '°C', series: [{ col: 'bmkg_mae', name: 'BMKG', color: 'var(--primary)' }, { col: 'naive_mae', name: id ? 'Tebakan naif' : 'Naive', color: '#A78BFA' }], lowerBetter: true },
+		{ key: 'hit', label: id ? 'Hujan terdeteksi' : 'Rain hit rate', unit: '%', series: [{ col: 'hit_rate', name: id ? 'Tingkat tepat BMKG' : 'BMKG hit rate', color: 'var(--primary)' }], pct: true },
+		{ key: 'far', label: id ? 'Alarm palsu' : 'False alarms', unit: '%', series: [{ col: 'false_alarm_ratio', name: id ? 'Alarm palsu BMKG' : 'BMKG false alarms', color: '#F59E0B' }], pct: true, lowerBetter: true }
 	];
+	$: dayLabel = (r) => (id ? idDate(r.day_label) : r.day_label);
 	let tab = 'temp';
 	let w = 560;
 	const h = 190, padL = 46, padR = 14, padT = 12, padB = 28;
@@ -62,8 +65,8 @@
 
 <div class="cuayo-card tr">
 	<div class="head">
-		<span class="title">Forecast accuracy over time</span>
-		<div class="seg" role="tablist" aria-label="Metric">
+		<span class="title">{$tr('Forecast accuracy over time', 'Akurasi prakiraan dari waktu ke waktu')}</span>
+		<div class="seg" role="tablist" aria-label={$tr('Metric', 'Ukuran')}>
 			{#each TABS as t}
 				<button type="button" role="tab" aria-selected={tab === t.key} class:on={tab === t.key} on:click={() => { tab = t.key; hover = null; }}>{t.label}</button>
 			{/each}
@@ -72,14 +75,14 @@
 
 	{#if data.length}
 		<div class="plot" bind:clientWidth={w}>
-			<svg width={w} height={h} role="img" aria-label="{T.label} by day" on:mousemove={onMove} on:mouseleave={() => (hover = null)}>
+			<svg width={w} height={h} role="img" aria-label={$tr(`${T.label} by day`, `${T.label} per hari`)} on:mousemove={onMove} on:mouseleave={() => (hover = null)}>
 				{#each ticks as t}
 					<line x1={padL} x2={w - padR} y1={y(t)} y2={y(t)} class="grid" />
 					<text x={padL - 8} y={y(t) + 4} text-anchor="end" class="tick">{tickf(t, T)}{t === ticks[ticks.length - 1] && !T.pct ? ' °C' : ''}</text>
 				{/each}
 				{#each data as r, i}
 					{#if data.length <= 8 || i % Math.ceil(data.length / 8) === 0}
-						<text x={x(i)} y={h - 8} text-anchor="middle" class="tick">{r.day_label}</text>
+						<text x={x(i)} y={h - 8} text-anchor="middle" class="tick">{dayLabel(r)}</text>
 					{/if}
 				{/each}
 				{#if hover != null}<line x1={x(hover)} x2={x(hover)} y1={padT} y2={h - padB} class="cursor" />{/if}
@@ -90,18 +93,18 @@
 			</svg>
 			{#if hover != null}
 				<div class="tip" style="left: {Math.min(Math.max(x(hover), 90), w - 90)}px">
-					<b>{data[hover].day_label}</b>
+					<b>{dayLabel(data[hover])}</b>
 					{#each T.series as s}<div><i style="background:{s.color}"></i>{s.name}: {f(data[hover][s.col], T)}</div>{/each}
-					<div class="n">{data[hover].n?.toLocaleString('en')} hours scored</div>
+					<div class="n">{$tr(`${data[hover].n?.toLocaleString('en')} hours scored`, `${data[hover].n?.toLocaleString('en')} jam dinilai`)}</div>
 				</div>
 			{/if}
 		</div>
 		<div class="legend">
-			{#each T.series as s}<span><i style="background:{s.color}"></i>{s.name} ({f(avg(s.col), T)} avg)</span>{/each}
-			<span class="hint">{T.lowerBetter ? 'Lower is better' : 'Higher is better'} · 0–24 h ahead</span>
+			{#each T.series as s}<span><i style="background:{s.color}"></i>{s.name} ({$tr('avg', 'rata-rata')} {f(avg(s.col), T)})</span>{/each}
+			<span class="hint">{T.lowerBetter ? $tr('Lower is better', 'Makin rendah makin baik') : $tr('Higher is better', 'Makin tinggi makin baik')} · {$tr('0–24 h ahead', '0–24 jam ke depan')}</span>
 		</div>
 	{:else}
-		<p class="empty">Nothing scored yet. Daily points appear once reanalysis covers a forecast day.</p>
+		<p class="empty">{$tr('Nothing scored yet. Daily points appear once reanalysis covers a forecast day.', 'Belum ada yang dinilai. Titik harian muncul setelah reanalisis mencakup satu hari prakiraan.')}</p>
 	{/if}
 </div>
 

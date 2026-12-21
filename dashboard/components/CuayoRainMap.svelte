@@ -8,8 +8,9 @@
 	import { place, startPlace } from './place-store.js';
 	import { RAIN_CLASSES, rainClass } from './weather.js';
 	import { shortCity } from './places.js';
+	import { lang, tr } from './i18n.js';
 
-	export let data = []; // rows: city, location_name, lat, lon, valid_at_utc, weather, temperature_c
+	export let data = []; // rows: city, location_name, lat, lon, valid_at_utc, weather, weather_id, temperature_c
 	export let maxHours = 24;
 
 	const SCOPES = {
@@ -30,8 +31,10 @@
 	$: if (idx >= hours.length) idx = 0;
 	$: at = hours[idx];
 	$: rowsAt = data.filter((r) => ts(r.valid_at_utc) === at && r.lat != null);
-	const fmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jakarta', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-	$: label = at ? fmt.format(new Date(at)).replace(',', '') + ' WIB' : '';
+	const opts = { timeZone: 'Asia/Jakarta', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
+	$: fmt = new Intl.DateTimeFormat($lang === 'id' ? 'id-ID' : 'en-GB', opts);
+	$: label = at ? fmt.format(new Date(at)).replace(/,/g, '').replace(/(\d{2})\.(\d{2})$/, '$1:$2') + ' WIB' : '';
+	$: wx = (r) => ($lang === 'id' ? r.weather_id : null) ?? r.weather ?? '—';
 	$: color = (w) => RAIN_CLASSES.find((c) => c.key === rainClass(w))?.color;
 
 	onMount(async => {
@@ -42,11 +45,11 @@
 		L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap contributors', maxZoom: 19 }).addTo(map);
 		layer = L.layerGroup().addTo(map);
 		map.fitBounds(SCOPES[scope].bounds);
-		draw(rowsAt, $place);
+		draw(rowsAt, $place, $lang);
 	});
 	onDestroy(() => { clearInterval(timer); map?.remove(); });
 
-	function draw(rows, sel) {
+	function draw(rows, sel, _lang) {
 		if (!map) return;
 		layer.clearLayers();
 		markers = {};
@@ -56,13 +59,13 @@
 				radius: isSel ? 11 : 8, color: isSel ? '#ffffff' : 'rgba(8,20,37,0.55)', weight: isSel ? 3 : 1.5,
 				fillColor: color(r.weather), fillOpacity: 0.95
 			})
-				.bindTooltip(`<b>${r.location_name}</b> · ${shortCity(r.city)}<br>${r.weather ?? '—'}${r.temperature_c == null ? '' : ' · ' + Math.round(r.temperature_c) + '°'}`, { direction: 'top', offset: [0, -6] })
+				.bindTooltip(`<b>${r.location_name}</b> · ${shortCity(r.city)}<br>${wx(r)}${r.temperature_c == null ? '' : ' · ' + Math.round(r.temperature_c) + '°'}`, { direction: 'top', offset: [0, -6] })
 				.on('click', => place.set(r.city))
 				.addTo(layer);
 			markers[r.city] = m;
 		}
 	}
-	$: draw(rowsAt, $place);
+	$: draw(rowsAt, $place, $lang);
 
 	function setScope(s) {
 		scope = s;
@@ -78,34 +81,34 @@
 
 <div class="cuayo-card rm">
 	<div class="head">
-		<div class="t"><CuayoIcon name="mappin" size={19} /> <span>Rain (BMKG forecast)</span></div>
-		<div class="seg" role="group" aria-label="Map area">
+		<div class="t"><CuayoIcon name="mappin" size={19} /> <span>{$tr('Rain (BMKG forecast)', 'Hujan (prakiraan BMKG)')}</span></div>
+		<div class="seg" role="group" aria-label={$tr('Map area', 'Area peta')}>
 			{#each Object.entries(SCOPES) as [k, s]}
 				<button type="button" class:on={scope === k} aria-pressed={scope === k} on:click={() => setScope(k)}>{s.label}</button>
 			{/each}
 		</div>
 	</div>
 	<div class="mapwrap">
-		<div class="map" bind:this={el} aria-label="Map of BMKG forecast weather per place"></div>
+		<div class="map" bind:this={el} aria-label={$tr('Map of BMKG forecast weather per place', 'Peta prakiraan cuaca BMKG per tempat')}></div>
 		<div class="zoom">
-			<button type="button" aria-label="Zoom in" on:click={() => map?.zoomIn()}><CuayoIcon name="plus" size={16} /></button>
-			<button type="button" aria-label="Zoom out" on:click={() => map?.zoomOut()}><CuayoIcon name="minus" size={16} /></button>
+			<button type="button" aria-label={$tr('Zoom in', 'Perbesar')} on:click={() => map?.zoomIn()}><CuayoIcon name="plus" size={16} /></button>
+			<button type="button" aria-label={$tr('Zoom out', 'Perkecil')} on:click={() => map?.zoomOut()}><CuayoIcon name="minus" size={16} /></button>
 		</div>
 	</div>
 	<div class="legend">
-		{#each counts as c}<span><i style="background:{c.color}"></i>{c.label} <b>{c.n}</b></span>{/each}
+		{#each counts as c}<span><i style="background:{c.color}"></i>{$lang === 'id' ? c.label_id : c.label} <b>{c.n}</b></span>{/each}
 	</div>
 	{#if hours.length > 1}
 		<div class="timeline">
-			<button type="button" class="play" aria-label={playing ? 'Pause' : 'Play the next hours'} on:click={toggle}>
+			<button type="button" class="play" aria-label={playing ? $tr('Pause', 'Jeda') : $tr('Play the next hours', 'Putar jam-jam berikutnya')} on:click={toggle}>
 				<CuayoIcon name={playing ? 'pause' : 'play'} size={15} />
 			</button>
-			<input type="range" min="0" max={hours.length - 1} step="1" bind:value={idx} aria-label="Forecast hour" aria-valuetext={label}
+			<input type="range" min="0" max={hours.length - 1} step="1" bind:value={idx} aria-label={$tr('Forecast hour', 'Jam prakiraan')} aria-valuetext={label}
 				style="--p: {(idx / Math.max(1, hours.length - 1)) * 100}%" />
 			<span class="when">{label}</span>
 		</div>
 	{:else}
-		<p class="none">No upcoming forecast hours in this build.</p>
+		<p class="none">{$tr('No upcoming forecast hours in this build.', 'Tidak ada jam prakiraan mendatang di versi situs ini.')}</p>
 	{/if}
 </div>
 
