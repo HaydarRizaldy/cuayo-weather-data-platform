@@ -44,7 +44,7 @@
 	</svg>
 
 	<div class="copy">
-		<div class="eyebrow"><CuayoIcon name="layers" size={15} /> <En inline>BMKG forecast check</En><Id inline>Cek akurasi forecast BMKG</Id></div>
+		<div class="eyebrow"><CuayoIcon name="check" size={15} /> <En inline>BMKG forecast check</En><Id inline>Cek akurasi forecast BMKG</Id></div>
 		<h1 class="title"><En inline>How accurate are BMKG’s forecasts, really?</En><Id inline>Seberapa akurat forecast BMKG?</Id></h1>
 		<p class="intro"><En inline>Every hour, CUAYO saves BMKG’s public forecasts for 20 places (12 in Jabodetabek and 8 big cities), then checks them against what the weather actually did.</En><Id inline>Setiap jam, CUAYO menyimpan forecast publik BMKG untuk 20 tempat (12 di Jabodetabek dan 8 kota besar), lalu membandingkannya dengan cuaca yang benar-benar terjadi.</Id></p>
 		<div class="actions">

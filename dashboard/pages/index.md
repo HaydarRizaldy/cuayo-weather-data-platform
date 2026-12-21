@@ -147,7 +147,7 @@ limit 1
   { icon: 'calendar', label: $tr('Data period', 'Periode data'), value: $lang === 'id' ? idDate(status[0].period_label) : status[0].period_label },
   { icon: 'refresh', label: $tr('Last updated', 'Terakhir diperbarui'), value: $lang === 'id' ? idDate(status[0].updated_label) : status[0].updated_label },
   { icon: 'layers', label: $tr('Data sources', 'Sumber data'), value: $tr('BMKG (forecast), Open-Meteo (reanalysis)', 'BMKG (forecast), Open-Meteo (reanalysis)') },
-  { icon: 'info', label: $tr('Collection', 'Pengumpulan'), value: $tr('Hourly · 20 places', 'Tiap jam · 20 tempat') }
+  { icon: 'clock', label: $tr('Collection', 'Pengumpulan'), value: $tr('Hourly · 20 places', 'Tiap jam · 20 tempat') }
 ]} />
 
 <CuayoScopeBar />
@@ -185,14 +185,14 @@ limit 1
   </div>
 </div>
 
-<div class="cuayo-section"><h2><En inline>Highlights</En><Id inline>Highlight</Id></h2><a href="/accuracy">{$tr('View details →', 'Lihat detail →')}</a></div>
+<div class="cuayo-section"><h2><En inline>Highlights</En><Id inline>Highlight</Id></h2><a href="/accuracy">{$tr('View details', 'Lihat detail')} <CuayoIcon name="arrow" size={15} /></a></div>
 
 <div class="cuayo-grid six">
   <CuayoStat icon="bars" title={$tr('Forecast hours collected', 'Jam forecast terkumpul')} value={V.coverage ? V.coverage.forecast_hours : status[0].forecast_hours} caption={$tr(`${V.coverage ? V.coverage.issues : status[0].forecast_issues} BMKG forecast issues`, `${V.coverage ? V.coverage.issues : status[0].forecast_issues} rilis forecast BMKG`)} />
-  <CuayoStat icon="layers" title={$tr('Forecast hours scored', 'Jam forecast dinilai')} value={V.coverage ? V.coverage.matched : status[0].matched_pairs} caption={$tr('the rest await reanalysis', 'sisanya menunggu reanalysis')} />
+  <CuayoStat icon="check" title={$tr('Forecast hours scored', 'Jam forecast dinilai')} value={V.coverage ? V.coverage.matched : status[0].matched_pairs} caption={$tr('the rest await reanalysis', 'sisanya menunggu reanalysis')} />
   <CuayoStat icon="rain" title={$tr('Rain hit rate (0–24 h)', 'Hit rate hujan (0–24 jam)')} value={V.rain.hit_rate} percent caption={$tr(`${V.rain.hits} hits · ${V.rain.misses} misses`, `${V.rain.hits} tepat · ${V.rain.misses} terlewat`)} />
   <CuayoStat icon="alert" title={$tr('Rain false alarms (0–24 h)', 'False alarm hujan (0–24 jam)')} value={V.rain.false_alarm_ratio} percent caption={$tr(`${V.rain.false_alarms} false alarms · ${V.rain.correct_dry} correct dry`, `${V.rain.false_alarms} false alarm · ${V.rain.correct_dry} kering tepat`)} />
-  <CuayoStat icon="bell" title={$tr('Rainfall not reported', 'Curah hujan tidak dilaporkan')} value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 ? 'warning' : 'default'} caption={$tr(`${health[0].rain_missing_day}; alert above 60%`, `${idDate(health[0].rain_missing_day)}; peringatan di atas 60%`) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} />
+  <CuayoStat icon="nodrop" title={$tr('Rainfall not reported', 'Curah hujan tidak dilaporkan')} value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 ? 'warning' : 'default'} caption={$tr(`${health[0].rain_missing_day}; alert above 60%`, `${idDate(health[0].rain_missing_day)}; peringatan di atas 60%`) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} />
   <CuayoStat icon="shield" title={$tr('Collection health', 'Kesehatan pengumpulan')} value={health[0].failed_2d} suffix={$tr(' failed', ' gagal')} caption={$tr(`${health[0].quarantined_2d} quarantined, last 2 days`, `${health[0].quarantined_2d} dikarantina, 2 hari terakhir`) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} dot={health[0].failed_2d > 0 ? 'negative' : health[0].quarantined_2d > 0 ? 'warning' : 'positive'} />
 </div>
 
@@ -239,7 +239,7 @@ tapi tidak punya baris reanalysis. Jam-jam ini tidak dihitung dalam akurasi dan 
 
 <div class="cuayo-grid four">
   <div class="cuayo-card cuayo-note"><CuayoIcon name="target" size={24} /><div><b><En inline>Forecast vs reanalysis</En><Id inline>Forecast vs reanalysis</Id></b><span><En inline>The "actual" weather is Open-Meteo’s reanalysis, a model estimate. Errors are BMKG minus that estimate.</En><Id inline>Cuaca "sebenarnya" di sini adalah reanalysis Open-Meteo, yaitu estimasi model. Error = BMKG dikurangi estimasi itu.</Id></span></div></div>
-  <div class="cuayo-card cuayo-note"><CuayoIcon name="layers" size={24} /><div><b><En inline>Missing stays missing</En><Id inline>Kosong tetap kosong</Id></b><span><En inline>When BMKG leaves rainfall out, it’s shown as <i>not reported</i>, never 0 mm, and it’s left out of rain scores.</En><Id inline>Curah hujan yang tidak diberikan BMKG ditampilkan sebagai <i>tidak dilaporkan</i>, tidak pernah 0 mm, dan tidak dihitung dalam skor hujan.</Id></span></div></div>
+  <div class="cuayo-card cuayo-note"><CuayoIcon name="unknown" size={24} /><div><b><En inline>Missing stays missing</En><Id inline>Kosong tetap kosong</Id></b><span><En inline>When BMKG leaves rainfall out, it’s shown as <i>not reported</i>, never 0 mm, and it’s left out of rain scores.</En><Id inline>Curah hujan yang tidak diberikan BMKG ditampilkan sebagai <i>tidak dilaporkan</i>, tidak pernah 0 mm, dan tidak dihitung dalam skor hujan.</Id></span></div></div>
   <div class="cuayo-card cuayo-note"><CuayoIcon name="clock" size={24} /><div><b><En inline>Local time</En><Id inline>Waktu setempat</Id></b><span><En inline>Stored in UTC and shown in each place’s local time (WIB, WITA or WIT).</En><Id inline>Disimpan dalam UTC, ditampilkan dalam waktu setempat tiap lokasi (WIB, WITA, atau WIT).</Id></span></div></div>
   <a class="cuayo-card cuayo-note cuayo-note-link" href="/data-quality"><CuayoIcon name="database" size={24} /><div><b><En inline>About the data</En><Id inline>Tentang data</Id></b><span><En inline>How the data is collected and processed, and what each metric means.</En><Id inline>Cara data dikumpulkan dan diolah, plus arti setiap metrik.</Id></span><em><CuayoIcon name="arrow" size={18} /></em></div></a>
 </div>

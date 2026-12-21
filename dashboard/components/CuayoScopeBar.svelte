@@ -31,7 +31,7 @@
 		<CuayoIcon name="chevdown" size={15} />
 	</label>
 	{#if cur}
-		<button type="button" class="all" on:click={() => setScope(null)}>{$tr('Show all places', 'Tampilkan semua')} ✕</button>
+		<button type="button" class="all" on:click={() => setScope(null)}>{$tr('Show all places', 'Tampilkan semua')} <CuayoIcon name="close" size={14} /></button>
 	{/if}
 </div>
 
@@ -63,7 +63,7 @@
 	.pick:focus-within { border-color: var(--primary); }
 	.pick select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
 	.all {
-		height: 34px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; font-weight: 600;
+		height: 34px; padding: 0 12px; border-radius: 9px; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600;
 		color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--base-300)); background: transparent;
 	}
 	.all:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }

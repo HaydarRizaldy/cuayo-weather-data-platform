@@ -186,7 +186,7 @@
 	:global(.cuayo-foot) { margin: 14px 0 0; font-size: 13px; color: var(--base-content-muted); }
 	:global(.cuayo-section) { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 34px 0 14px; }
 	:global(#evidence-main-article .cuayo-section h2) { margin: 0; }
-	:global(.cuayo-section a) { font-size: 14px; font-weight: 600; text-decoration: none; }
+	:global(.cuayo-section a) { font-size: 14px; font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; }
 	:global(.cuayo-temp) { position: relative; overflow: hidden; padding-bottom: 54px; }
 	:global(.cuayo-temp-main) { display: flex; gap: 18px; align-items: flex-start; margin-top: 16px; position: relative; z-index: 1; }
 	:global(.cuayo-thermo) {

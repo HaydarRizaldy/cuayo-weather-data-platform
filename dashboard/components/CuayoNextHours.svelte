@@ -56,13 +56,13 @@
 						<div class="time">{#if i === 0}<b>{$tr('Next', 'Selanjutnya')}</b><br />{/if}{t.hm}{i === 0 ? ' ' + t.zone : ''}</div>
 						<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" class="ic" class:sun={k === 'sun'}>
 							{#if k === 'sun'}
-								<circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+								<circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
 							{:else}
-								<path d="M7 16h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9a3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
-								{#if ['rain', 'moderate', 'heavy', 'storm'].includes(k)}<path d="M9 19l-.8 1.8M13 19l-.8 1.8M17 19l-.8 1.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>{/if}
-								{#if k === 'storm'}<path d="M12.5 11l-2 3h3l-2 3" fill="none" stroke="var(--warning)" stroke-width="1.6" stroke-linejoin="round"/>{/if}
-								{#if k === 'mist'}<path d="M5 19.5h14M7 22h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>{/if}
-								{#if k === 'partly'}<circle cx="17" cy="5.5" r="2.5" fill="none" stroke="var(--warning)" stroke-width="1.6"/>{/if}
+								<path d="M7 16h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9a3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
+								{#if ['rain', 'moderate', 'heavy', 'storm'].includes(k)}<path d="M9 19l-.8 1.8M13 19l-.8 1.8M17 19l-.8 1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>{/if}
+								{#if k === 'storm'}<path d="M12.5 11l-2 3h3l-2 3" fill="none" stroke="var(--warning)" stroke-width="1.3" stroke-linejoin="round"/>{/if}
+								{#if k === 'mist'}<path d="M5 19.5h14M7 22h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>{/if}
+								{#if k === 'partly'}<circle cx="17" cy="5.5" r="2.5" fill="none" stroke="var(--warning)" stroke-width="1.3"/>{/if}
 							{/if}
 						</svg>
 						<div class="temp">{h.temperature_c == null ? '–' : Math.round(h.temperature_c) + '°'}</div>

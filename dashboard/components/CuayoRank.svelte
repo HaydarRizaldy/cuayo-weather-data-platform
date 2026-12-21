@@ -2,6 +2,7 @@
      top 3, then the worst. Until every place has `minHours` scored hours the list is marked
      provisional, because small samples make the order mostly noise. -->
 <script>
+	import CuayoIcon from './CuayoIcon.svelte';
 	import { onMount } from 'svelte';
 	import { shortCity } from './places.js';
 	import { tr } from './i18n.js';
@@ -28,7 +29,7 @@
 <div class="cuayo-card rk">
 	<div class="head">
 		<span class="title">{$tr('Where is BMKG most accurate?', 'Di mana forecast BMKG paling akurat?')}</span>
-		<a href="{$tr('/accuracy#by-place', '/accuracy#per-tempat')}">{$tr('View ranking →', 'Lihat peringkat →')}</a>
+		<a href="{$tr('/accuracy#by-place', '/accuracy#per-tempat')}">{$tr('View ranking', 'Lihat peringkat')} <CuayoIcon name="arrow" size={14} /></a>
 	</div>
 	{#if rows.length}
 		{#if provisional}<span class="cuayo-pill-warn">{$tr(`Provisional · lowest is ${minN} of ${minHours} hours`, `Sementara · paling sedikit ${minN} dari ${minHours} jam`)}</span>{/if}
@@ -57,7 +58,7 @@
 	.rk:hover { transform: none; }
 	.head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 	.title { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 700; font-size: 17px; color: var(--base-heading); }
-	.head a { font-size: 13.5px; font-weight: 600; }
+	.head a { font-size: 13.5px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; }
 	.rk :global(.cuayo-pill-warn) { align-self: flex-start; }
 	ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
 	li { display: grid; grid-template-columns: 26px minmax(96px, 150px) 1fr 64px; align-items: center; gap: 12px; font-size: 14px; }
