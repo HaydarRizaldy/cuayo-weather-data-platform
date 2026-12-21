@@ -5,7 +5,7 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 ![Dashboard Preview](./assets/dashboard-preview.png)
 *Overview in light and dark mode: BMKG's next-day temperature error and skill against a naive "same as yesterday" guess, highlights, and the next hours' forecast. Captured from the production-data build.*
 
-🔗 **Live Demo:** not published yet (one switch away, see [deploy guide](docs/operations/deploy.md)) | 📄 **[Documentation (PRD)](PRD.md)**
+🔗 **[Live Demo](https://cuayo.vercel.app)** | 📄 **[Documentation (PRD)](PRD.md)**
 
 ---
 
@@ -97,7 +97,8 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - [x] Accuracy dashboard: skill vs baseline, forecast vs actual, time of day, map, rain reliability
 - [x] Reliable scheduling (cron-job.org) with stale-collection alerts
 - [x] Web deploy pipeline (Vercel, gated)
-- [ ] Publish the dashboard publicly
+- [x] Publish the dashboard publicly ([cuayo.vercel.app](https://cuayo.vercel.app))
+- [ ] Daily automatic updates of the live site (`PUBLISH_DASHBOARD`)
 - [x] Redesign: top-bar menu, light/dark mode, custom cards and gauges
 - [ ] Card styling on the inner pages (Accuracy, Latest forecast, Earthquakes)
 - [ ] Remembered place across pages, Bahasa Indonesia toggle
