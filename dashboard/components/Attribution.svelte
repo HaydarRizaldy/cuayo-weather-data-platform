@@ -1,5 +1,7 @@
 <!-- BMKG Terms of Use §9.1 (attribution): "Sumber: BMKG", source title, access date and a
      direct link, on every page that shows BMKG data. See docs/compliance/BMKG.md.
+     Follows the ID / EN switch; the English line keeps "(Sumber: BMKG)" and the Indonesian
+     source title, so the required wording is always on the page.
      Layout : BMKG credit left, reanalysis credit right. -->
 <script>
 	export let accessDate = '';
@@ -10,14 +12,19 @@
 	import En from './En.svelte';
 	import Id from './Id.svelte';
 	import { idDate } from './i18n.js';
+	// English names for BMKG's source titles (the Indonesian title stays alongside it)
+	const TITLE_EN = { 'Prakiraan Cuaca': 'Weather Forecast', Gempabumi: 'Earthquakes' };
+	$: titleEn = TITLE_EN[title] ?? title;
 </script>
 
 <footer class="cuayo-attr">
 	<div>
 		<p>
-			<strong>Sumber: BMKG</strong>, <em>{title}</em>, Badan Meteorologi, Klimatologi, dan
-			Geofisika, <En inline>diakses {accessDate}</En><Id inline>diakses {idDate(accessDate)}</Id>,
-			<a href={link} target="_blank" rel="noopener">{link}</a>.
+			<En inline><strong>Source: BMKG</strong> (Sumber: BMKG), <em>{titleEn}</em> (<em>{title}</em>),
+			Meteorology, Climatology, and Geophysical Agency, accessed {accessDate},
+			<a href={link} target="_blank" rel="noopener">{link}</a>.</En><Id inline><strong>Sumber: BMKG</strong>,
+			<em>{title}</em>, Badan Meteorologi, Klimatologi, dan Geofisika, diakses {idDate(accessDate)},
+			<a href={link} target="_blank" rel="noopener">{link}</a>.</Id>
 		</p>
 		{#if derived}
 			<p><En inline>Analysis on this page is by CUAYO, derived from BMKG data; it is not an official BMKG product.</En><Id inline>Analisis di halaman ini dibuat oleh CUAYO dari data BMKG; bukan produk resmi BMKG.</Id></p>
