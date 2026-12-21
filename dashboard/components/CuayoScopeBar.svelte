@@ -7,7 +7,7 @@
 	$: cur = PLACES.find((p) => p.city === $scope);
 </script>
 
-<div class="bar" class:focused={cur}>
+<div class="bar" id="place-focus" class:focused={cur}>
 	<span class="ic"><CuayoIcon name={cur ? 'pin' : 'layers'} size={18} /></span>
 	<div class="txt">
 		{#if cur}
@@ -36,7 +36,8 @@
 	.bar {
 		display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px;
 		border-radius: 14px; border: 1px solid var(--base-300); background: var(--card);
-		transition: border-color 160ms ease-out, background 160ms ease-out;
+		scroll-margin-top: 80px; /* clear of the 64 px sticky top bar */
+		transition: border-color 160ms ease-out, background 160ms ease-out, box-shadow 400ms ease-out;
 	}
 	.bar.focused {
 		border-color: color-mix(in srgb, var(--primary) 55%, var(--base-300));

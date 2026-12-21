@@ -82,9 +82,21 @@
 		q = '';
 		input?.blur();
 		if (r.kind === 'place') {
-			// Focus the whole Overview on this place and show it from the top
-			setScope(r.p.city).then(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
+			// Focus the whole Overview on this place, then glide to the "Showing one place" bar
+			setScope(r.p.city).then(scrollToFocus);
 		} else goto(r.href);
+	}
+	// Wait (up to ~2 s) for the Overview's focus bar to render, then smooth-scroll to it.
+	// scroll-margin-top on the bar keeps it clear of this sticky top bar.
+	function scrollToFocus() {
+		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		let tries = 0;
+		const go = => {
+			const el = document.getElementById('place-focus');
+			if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+			else if (++tries < 120) requestAnimationFrame(go);
+		};
+		requestAnimationFrame(go);
 	}
 	function onInputKey(e) {
 		if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % Math.max(1, results.length); }
