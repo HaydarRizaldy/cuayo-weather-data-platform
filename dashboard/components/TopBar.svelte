@@ -52,6 +52,26 @@
 	const setTheme = (t) => document.documentElement.setAttribute('data-theme', t);
 
 	$: path = ($page.url.pathname.replace(/\/+$/, '') || '/');
+
+	// Sliding pill behind the active section link
+	let navEl;
+	let linkEls = [];
+	let ind = { x: 0, y: 0, w: 0, h: 0 };
+	let indReady = false;
+	async function placeIndicator() {
+		await tick();
+		const i = links.findIndex((l) => isActive(l.href, path));
+		const el = linkEls[i];
+		ind = el ? { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight } : { ...ind, w: 0 };
+		if (el && !indReady) requestAnimationFrame(() => (indReady = true));
+	}
+	$: if (typeof window !== 'undefined') { path; $lang; placeIndicator(); }
+	onMount(() => {
+		const ro = new ResizeObserver(() => placeIndicator());
+		if (navEl) ro.observe(navEl);
+		document.fonts?.ready?.then(placeIndicator);
+		return => ro.disconnect();
+	});
 	const isActive = (href, p) => (href === '/' ? p === '/' : p === href || p.startsWith(href + '/'));
 
 	// Search: places first, then pages
@@ -119,9 +139,11 @@
 			<span>CUAYO</span>
 		</a>
 
-		<nav class="cuayo-nav" aria-label={$tr('Sections', 'Bagian')}>
-			{#each links as l}
-				<a href={l.href} class:active={isActive(l.href, path)} aria-current={isActive(l.href, path) ? 'page' : undefined}>{l.label}</a>
+		<nav class="cuayo-nav" aria-label={$tr('Sections', 'Bagian')} bind:this={navEl} data-fade>
+			<span class="ind" class:ready={indReady} aria-hidden="true"
+				style="transform: translate({ind.x}px, {ind.y}px); width: {ind.w}px; height: {ind.h}px; opacity: {ind.w ? 1 : 0}"></span>
+			{#each links as l, i}
+				<a bind:this={linkEls[i]} href={l.href} class:active={isActive(l.href, path)} aria-current={isActive(l.href, path) ? 'page' : undefined}>{l.label}</a>
 			{/each}
 		</nav>
 
@@ -139,7 +161,7 @@
 				<kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>
 			</label>
 			{#if open}
-				<ul class="results" id="cuayo-search-list" role="listbox">
+				<ul class="results" id="cuayo-search-list" role="listbox" data-fade="y">
 					{#each results as r, i (r.kind + r.key)}
 						<li id={'cuayo-r-' + i} role="option" aria-selected={i === active} class:sel={i === active}
 							on:mousedown|preventDefault={() => choose(r)} on:mouseenter={() => (active = i)}>
@@ -190,7 +212,7 @@
 		font-size: 19px; letter-spacing: 0.02em; color: var(--base-heading);
 	}
 	.cuayo-nav {
-		display: flex; gap: 2px; align-items: center; flex: 1; min-width: 0;
+		position: relative; display: flex; gap: 2px; align-items: center; flex: 1; min-width: 0;
 		overflow-x: auto; scrollbar-width: none; padding: 4px 0;
 	}
 	.cuayo-nav::-webkit-scrollbar { display: none; }
@@ -200,11 +222,22 @@
 		border: 1px solid transparent; transition: color 120ms ease-out, background 160ms ease-out, border-color 160ms ease-out;
 	}
 	.cuayo-nav a:hover { color: var(--base-heading); background: color-mix(in srgb, var(--base-300) 45%, transparent); }
-	.cuayo-nav a.active {
-		color: var(--base-heading); font-weight: 600;
-		background: color-mix(in srgb, var(--primary) 16%, var(--card));
-		border-color: color-mix(in srgb, var(--primary) 35%, var(--base-300));
+	.cuayo-nav a { position: relative; z-index: 1; }
+	.cuayo-nav a.active { color: var(--base-heading); font-weight: 600; }
+	.cuayo-nav a.active:hover { background: transparent; }
+	.ind {
+		position: absolute; left: 0; top: 0; border-radius: 9999px; pointer-events: none;
+		background: color-mix(in srgb, var(--primary) 16%, var(--glass));
+		border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--base-300));
+		box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--primary) 60%, transparent);
 	}
+	.ind.ready { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.5, 1), width 420ms cubic-bezier(0.3, 1.25, 0.5, 1), opacity 200ms ease-out; }
+	.results li { animation: cuayo-pop 220ms cubic-bezier(0.2, 0, 0, 1) backwards; }
+	.results li:nth-child(2) { animation-delay: 20ms; } .results li:nth-child(3) { animation-delay: 40ms; }
+	.results li:nth-child(4) { animation-delay: 60ms; } .results li:nth-child(n + 5) { animation-delay: 80ms; }
+	.results { transform-origin: top right; animation: cuayo-drop 200ms cubic-bezier(0.2, 0, 0, 1); }
+	@keyframes cuayo-drop { from { opacity: 0; transform: translateY(-6px) scale(0.98); } }
+	@keyframes cuayo-pop { from { opacity: 0; transform: translateX(6px); } }
 
 	.cuayo-search { position: relative; flex: none; }
 	.search-btn { display: none; }
@@ -272,6 +305,7 @@
 		.cuayo-nav a { padding: 6px 10px; font-size: 14px; }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.cuayo-nav a, .cuayo-toggle button, .search-box { transition: none; }
+		.cuayo-nav a, .cuayo-toggle button, .search-box, .ind.ready { transition: none; }
+		.results, .results li { animation: none; }
 	}
 </style>

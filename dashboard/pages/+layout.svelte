@@ -8,13 +8,17 @@
 	import TopBar from '../components/TopBar.svelte';
 	import { EARLY_SCRIPT } from '../components/i18n.js';
 	import { page } from '$app/stores';
+	import { onMount } from 'svelte';
+	import { MOTION_SCRIPT, startMotion } from '../components/motion.js';
 	export let data;
+	onMount(startMotion);
 	// Inner pages (Evidence tables/charts) sit on one frosted panel; the Overview has its own cards
 	$: home = ($page.url.pathname.replace(/\/+$/, '') || '/') === '/';
 </script>
 
 <svelte:head>
 	{@html EARLY_SCRIPT}
+	{@html MOTION_SCRIPT}
 	<link rel="preconnect" href="https://fonts.googleapis.com" />
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
 	<link
@@ -206,8 +210,57 @@
 	:global(.cuayo-note em) { align-self: flex-end; color: var(--primary); margin-top: auto; }
 	:global(a.cuayo-note-link) { text-decoration: none !important; }
 
+	/* ---- Motion (components/motion.js) ---- */
+	/* Scroll reveal: hidden until in view; rises in, staggered (--rd). The failsafe shows
+	   everything after 3 s if the app never starts (no .cuayo-motion-live). */
+	:global(html.cuayo-motion :is(.cuayo-card, .cuayo-reveal, .cuayo-section, .cuayo-attr, .cuayo-panel h2, .cuayo-panel h3, .cuayo-panel .scrollbox):not(.in)) {
+		opacity: 0; transform: translateY(16px);
+	}
+	:global(html.cuayo-motion:not(.cuayo-motion-live) :is(.cuayo-card, .cuayo-reveal, .cuayo-section, .cuayo-attr, .cuayo-panel h2, .cuayo-panel h3, .cuayo-panel .scrollbox):not(.in)) {
+		animation: cuayo-unhide 1ms linear 3s forwards;
+	}
+	:global(html.cuayo-motion .in) { animation: cuayo-rise 620ms cubic-bezier(0.2, 0, 0, 1) backwards; animation-delay: var(--rd, 0ms); }
+	@keyframes -global-cuayo-rise { from { opacity: 0; transform: translateY(16px) scale(0.985); } to { opacity: 1; transform: none; } }
+	@keyframes -global-cuayo-unhide { to { opacity: 1; transform: none; } }
+
+	/* Page fade-in: Evidence mounts a new content container on every navigation */
+	:global(html.cuayo-motion .cuayo-page) { animation: cuayo-page 420ms cubic-bezier(0.2, 0, 0, 1); }
+	@keyframes -global-cuayo-page { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+	/* Edge fades on scrollable areas: only the side with more content fades */
+	:global(.cuayo-fade-edges) {
+		--fade-size: 36px;
+		-webkit-mask-image: linear-gradient(to right, transparent 0, #000 calc(var(--fade-a, 0) * var(--fade-size)), #000 calc(100% - var(--fade-b, 0) * var(--fade-size)), transparent 100%);
+		mask-image: linear-gradient(to right, transparent 0, #000 calc(var(--fade-a, 0) * var(--fade-size)), #000 calc(100% - var(--fade-b, 0) * var(--fade-size)), transparent 100%);
+	}
+	:global(.cuayo-fade-edges.y) {
+		--fade-size: 28px;
+		-webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--fade-a, 0) * var(--fade-size)), #000 calc(100% - var(--fade-b, 0) * var(--fade-size)), transparent 100%);
+		mask-image: linear-gradient(to bottom, transparent 0, #000 calc(var(--fade-a, 0) * var(--fade-size)), #000 calc(100% - var(--fade-b, 0) * var(--fade-size)), transparent 100%);
+	}
+
+	/* Pointer sheen across glass cards */
+	:global(.cuayo-card) { position: relative; }
+	:global(.cuayo-card::after) {
+		content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+		background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.14), transparent 60%);
+		transition: opacity 260ms ease-out;
+	}
+	:global(html:not([data-theme='dark']) .cuayo-card::after) { background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.55), transparent 60%); }
+	:global(.cuayo-card:hover::after) { opacity: 1; }
+
+	/* Background glows drift slowly */
+	:global(body::before) { animation: cuayo-drift 38s ease-in-out infinite alternate; will-change: transform; }
+	@keyframes -global-cuayo-drift {
+		0% { transform: translate3d(0, 0, 0) scale(1); }
+		50% { transform: translate3d(2.5vw, -2vh, 0) scale(1.06); }
+		100% { transform: translate3d(-2vw, 2.5vh, 0) scale(1.03); }
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		:global(html), :global(.cuayo-card) { transition: none; }
 		:global(.cuayo-card:hover) { transform: none; }
+		:global(body::before), :global(.cuayo-page) { animation: none; }
+		:global(.cuayo-card::after) { display: none; }
 	}
 </style>

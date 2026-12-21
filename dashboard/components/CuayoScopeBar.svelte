@@ -5,9 +5,12 @@
 	import { scope, setScope } from './place-store.js';
 	import { tr } from './i18n.js';
 	$: cur = PLACES.find((p) => p.city === $scope);
+	// Brief glow when the focus changes (not on first render)
+	let flash = false, prev, timer;
+	$: { if (prev !== undefined && prev !== $scope) { flash = false; clearTimeout(timer); requestAnimationFrame(() => { flash = true; timer = setTimeout(() => (flash = false), 1100); }); } prev = $scope; }
 </script>
 
-<div class="bar" id="place-focus" class:focused={cur}>
+<div class="bar cuayo-reveal" id="place-focus" class:focused={cur} class:flash>
 	<span class="ic"><CuayoIcon name={cur ? 'pin' : 'layers'} size={18} /></span>
 	<div class="txt">
 		{#if cur}
@@ -39,6 +42,12 @@
 		scroll-margin-top: 80px; /* clear of the 64 px sticky top bar */
 		transition: border-color 160ms ease-out, background 160ms ease-out, box-shadow 400ms ease-out;
 	}
+	.bar.flash { animation: cuayo-flash 1.1s ease-out; }
+	@keyframes cuayo-flash {
+		0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 55%, transparent); }
+		60% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--primary) 0%, transparent); }
+		100% { box-shadow: 0 0 0 0 transparent; }
+	}
 	.bar.focused {
 		border-color: color-mix(in srgb, var(--primary) 55%, var(--base-300));
 		background: color-mix(in srgb, var(--primary) 9%, var(--card));
@@ -58,5 +67,5 @@
 		color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--base-300)); background: transparent;
 	}
 	.all:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
-	@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+	@media (prefers-reduced-motion: reduce) { .bar { transition: none; } .bar.flash { animation: none; } }
 </style>

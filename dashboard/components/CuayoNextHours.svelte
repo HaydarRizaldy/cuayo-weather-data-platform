@@ -32,7 +32,7 @@
 	const scroll = (dir) => strip?.scrollBy({ left: dir * strip.clientWidth * 0.8, behavior: 'smooth' });
 </script>
 
-<div class="nh" id="next-hours">
+<div class="nh cuayo-reveal" id="next-hours">
 	<div class="head">
 		<h2 class="h"><span class="pin"><CuayoIcon name="pin" size={20} /></span> {$tr('Next hours', 'Jam berikutnya')} <span class="dot">·</span>
 			<span class="place">{current ? `${current.location}, ${shortCity(current.city)}` : shortCity($place)}</span></h2>
@@ -48,7 +48,7 @@
 
 	{#if upcoming.length}
 		<div class="wrap">
-			<div class="strip" bind:this={strip}>
+			<div class="strip" bind:this={strip} data-fade>
 				{#each upcoming as h, i (h.valid_at_utc)}
 					{@const t = splitLocal(h.local_time)}
 					{@const k = weatherKind(h.weather)}

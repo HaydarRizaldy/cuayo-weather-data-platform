@@ -63,5 +63,8 @@
 	.tone-positive { color: var(--positive); }
 	.tone-negative { color: var(--negative); }
 	.caption { font-size: 13px; color: var(--base-content-muted); line-height: 1.4; }
-	.dot { width: 10px; height: 10px; border-radius: 9999px; margin-top: 4px; flex: none; }
+	.dot { position: relative; width: 10px; height: 10px; border-radius: 9999px; margin-top: 4px; flex: none; }
+	.dot::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: inherit; animation: cuayo-ping 2.2s cubic-bezier(0, 0, 0.2, 1) infinite; }
+	@keyframes cuayo-ping { 0% { transform: scale(1); opacity: 0.6; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+	@media (prefers-reduced-motion: reduce) { .dot::after { animation: none; display: none; } }
 </style>

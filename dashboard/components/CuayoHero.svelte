@@ -15,7 +15,7 @@
 	};
 </script>
 
-<section class="hero">
+<section class="hero cuayo-reveal">
 	<svg class="cloud" viewBox="0 0 640 360" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
 		<defs>
 			<radialGradient id="cuayo-glow" cx="50%" cy="50%" r="50%">

@@ -165,7 +165,7 @@ limit 1
     <div class="cuayo-temp-main">
       <span class="cuayo-thermo"><CuayoIcon name="thermo" size={26} /></span>
       <div>
-        <div class="cuayo-bignum">{V.headline.mae_c.toFixed(2)} °C</div>
+        <div class="cuayo-bignum"><CuayoCount value={V.headline.mae_c} decimals={2} suffix=" °C" /></div>
         <div class="cuayo-temp-text"><En inline>BMKG runs {Math.abs(V.headline.bias_c).toFixed(2)} °C {V.headline.bias_c < 0 ? 'cooler' : 'warmer'} than reanalysis. A naive "same as yesterday" guess is off by {V.headline.persistence_mae_c.toFixed(2)} °C, so BMKG's skill is</En><Id inline>Prakiraan BMKG {Math.abs(V.headline.bias_c).toFixed(2)} °C {V.headline.bias_c < 0 ? 'lebih dingin' : 'lebih hangat'} daripada reanalisis. Tebakan naif "sama seperti kemarin" meleset {V.headline.persistence_mae_c.toFixed(2)} °C, jadi skill BMKG</Id> <b style="color:{V.headline.skill < 0 ? 'var(--warning)' : 'var(--positive)'}">{V.headline.skill > 0 ? '+' : '−'}{Math.abs(Math.round(V.headline.skill * 100))}%</b>.</div>
       </div>
     </div>
@@ -179,7 +179,7 @@ limit 1
     </div>
     <div class="cuayo-lead-side">
       <div class="cuayo-muted">{$tr('Mean absolute error', 'Galat absolut rata-rata')}</div>
-      <div class="cuayo-midnum">{V.all.mae_c.toFixed(2)} °C</div>
+      <div class="cuayo-midnum"><CuayoCount value={V.all.mae_c} decimals={2} suffix=" °C" /></div>
       <div class="cuayo-muted" style="font-size:12.5px">{$tr(`all lead times · ${V.all.scored_hours.toLocaleString('en')} hours scored`, `semua jarak waktu · ${V.all.scored_hours.toLocaleString('en')} jam dinilai`)}</div>
     </div>
   </div>

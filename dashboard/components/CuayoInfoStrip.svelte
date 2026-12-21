@@ -4,7 +4,7 @@
 	export let items = []; // [{ icon, label, value }]
 </script>
 
-<div class="strip">
+<div class="strip cuayo-reveal">
 	{#each items as it}
 		<div class="item">
 			<span class="ic"><CuayoIcon name={it.icon} size={19} /></span>

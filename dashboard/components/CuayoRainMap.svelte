@@ -57,6 +57,7 @@
 			const isSel = r.city === sel;
 			const m = L.circleMarker([r.lat, r.lon], {
 				radius: isSel ? 11 : 8, color: isSel ? '#ffffff' : 'rgba(8,20,37,0.55)', weight: isSel ? 3 : 1.5,
+				className: isSel ? 'cuayo-map-sel' : 'cuayo-map-dot',
 				fillColor: color(r.weather), fillOpacity: 0.95
 			})
 				.bindTooltip(`<b>${r.location_name}</b> · ${shortCity(r.city)}<br>${wx(r)}${r.temperature_c == null ? '' : ' · ' + Math.round(r.temperature_c) + '°'}`, { direction: 'top', offset: [0, -6] })
@@ -129,6 +130,9 @@
 	.zoom { position: absolute; right: 8px; top: 8px; z-index: 500; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; border: 1px solid var(--glass-border); }
 	.zoom button { display: grid; place-items: center; width: 28px; height: 28px; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-heading); }
 	.zoom button + button { border-top: 1px solid var(--glass-border); }
+	.map :global(.cuayo-map-sel) { animation: cuayo-map-pulse 1.8s ease-in-out infinite; }
+	@keyframes cuayo-map-pulse { 0%, 100% { stroke-width: 3px; stroke-opacity: 1; } 50% { stroke-width: 8px; stroke-opacity: 0.45; } }
+	@media (prefers-reduced-motion: reduce) { .map :global(.cuayo-map-sel) { animation: none; } }
 	.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--base-content-muted); }
 	.legend span { display: flex; align-items: center; gap: 5px; }
 	.legend i { width: 9px; height: 9px; border-radius: 9999px; display: inline-block; }
