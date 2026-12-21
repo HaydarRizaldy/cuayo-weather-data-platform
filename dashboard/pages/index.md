@@ -5,7 +5,42 @@ hide_title: true
 
 <script>
 	import { tr, idDate, lang } from '../components/i18n.js';
+	import { scope } from '../components/place-store.js';
 	const num = (x) => Number(x ?? 0).toLocaleString('en');
+
+	// Place focus: the queries below return per-place sums; this adds them up for the focused
+	// place ($scope, from /?place=) or for all places. Weighted exactly like the old SQL.
+	const sum = (rows, k) => rows.reduce((a, x) => a + Number(x[k] ?? 0), 0);
+	const div = (a, b) => (b ? a / b : null);
+	function view(lead, daily, cov, sel) {
+		const L = sel ? lead.filter((x) => x.city === sel) : [...lead];
+		const L0 = L.filter((x) => x.lead_bucket === '0-24h');
+		const n0 = sum(L0, 'n');
+		const headline = {
+			scored_hours: n0,
+			mae_c: div(sum(L0, 'abs_sum'), n0),
+			bias_c: div(sum(L0, 'bias_sum'), n0),
+			persistence_mae_c: div(sum(L0, 'skill_p'), sum(L0, 'skill_n')),
+			skill: sum(L0, 'skill_p') ? 1 - sum(L0, 'skill_b') / sum(L0, 'skill_p') : null
+		};
+		const by_lead = ['0-24h', '24-48h', '48-72h'].map((b) => {
+			const R = L.filter((x) => x.lead_bucket === b), n = sum(R, 'n');
+			return n ? { lead_bucket: b, scored_hours: n, mae_c: sum(R, 'abs_sum') / n } : null;
+		}).filter(Boolean);
+		const all = { mae_c: div(sum(L, 'abs_sum'), sum(L, 'n')), scored_hours: sum(L, 'n') };
+		const hits = sum(L0, 'hits'), misses = sum(L0, 'misses'), fa = sum(L0, 'fa'), cn = sum(L0, 'cn');
+		const rain = { hits, misses, false_alarms: fa, correct_dry: cn, hit_rate: div(hits, hits + misses), false_alarm_ratio: div(fa, hits + fa) };
+		const D = sel ? daily.filter((x) => x.city === sel) : [...daily];
+		const days = [...new Set(D.map((x) => x.valid_date))].sort().map((d) => {
+			const R = D.filter((x) => x.valid_date === d);
+			const h = sum(R, 'hits'), m = sum(R, 'misses'), f = sum(R, 'fa');
+			return { day_label: R[0].day_label, valid_date: d, bmkg_mae: div(sum(R, 'skill_b'), sum(R, 'skill_n')),
+				naive_mae: div(sum(R, 'skill_p'), sum(R, 'skill_n')), hit_rate: div(h, h + m), false_alarm_ratio: div(f, h + f), n: sum(R, 'n') };
+		});
+		const C = sel ? cov.filter((x) => x.city === sel) : null;
+		const coverage = C ? { forecast_hours: sum(C, 'forecast_hours'), matched: sum(C, 'matched'), issues: Math.max(0, ...C.map((x) => Number(x.issues))) } : null;
+		return { headline, by_lead, all, rain, days, coverage };
+	}
 </script>
 
 <!-- Overview: hero + latest quake, info strip,
@@ -16,41 +51,28 @@ hide_title: true
 select * from cuayo.data_status
 ```
 
-```sql headline
-select
-    sum(n_pairs) as scored_hours,
-    count(distinct valid_date) as days,
-    sum(temperature_mae_c * n_pairs) / sum(n_pairs) as mae_c,
-    sum(temperature_bias_c * n_pairs) / sum(n_pairs) as bias_c,
-    sum(skill_persistence_abs_error_sum_c) / nullif(sum(skill_n), 0) as persistence_mae_c,
-    1 - sum(skill_bmkg_abs_error_sum_c) / nullif(sum(skill_persistence_abs_error_sum_c), 0) as skill
+```sql city_lead
+-- Per place and lead bucket: sums only, so the page can add them up for one place or all.
+select city, lead_bucket,
+    sum(n_pairs) as n,
+    sum(temperature_mae_c * n_pairs) as abs_sum,
+    sum(temperature_bias_c * n_pairs) as bias_sum,
+    sum(skill_n) as skill_n,
+    sum(skill_bmkg_abs_error_sum_c) as skill_b,
+    sum(skill_persistence_abs_error_sum_c) as skill_p,
+    sum(rain_hits) as hits, sum(rain_misses) as misses,
+    sum(rain_false_alarms) as fa, sum(rain_correct_negatives) as cn
 from cuayo.accuracy_daily
-where not _placeholder and is_active and lead_bucket = '0-24h'
+where not _placeholder and is_active
+group by 1, 2
 ```
 
-```sql by_lead
-select lead_bucket, sum(n_pairs) as scored_hours,
-    sum(temperature_mae_c * n_pairs) / sum(n_pairs) as mae_c
-from cuayo.accuracy_daily
+```sql city_coverage
+select city, sum(forecast_hours) as forecast_hours, sum(matched) as matched,
+    count(distinct issued_at) as issues
+from cuayo.match_coverage
 where not _placeholder and is_active
 group by 1
-```
-
-```sql lead_all
-select sum(temperature_mae_c * n_pairs) / sum(n_pairs) as mae_c, sum(n_pairs) as scored_hours
-from cuayo.accuracy_daily
-where not _placeholder and is_active
-```
-
-```sql rain_headline
-select
-    sum(rain_hits) as hits, sum(rain_misses) as misses,
-    sum(rain_false_alarms) as false_alarms, sum(rain_correct_negatives) as correct_dry,
-    sum(rain_hits)::double / nullif(sum(rain_hits) + sum(rain_misses), 0) as hit_rate,
-    sum(rain_false_alarms)::double / nullif(sum(rain_hits) + sum(rain_false_alarms), 0) as false_alarm_ratio,
-    sum(rain_hits) + sum(rain_misses) as rain_hours
-from cuayo.accuracy_daily
-where not _placeholder and is_active and lead_bucket = '0-24h'
 ```
 
 ```sql health
@@ -76,21 +98,20 @@ select
     (select coalesce(sum(quarantined), 0) from days) as quarantined_2d
 ```
 
-```sql daily_trend
--- One point per forecast day, 0–24 h ahead. BMKG and the naive guess are compared on the
--- same hours (the skill sample), so the two lines are like for like.
-select
+```sql city_daily
+-- Per place and forecast day, 0–24 h ahead (sums). BMKG and the naive guess are compared on
+-- the same hours (the skill sample), so the two lines are like for like.
+select city, valid_date,
     strftime(strptime(valid_date, '%Y-%m-%d'), '%-d %b') as day_label,
-    valid_date,
-    sum(skill_bmkg_abs_error_sum_c) / nullif(sum(skill_n), 0) as bmkg_mae,
-    sum(skill_persistence_abs_error_sum_c) / nullif(sum(skill_n), 0) as naive_mae,
-    sum(rain_hits)::double / nullif(sum(rain_hits) + sum(rain_misses), 0) as hit_rate,
-    sum(rain_false_alarms)::double / nullif(sum(rain_hits) + sum(rain_false_alarms), 0) as false_alarm_ratio,
+    sum(skill_n) as skill_n,
+    sum(skill_bmkg_abs_error_sum_c) as skill_b,
+    sum(skill_persistence_abs_error_sum_c) as skill_p,
+    sum(rain_hits) as hits, sum(rain_misses) as misses, sum(rain_false_alarms) as fa,
     sum(n_pairs) as n
 from cuayo.accuracy_daily
 where not _placeholder and is_active and lead_bucket = '0-24h'
-group by valid_date
-order by valid_date
+group by 1, 2
+order by 2
 ```
 
 ```sql place_rank
@@ -129,7 +150,11 @@ limit 1
   { icon: 'info', label: $tr('Collection', 'Pengumpulan'), value: $tr('Hourly · 20 places', 'Tiap jam · 20 tempat') }
 ]} />
 
-{#if headline.length > 0 && headline[0].scored_hours > 0}
+<CuayoScopeBar />
+
+{#each [view(city_lead, city_daily, city_coverage, $scope)] as V}
+
+{#if V.headline.scored_hours > 0}
 
 <div class="cuayo-grid two">
   <div class="cuayo-card cuayo-hero cuayo-temp">
@@ -140,8 +165,8 @@ limit 1
     <div class="cuayo-temp-main">
       <span class="cuayo-thermo"><CuayoIcon name="thermo" size={26} /></span>
       <div>
-        <div class="cuayo-bignum">{headline[0].mae_c.toFixed(2)} °C</div>
-        <div class="cuayo-temp-text"><En inline>BMKG runs {Math.abs(headline[0].bias_c).toFixed(2)} °C {headline[0].bias_c < 0 ? 'cooler' : 'warmer'} than reanalysis. A naive "same as yesterday" guess is off by {headline[0].persistence_mae_c.toFixed(2)} °C, so BMKG's skill is</En><Id inline>Prakiraan BMKG {Math.abs(headline[0].bias_c).toFixed(2)} °C {headline[0].bias_c < 0 ? 'lebih dingin' : 'lebih hangat'} daripada reanalisis. Tebakan naif "sama seperti kemarin" meleset {headline[0].persistence_mae_c.toFixed(2)} °C, jadi skill BMKG</Id> <b style="color:{headline[0].skill < 0 ? 'var(--warning)' : 'var(--positive)'}">{headline[0].skill > 0 ? '+' : '−'}{Math.abs(Math.round(headline[0].skill * 100))}%</b>.</div>
+        <div class="cuayo-bignum">{V.headline.mae_c.toFixed(2)} °C</div>
+        <div class="cuayo-temp-text"><En inline>BMKG runs {Math.abs(V.headline.bias_c).toFixed(2)} °C {V.headline.bias_c < 0 ? 'cooler' : 'warmer'} than reanalysis. A naive "same as yesterday" guess is off by {V.headline.persistence_mae_c.toFixed(2)} °C, so BMKG's skill is</En><Id inline>Prakiraan BMKG {Math.abs(V.headline.bias_c).toFixed(2)} °C {V.headline.bias_c < 0 ? 'lebih dingin' : 'lebih hangat'} daripada reanalisis. Tebakan naif "sama seperti kemarin" meleset {V.headline.persistence_mae_c.toFixed(2)} °C, jadi skill BMKG</Id> <b style="color:{V.headline.skill < 0 ? 'var(--warning)' : 'var(--positive)'}">{V.headline.skill > 0 ? '+' : '−'}{Math.abs(Math.round(V.headline.skill * 100))}%</b>.</div>
       </div>
     </div>
     <svg class="cuayo-wave" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 C60 30 110 54 170 44 S290 18 340 30 S390 40 400 36 V60 H0Z" /><path class="line" d="M0 42 C60 30 110 54 170 44 S290 18 340 30 S390 40 400 36" /></svg>
@@ -149,13 +174,13 @@ limit 1
   <div class="cuayo-card cuayo-lead">
     <div>
       <div class="cuayo-card-title" style="margin-bottom:16px">{$tr('Error by lead time', 'Galat menurut jarak waktu')}</div>
-      <CuayoLeadBars data={by_lead} max={2} />
-      <p class="cuayo-foot">{#if by_lead.filter(r => r.mae_c != null).length == 3 && Math.max(...by_lead.map(r => r.mae_c)) - Math.min(...by_lead.map(r => r.mae_c)) < 0.05}{$tr("Error usually grows the further ahead a forecast is; so far BMKG's 3-day forecasts score about the same as next-day ones.", 'Galat biasanya membesar makin jauh jarak prakiraannya; sejauh ini prakiraan 3 hari BMKG sama baiknya dengan prakiraan esok hari.')}{:else}{$tr('Error should grow the further ahead BMKG forecasts.', 'Galat semestinya membesar makin jauh BMKG memprakirakan.')}{/if}</p>
+      <CuayoLeadBars data={V.by_lead} max={2} />
+      <p class="cuayo-foot">{#if V.by_lead.length == 3 && Math.max(...V.by_lead.map(r => r.mae_c)) - Math.min(...V.by_lead.map(r => r.mae_c)) < 0.05}{$tr("Error usually grows the further ahead a forecast is; so far BMKG's 3-day forecasts score about the same as next-day ones.", 'Galat biasanya membesar makin jauh jarak prakiraannya; sejauh ini prakiraan 3 hari BMKG sama baiknya dengan prakiraan esok hari.')}{:else}{$tr('Error should grow the further ahead BMKG forecasts.', 'Galat semestinya membesar makin jauh BMKG memprakirakan.')}{/if}</p>
     </div>
     <div class="cuayo-lead-side">
       <div class="cuayo-muted">{$tr('Mean absolute error', 'Galat absolut rata-rata')}</div>
-      <div class="cuayo-midnum">{lead_all[0].mae_c.toFixed(2)} °C</div>
-      <div class="cuayo-muted" style="font-size:12.5px">{$tr(`all lead times · ${lead_all[0].scored_hours.toLocaleString('en')} hours scored`, `semua jarak waktu · ${lead_all[0].scored_hours.toLocaleString('en')} jam dinilai`)}</div>
+      <div class="cuayo-midnum">{V.all.mae_c.toFixed(2)} °C</div>
+      <div class="cuayo-muted" style="font-size:12.5px">{$tr(`all lead times · ${V.all.scored_hours.toLocaleString('en')} hours scored`, `semua jarak waktu · ${V.all.scored_hours.toLocaleString('en')} jam dinilai`)}</div>
     </div>
   </div>
 </div>
@@ -163,13 +188,17 @@ limit 1
 <div class="cuayo-section"><h2><En inline>Highlights</En><Id inline>Sorotan</Id></h2><a href="/accuracy">{$tr('View details →', 'Lihat detail →')}</a></div>
 
 <div class="cuayo-grid six">
-  <CuayoStat icon="bars" title={$tr('Forecast hours collected', 'Jam prakiraan terkumpul')} value={status[0].forecast_hours} caption={$tr(`${status[0].forecast_issues} BMKG forecast issues`, `${status[0].forecast_issues} rilis prakiraan BMKG`)} />
-  <CuayoStat icon="layers" title={$tr('Forecast hours scored', 'Jam prakiraan dinilai')} value={status[0].matched_pairs} caption={$tr('the rest await reanalysis', 'sisanya menunggu reanalisis')} />
-  <CuayoStat icon="rain" title={$tr('Rain hit rate (0–24 h)', 'Hujan terdeteksi (0–24 jam)')} value={rain_headline[0].hit_rate} percent caption={$tr(`${rain_headline[0].hits} hits · ${rain_headline[0].misses} misses`, `${rain_headline[0].hits} tepat · ${rain_headline[0].misses} terlewat`)} />
-  <CuayoStat icon="alert" title={$tr('Rain false alarms (0–24 h)', 'Alarm palsu hujan (0–24 jam)')} value={rain_headline[0].false_alarm_ratio} percent caption={$tr(`${rain_headline[0].false_alarms} false alarms · ${rain_headline[0].correct_dry} correct dry`, `${rain_headline[0].false_alarms} alarm palsu · ${rain_headline[0].correct_dry} kering tepat`)} />
-  <CuayoStat icon="bell" title={$tr('Rainfall not reported', 'Curah hujan tidak dilaporkan')} value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 ? 'warning' : 'default'} caption={$tr(`${health[0].rain_missing_day}; alert above 60%`, `${idDate(health[0].rain_missing_day)}; peringatan di atas 60%`)} />
-  <CuayoStat icon="shield" title={$tr('Collection health', 'Kesehatan pengumpulan')} value={health[0].failed_2d} suffix={$tr(' failed', ' gagal')} caption={$tr(`${health[0].quarantined_2d} quarantined, last 2 days`, `${health[0].quarantined_2d} dikarantina, 2 hari terakhir`)} dot={health[0].failed_2d > 0 ? 'negative' : health[0].quarantined_2d > 0 ? 'warning' : 'positive'} />
+  <CuayoStat icon="bars" title={$tr('Forecast hours collected', 'Jam prakiraan terkumpul')} value={V.coverage ? V.coverage.forecast_hours : status[0].forecast_hours} caption={$tr(`${V.coverage ? V.coverage.issues : status[0].forecast_issues} BMKG forecast issues`, `${V.coverage ? V.coverage.issues : status[0].forecast_issues} rilis prakiraan BMKG`)} />
+  <CuayoStat icon="layers" title={$tr('Forecast hours scored', 'Jam prakiraan dinilai')} value={V.coverage ? V.coverage.matched : status[0].matched_pairs} caption={$tr('the rest await reanalysis', 'sisanya menunggu reanalisis')} />
+  <CuayoStat icon="rain" title={$tr('Rain hit rate (0–24 h)', 'Hujan terdeteksi (0–24 jam)')} value={V.rain.hit_rate} percent caption={$tr(`${V.rain.hits} hits · ${V.rain.misses} misses`, `${V.rain.hits} tepat · ${V.rain.misses} terlewat`)} />
+  <CuayoStat icon="alert" title={$tr('Rain false alarms (0–24 h)', 'Alarm palsu hujan (0–24 jam)')} value={V.rain.false_alarm_ratio} percent caption={$tr(`${V.rain.false_alarms} false alarms · ${V.rain.correct_dry} correct dry`, `${V.rain.false_alarms} alarm palsu · ${V.rain.correct_dry} kering tepat`)} />
+  <CuayoStat icon="bell" title={$tr('Rainfall not reported', 'Curah hujan tidak dilaporkan')} value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 ? 'warning' : 'default'} caption={$tr(`${health[0].rain_missing_day}; alert above 60%`, `${idDate(health[0].rain_missing_day)}; peringatan di atas 60%`) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} />
+  <CuayoStat icon="shield" title={$tr('Collection health', 'Kesehatan pengumpulan')} value={health[0].failed_2d} suffix={$tr(' failed', ' gagal')} caption={$tr(`${health[0].quarantined_2d} quarantined, last 2 days`, `${health[0].quarantined_2d} dikarantina, 2 hari terakhir`) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} dot={health[0].failed_2d > 0 ? 'negative' : health[0].quarantined_2d > 0 ? 'warning' : 'positive'} />
 </div>
+
+{:else}
+
+<Alert status=info><En inline>No scored hours for this place yet. Scores appear once reanalysis covers its forecast hours.</En><Id inline>Belum ada jam yang dinilai untuk tempat ini. Skor muncul setelah reanalisis mencakup jam prakiraannya.</Id></Alert>
 
 {/if}
 
@@ -179,9 +208,11 @@ limit 1
 </div>
 
 <div class="cuayo-grid split cuayo-mt">
-  <CuayoTrend data={daily_trend} />
-  <CuayoRank data={place_rank} />
+  <CuayoTrend data={V.days} />
+  <CuayoRank data={place_rank} selected={$scope} />
 </div>
+
+{/each}
 
 {#if status[0].matched_pairs == 0}
 

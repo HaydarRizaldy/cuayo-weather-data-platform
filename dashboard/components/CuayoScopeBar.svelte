@@ -1,0 +1,61 @@
+<!-- Overview focus bar: which place the scores below are for, a picker, and "show all". -->
+<script>
+	import CuayoIcon from './CuayoIcon.svelte';
+	import { PLACES, shortCity } from './places.js';
+	import { scope, setScope } from './place-store.js';
+	import { tr } from './i18n.js';
+	$: cur = PLACES.find((p) => p.city === $scope);
+</script>
+
+<div class="bar" class:focused={cur}>
+	<span class="ic"><CuayoIcon name={cur ? 'pin' : 'layers'} size={18} /></span>
+	<div class="txt">
+		{#if cur}
+			<span class="k">{$tr('Showing one place', 'Menampilkan satu tempat')}</span>
+			<b>{cur.location}, {shortCity(cur.city)}</b>
+		{:else}
+			<span class="k">{$tr('Showing', 'Menampilkan')}</span>
+			<b>{$tr('All 20 places', 'Semua 20 tempat')}</b>
+		{/if}
+	</div>
+	<label class="pick">
+		<span class="sr-only">{$tr('Focus on a place', 'Fokus pada satu tempat')}</span>
+		<select value={$scope ?? ''} on:change={(e) => setScope(e.currentTarget.value || null)}>
+			<option value="">{$tr('All 20 places', 'Semua 20 tempat')}</option>
+			{#each PLACES as p}<option value={p.city}>{p.location} · {shortCity(p.city)}</option>{/each}
+		</select>
+		<span>{cur ? $tr('Change place', 'Ganti tempat') : $tr('Focus on a place', 'Pilih satu tempat')}</span>
+		<CuayoIcon name="chevdown" size={15} />
+	</label>
+	{#if cur}
+		<button type="button" class="all" on:click={() => setScope(null)}>{$tr('Show all places', 'Tampilkan semua')} ✕</button>
+	{/if}
+</div>
+
+<style>
+	.bar {
+		display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px;
+		border-radius: 14px; border: 1px solid var(--base-300); background: var(--card);
+		transition: border-color 160ms ease-out, background 160ms ease-out;
+	}
+	.bar.focused {
+		border-color: color-mix(in srgb, var(--primary) 55%, var(--base-300));
+		background: color-mix(in srgb, var(--primary) 9%, var(--card));
+	}
+	.ic { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--primary); background: color-mix(in srgb, var(--primary) 14%, var(--base-200)); }
+	.txt { display: flex; flex-direction: column; flex: 1; min-width: 160px; line-height: 1.3; }
+	.k { font-size: 12.5px; color: var(--base-content-muted); }
+	b { color: var(--base-heading); font-size: 15.5px; font-family: 'Plus Jakarta Sans', Inter, sans-serif; }
+	.pick {
+		position: relative; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
+		border-radius: 9px; border: 1px solid var(--base-300); background: var(--card); color: var(--base-content); font-size: 13.5px; cursor: pointer;
+	}
+	.pick:focus-within { border-color: var(--primary); }
+	.pick select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
+	.all {
+		height: 34px; padding: 0 12px; border-radius: 9px; font-size: 13.5px; font-weight: 600;
+		color: var(--primary); border: 1px solid color-mix(in srgb, var(--primary) 45%, var(--base-300)); background: transparent;
+	}
+	.all:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+	@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+</style>

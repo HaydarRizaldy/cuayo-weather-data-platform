@@ -23,10 +23,13 @@
 	export let icon = null;      // CuayoIcon name, shown left of the title
 
 	const n = tweened(0, { duration: 900, easing: cubicOut });
+	let mounted = false;
+	let reduce = false;
 	onMount(() => {
-		const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-		n.set(Number(value ?? 0) * (percent ? 100 : 1), { duration: reduce ? 0 : 900 });
+		reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+		mounted = true;
 	});
+	$: if (mounted) n.set(Number(value ?? 0) * (percent ? 100 : 1), { duration: reduce ? 0 : 700 });
 	$: fmt = (x) => {
 		const s = Math.abs(x).toLocaleString('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 		const sign = x < 0 ? '−' : signed && x > 0 ? '+' : '';

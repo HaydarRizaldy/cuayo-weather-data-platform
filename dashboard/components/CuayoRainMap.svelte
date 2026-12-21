@@ -5,7 +5,7 @@
 	import 'leaflet/dist/leaflet.css';
 	import { onMount, onDestroy } from 'svelte';
 	import CuayoIcon from './CuayoIcon.svelte';
-	import { place, startPlace } from './place-store.js';
+	import { place, startPlace, setScope as focusPlace } from './place-store.js';
 	import { RAIN_CLASSES, rainClass } from './weather.js';
 	import { shortCity } from './places.js';
 	import { lang, tr } from './i18n.js';
@@ -60,7 +60,7 @@
 				fillColor: color(r.weather), fillOpacity: 0.95
 			})
 				.bindTooltip(`<b>${r.location_name}</b> · ${shortCity(r.city)}<br>${wx(r)}${r.temperature_c == null ? '' : ' · ' + Math.round(r.temperature_c) + '°'}`, { direction: 'top', offset: [0, -6] })
-				.on('click', => place.set(r.city))
+				.on('click', => focusPlace(r.city))
 				.addTo(layer);
 			markers[r.city] = m;
 		}

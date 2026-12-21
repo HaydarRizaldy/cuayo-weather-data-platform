@@ -6,7 +6,7 @@
 	import { onMount } from 'svelte';
 	import CuayoIcon from './CuayoIcon.svelte';
 	import { PLACES, shortCity } from './places.js';
-	import { place, startPlace } from './place-store.js';
+	import { place, startPlace, setScope } from './place-store.js';
 	import { weatherKind, splitLocal } from './weather.js';
 	import { lang, tr } from './i18n.js';
 
@@ -38,7 +38,7 @@
 			<span class="place">{current ? `${current.location}, ${shortCity(current.city)}` : shortCity($place)}</span></h2>
 		<label class="pick">
 			<span class="sr-only">{$tr('Change location', 'Ganti lokasi')}</span>
-			<select bind:value={$place}>
+			<select value={$place} on:change={(e) => setScope(e.currentTarget.value)}>
 				{#each PLACES as p}<option value={p.city}>{p.location} · {shortCity(p.city)}</option>{/each}
 			</select>
 			<span class="pick-label">{$tr('Change location', 'Ganti lokasi')}</span>

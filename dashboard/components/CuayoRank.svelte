@@ -8,10 +8,18 @@
 	export let data = []; // rows: city, mae_c, n
 	export let minHours = 100;
 	export let top = 3;
+	export let selected = null; // city to highlight (Overview place focus)
 	let ready = false;
 	onMount(() => requestAnimationFrame(() => (ready = true)));
 	$: rows = [...data].filter((r) => r.mae_c != null).sort((a, b) => a.mae_c - b.mae_c).map((r, i) => ({ ...r, rank: i + 1 }));
-	$: shown = rows.length > top + 1 ? [...rows.slice(0, top), null, rows[rows.length - 1]] : rows;
+	// top 3 … worst; a focused place outside those is shown in place of the gap
+	$: shown = (() => {
+		if (rows.length <= top + 1) return rows;
+		const sel = rows.find((r) => r.city === selected);
+		const head = rows.slice(0, top), last = rows[rows.length - 1];
+		if (!sel || sel.rank <= top || sel === last) return [...head, null, last];
+		return [...head, ...(sel.rank > top + 1 ? [null] : []), sel, ...(sel.rank < rows.length - 1 ? [null] : []), last];
+	})();
 	$: max = Math.max(0.5, ...rows.map((r) => r.mae_c)) * 1.1;
 	$: minN = rows.length ? Math.min(...rows.map((r) => r.n)) : 0;
 	$: provisional = minN < minHours;
@@ -27,7 +35,7 @@
 		<ol>
 			{#each shown as r}
 				{#if r}
-					<li>
+					<li class:sel={r.city === selected}>
 						<span class="n">{r.rank}</span>
 						<span class="c" title={r.city}>{shortCity(r.city)}</span>
 						<span class="track"><span class="bar" style="width: {ready ? (r.mae_c / max) * 100 : 0}%"></span></span>
@@ -58,6 +66,9 @@
 		background: var(--base-200); color: var(--base-content); font-variant-numeric: tabular-nums;
 	}
 	li.gap .n { background: none; color: var(--base-content-muted); }
+	li.sel { margin: -5px -8px; padding: 5px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary) 12%, transparent); }
+	li.sel .n { background: var(--primary); color: var(--primary-content); }
+	li.sel .c { font-weight: 700; }
 	li.gap { margin: -6px 0; }
 	.c { color: var(--base-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.track { height: 14px; border-radius: 6px; background: var(--base-200); overflow: hidden; }

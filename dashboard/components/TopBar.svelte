@@ -8,7 +8,7 @@
 	import { onMount, tick } from 'svelte';
 	import CuayoIcon from './CuayoIcon.svelte';
 	import { PLACES, shortCity } from './places.js';
-	import { place, startPlace } from './place-store.js';
+	import { startPlace, setScope, syncScopeFromUrl } from './place-store.js';
 	import { lang, tr, setLang } from './i18n.js';
 	import { afterNavigate } from '$app/navigation';
 
@@ -23,7 +23,7 @@
 
 	// Browser tab title follows the language (Evidence sets it from the English frontmatter)
 	let navTick = 0;
-	afterNavigate(() => (navTick += 1));
+	afterNavigate(() => { navTick += 1; syncScopeFromUrl(); });
 	$: if (typeof document !== 'undefined') {
 		navTick;
 		const cur = LINKS.find((l) => isActive(l.href, path));
@@ -82,8 +82,8 @@
 		q = '';
 		input?.blur();
 		if (r.kind === 'place') {
-			place.set(r.p.city);
-			goto('/#next-hours');
+			// Focus the whole Overview on this place and show it from the top
+			setScope(r.p.city).then(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
 		} else goto(r.href);
 	}
 	function onInputKey(e) {

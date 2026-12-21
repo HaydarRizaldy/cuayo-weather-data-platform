@@ -7,8 +7,12 @@ import { writable, derived } from 'svelte/store';
 const KEY = 'cuayo.lang';
 const initial = typeof document !== 'undefined' && document.documentElement.lang === 'id' ? 'id' : 'en';
 
-export const lang = writable(initial);
-export const tr = derived(lang, (l) => (en, id) => (l === 'id' ? id : en));
+// One store even if this module is loaded twice (Evidence loads auto-imported components
+// from dashboard/components, pages/layout from its template copy).
+const G = (globalThis.__cuayoLang ??= { lang: writable(initial) });
+G.tr ??= derived(G.lang, (l) => (en, id) => (l === 'id' ? id : en));
+export const lang = G.lang;
+export const tr = G.tr;
 
 export function setLang(l) {
 	l = l === 'id' ? 'id' : 'en';
@@ -29,4 +33,5 @@ export function idDate(s) {
 		.replace(/\b(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\b/g, (m) => DAYS[m])
 		.replace(/\b(January|February|March|April|June|July|August|September|October|November|December|May|Aug|Oct|Dec)\b/g, (m) => MONTHS[m]);
 }
-export const localDate = derived(lang, (l) => (s) => (l === 'id' ? idDate(s) : s));
+G.localDate ??= derived(G.lang, (l) => (s) => (l === 'id' ? idDate(s) : s));
+export const localDate = G.localDate;
