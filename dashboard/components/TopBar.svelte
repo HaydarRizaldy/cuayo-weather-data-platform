@@ -175,9 +175,10 @@
 <style>
 	.cuayo-topbar {
 		position: sticky; top: 0; z-index: 1000;
-		background: color-mix(in srgb, var(--base-100) 86%, transparent);
-		backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
-		border-bottom: 1px solid var(--base-300);
+		background: var(--glass-bar);
+		backdrop-filter: blur(20px) saturate(160%); -webkit-backdrop-filter: blur(20px) saturate(160%);
+		border-bottom: 1px solid var(--glass-border);
+		box-shadow: 0 1px 0 var(--glass-highlight) inset;
 	}
 	.cuayo-topbar-inner {
 		max-width: 1200px; margin: 0 auto; height: 64px;
@@ -209,7 +210,7 @@
 	.search-btn { display: none; }
 	.search-box {
 		display: flex; align-items: center; gap: 8px; width: 228px; height: 38px; padding: 0 8px 0 12px;
-		border-radius: 10px; border: 1px solid var(--base-300); background: var(--card);
+		border-radius: 10px; border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 		color: var(--base-content-muted); cursor: text; transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
 	}
 	.search-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
@@ -221,12 +222,12 @@
 	.search-box input::-webkit-search-cancel-button { display: none; }
 	kbd {
 		font-family: Inter, sans-serif; font-size: 11px; padding: 2px 6px; border-radius: 6px;
-		border: 1px solid var(--base-300); color: var(--base-content-muted); background: var(--base-200);
+		border: 1px solid var(--glass-border); color: var(--base-content-muted); background: var(--base-200);
 	}
 	.results {
 		position: absolute; right: 0; top: 44px; width: 320px; max-height: 380px; overflow: auto; z-index: 50;
 		list-style: none; margin: 0; padding: 6px; border-radius: 12px;
-		background: var(--card); border: 1px solid var(--base-300);
+		background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border);
 		box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.45);
 	}
 	.results li {
@@ -240,7 +241,7 @@
 
 	.cuayo-toggle {
 		display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 9999px;
-		border: 1px solid var(--base-300); background: var(--card);
+		border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 	}
 	.cuayo-toggle button {
 		display: grid; place-items: center; width: 32px; height: 28px; border-radius: 9999px;
@@ -257,7 +258,7 @@
 		.cuayo-topbar-inner { gap: 10px; padding: 0 16px; }
 		.search-btn {
 			display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
-			border: 1px solid var(--base-300); background: var(--card); color: var(--base-content-muted);
+			border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-content-muted);
 		}
 		.search-box { display: none; }
 		.cuayo-search.open { position: static; }

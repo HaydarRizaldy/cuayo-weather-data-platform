@@ -75,9 +75,11 @@
 		display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; align-items: end;
 		min-height: 300px; margin: 8px 0 18px; padding: 28px 28px 28px 26px; border-radius: 22px;
 		background:
-			radial-gradient(90% 120% at 80% 10%, color-mix(in srgb, var(--primary) 18%, transparent), transparent 60%),
-			linear-gradient(180deg, color-mix(in srgb, var(--primary) 8%, var(--base-100)), var(--base-100));
-		border: 1px solid var(--base-300);
+			radial-gradient(90% 120% at 80% 10%, color-mix(in srgb, var(--primary) 16%, transparent), transparent 60%),
+			var(--glass);
+		backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+		border: 1px solid var(--glass-border);
+		box-shadow: var(--glass-shadow);
 	}
 	:global(html[data-theme='dark']) .hero {
 		--hero-glow: #60a5fa;
@@ -85,7 +87,7 @@
 		--hero-cloud-bottom: #34486a;
 		background:
 			radial-gradient(90% 120% at 70% 0%, rgb(59 130 246 / 0.22), transparent 60%),
-			linear-gradient(180deg, #0c1a30, #081425);
+			var(--glass);
 	}
 	.cloud { position: absolute; z-index: -1; right: 6%; top: -6%; width: 62%; height: 115%; opacity: 0.95; }
 	:global(html[data-theme='dark']) .cloud { opacity: 0.8; }
@@ -114,8 +116,8 @@
 
 	.quake {
 		display: block; padding: 18px 20px; border-radius: 16px; text-decoration: none !important;
-		background: color-mix(in srgb, var(--card) 78%, transparent); border: 1px solid var(--base-300);
-		backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+		background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+		backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 		transition: transform 160ms ease-out, border-color 160ms ease-out;
 	}
 	.quake:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--primary) 45%, var(--base-300)); }

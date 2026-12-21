@@ -113,7 +113,7 @@
 	.tr:hover { transform: none; }
 	.head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
 	.title { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 700; font-size: 17px; color: var(--base-heading); }
-	.seg { display: flex; gap: 2px; padding: 3px; border-radius: 9999px; border: 1px solid var(--base-300); background: var(--base-200); }
+	.seg { display: flex; gap: 2px; padding: 3px; border-radius: 9999px; border: 1px solid var(--glass-border); background: var(--base-200); }
 	.seg button { font-size: 12.5px; padding: 4px 11px; border-radius: 9999px; color: var(--base-content-muted); white-space: nowrap; }
 	.seg button.on { background: var(--primary); color: var(--primary-content); font-weight: 600; }
 	.plot { position: relative; width: 100%; }
@@ -126,7 +126,7 @@
 	.tip {
 		position: absolute; top: 0; transform: translateX(-50%); pointer-events: none; z-index: 2;
 		padding: 8px 10px; border-radius: 10px; font-size: 12.5px; white-space: nowrap;
-		background: var(--card); border: 1px solid var(--base-300); box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.5); color: var(--base-content);
+		background: var(--glass-strong); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); border: 1px solid var(--glass-border); box-shadow: 0 10px 24px -12px rgb(0 0 0 / 0.5); color: var(--base-content);
 	}
 	.tip b { color: var(--base-heading); }
 	.tip i, .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 9999px; margin-right: 6px; }

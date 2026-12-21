@@ -39,7 +39,7 @@
 <style>
 	.cuayo-attr {
 		display: grid; grid-template-columns: 1.15fr 1fr; gap: 12px 40px; margin-top: 18px; padding-top: 16px;
-		border-top: 1px solid var(--base-300); font-size: 13px; line-height: 1.55; color: var(--base-content-muted);
+		border-top: 1px solid var(--glass-border); font-size: 13px; line-height: 1.55; color: var(--base-content-muted);
 	}
 	.cuayo-attr p { margin: 0 0 6px; }
 	.cuayo-attr strong { color: var(--base-heading); }

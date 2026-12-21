@@ -35,7 +35,7 @@
 <style>
 	.bar {
 		display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; padding: 10px 14px;
-		border-radius: 14px; border: 1px solid var(--base-300); background: var(--card);
+		border-radius: 14px; border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 		scroll-margin-top: 80px; /* clear of the 64 px sticky top bar */
 		transition: border-color 160ms ease-out, background 160ms ease-out, box-shadow 400ms ease-out;
 	}
@@ -49,7 +49,7 @@
 	b { color: var(--base-heading); font-size: 15.5px; font-family: 'Plus Jakarta Sans', Inter, sans-serif; }
 	.pick {
 		position: relative; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
-		border-radius: 9px; border: 1px solid var(--base-300); background: var(--card); color: var(--base-content); font-size: 13.5px; cursor: pointer;
+		border-radius: 9px; border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-content); font-size: 13.5px; cursor: pointer;
 	}
 	.pick:focus-within { border-color: var(--primary); }
 	.pick select { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }

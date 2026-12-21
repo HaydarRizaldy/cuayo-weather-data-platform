@@ -93,7 +93,7 @@
 	.place { font-weight: 600; }
 	.pick {
 		position: relative; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px;
-		border-radius: 9px; border: 1px solid var(--base-300); background: var(--card); color: var(--base-content);
+		border-radius: 9px; border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-content);
 		font-size: 13.5px; cursor: pointer;
 	}
 	.pick:focus-within { border-color: var(--primary); }
@@ -107,7 +107,7 @@
 	.strip::-webkit-scrollbar { display: none; }
 	.tile {
 		scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; min-height: 168px;
-		border-radius: 14px; border: 1px solid var(--base-300); background: var(--card);
+		border-radius: 14px; border: 1px solid var(--glass-border); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
 		animation: rise 420ms cubic-bezier(0.2, 0, 0, 1) both;
 	}
 	.tile.first {
@@ -124,8 +124,8 @@
 	.hum { margin-top: auto; display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--base-content-muted); font-variant-numeric: tabular-nums; }
 	.more {
 		position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: grid; place-items: center;
-		width: 34px; height: 34px; border-radius: 9999px; border: 1px solid var(--base-300);
-		background: var(--card); color: var(--base-heading); box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.4);
+		width: 34px; height: 34px; border-radius: 9999px; border: 1px solid var(--glass-border);
+		background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-heading); box-shadow: 0 4px 14px -6px rgb(0 0 0 / 0.4);
 	}
 	.note { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 10px 0 0; font-size: 13px; color: var(--base-content-muted); }
 	.empty { padding: 18px; border: 1px dashed var(--base-300); border-radius: 14px; color: var(--base-content-muted); }

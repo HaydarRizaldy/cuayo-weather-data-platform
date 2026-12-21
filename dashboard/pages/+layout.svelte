@@ -7,7 +7,10 @@
 	import { EvidenceDefaultLayout } from '@evidence-dev/core-components';
 	import TopBar from '../components/TopBar.svelte';
 	import { EARLY_SCRIPT } from '../components/i18n.js';
+	import { page } from '$app/stores';
 	export let data;
+	// Inner pages (Evidence tables/charts) sit on one frosted panel; the Overview has its own cards
+	$: home = ($page.url.pathname.replace(/\/+$/, '') || '/') === '/';
 </script>
 
 <svelte:head>
@@ -33,11 +36,46 @@
 	maxWidth={1200}
 >
 	<TopBar />
-	<slot slot="content" />
+	<div slot="content" class="cuayo-page" class:cuayo-panel={!home}><slot /></div>
 </EvidenceDefaultLayout>
 
 <style>
-	:global(html) { transition: background-color 220ms ease-out, color 220ms ease-out; }
+	/* Glassmorphism: translucent surfaces over soft colour glows (2026-12-21) */
+	:global(html) {
+		--glass: rgb(255 255 255 / 0.58);
+		--glass-strong: rgb(255 255 255 / 0.86);
+		--glass-bar: rgb(245 248 252 / 0.62);
+		--glass-border: rgb(255 255 255 / 0.78);
+		--glass-highlight: rgb(255 255 255 / 0.9);
+		--glass-blur: blur(18px) saturate(150%);
+		--glass-shadow: 0 1px 0 rgb(255 255 255 / 0.85) inset, 0 10px 30px -14px rgb(15 40 80 / 0.28), 0 0 0 1px rgb(15 40 80 / 0.05);
+		--glow-1: rgb(96 165 250 / 0.45);
+		--glow-2: rgb(103 232 249 / 0.38);
+		--glow-3: rgb(167 139 250 / 0.32);
+		--glow-4: rgb(253 224 71 / 0.22);
+		transition: background-color 220ms ease-out, color 220ms ease-out;
+	}
+	:global(html[data-theme='dark']) {
+		--glass: rgb(20 32 54 / 0.5);
+		--glass-strong: rgb(16 26 44 / 0.9);
+		--glass-bar: rgb(8 20 37 / 0.55);
+		--glass-border: rgb(255 255 255 / 0.1);
+		--glass-highlight: rgb(255 255 255 / 0.06);
+		--glass-shadow: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 14px 40px -18px rgb(0 0 0 / 0.7);
+		--glow-1: rgb(37 99 235 / 0.42);
+		--glow-2: rgb(8 145 178 / 0.3);
+		--glow-3: rgb(124 58 237 / 0.3);
+		--glow-4: rgb(14 165 233 / 0.16);
+	}
+	/* Glows on a fixed layer behind everything (works on iOS, where fixed backgrounds don't) */
+	:global(body::before) {
+		content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+		background:
+			radial-gradient(42vw 36vw at 6% 4%, var(--glow-1), transparent 70%),
+			radial-gradient(38vw 32vw at 96% 14%, var(--glow-3), transparent 70%),
+			radial-gradient(46vw 38vw at 78% 86%, var(--glow-2), transparent 70%),
+			radial-gradient(32vw 26vw at 14% 96%, var(--glow-4), transparent 70%);
+	}
 	:global(body) {
 		background: var(--base-100);
 		color: var(--base-content);
@@ -59,10 +97,12 @@
 	/* Evidence wraps each heading in an anchor link: keep headings in the heading colour */
 	:global(#evidence-main-article :is(h1, h2, h3, h4) a) { color: inherit !important; text-decoration: none; }
 
-	/* Cards: tonal surface, 1px outline, 16px corners, gentle hover lift */
+	/* Cards: frosted glass, light edge, soft shadow, gentle hover lift */
 	:global(.cuayo-card) {
-		background: var(--card);
-		border: 1px solid var(--base-300);
+		background: var(--glass);
+		backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+		border: 1px solid var(--glass-border);
+		box-shadow: var(--glass-shadow);
 		border-radius: 16px;
 		padding: 20px;
 		transition: transform 160ms ease-out, box-shadow 160ms ease-out, border-color 160ms ease-out;
@@ -90,14 +130,33 @@
 	}
 	:global(.cuayo-chips) { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 24px; }
 	:global(.cuayo-chip) {
-		font-size: 13px; padding: 4px 12px; border-radius: 9999px; border: 1px solid var(--base-300);
-		background: var(--card); color: var(--base-content-muted); font-variant-numeric: tabular-nums;
+		font-size: 13px; padding: 4px 12px; border-radius: 9999px; border: 1px solid var(--glass-border);
+		background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-content-muted); font-variant-numeric: tabular-nums;
 	}
 	:global(.cuayo-chip.accent) { color: var(--primary); border-color: color-mix(in srgb, var(--primary) 40%, var(--base-300)); }
 	:global(.cuayo-subtitle) { font-size: 17px; color: var(--base-content-muted); margin: -4px 0 12px; max-width: 760px; }
 	:global(.cuayo-pill-warn) {
 		font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 9999px;
 		color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent);
+	}
+
+	/* Evidence's own wrappers must stay transparent so the glows show through */
+	:global(.antialiased), :global(#evidence-main-article), :global(main) { background: transparent !important; }
+	:global(.cuayo-panel) {
+		margin-top: 12px; padding: 8px 28px 28px; border-radius: 22px;
+		background: var(--glass); border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
+		backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+	}
+	@media (max-width: 640px) { :global(.cuayo-panel) { padding: 4px 14px 18px; border-radius: 16px; } }
+	/* Data labels: tinted glass instead of solid fills */
+	:global(.cuayo-label) { backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); }
+	:global(.cuayo-label.bg-blue-50) { background: rgb(219 234 254 / 0.55) !important; }
+	:global(.cuayo-label.bg-amber-50) { background: rgb(254 243 199 / 0.6) !important; }
+	:global(html[data-theme='dark'] .cuayo-label.bg-blue-50) { background: rgb(12 74 110 / 0.3) !important; }
+	:global(html[data-theme='dark'] .cuayo-label.bg-amber-50) { background: rgb(120 53 15 / 0.28) !important; }
+	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+		:global(html) { --glass: rgb(255 255 255 / 0.92); }
+		:global(html[data-theme='dark']) { --glass: rgb(17 28 45 / 0.95); }
 	}
 
 	/* ID / EN switch: prose is rendered in both languages, CSS shows one (i18n.js) */

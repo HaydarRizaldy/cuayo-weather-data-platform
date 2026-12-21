@@ -118,17 +118,17 @@
 	.head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 	.t { display: flex; align-items: center; gap: 8px; color: var(--primary); }
 	.t span { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 700; font-size: 16px; color: var(--base-heading); }
-	.seg { display: flex; gap: 2px; padding: 3px; border-radius: 9999px; border: 1px solid var(--base-300); background: var(--base-200); }
+	.seg { display: flex; gap: 2px; padding: 3px; border-radius: 9999px; border: 1px solid var(--glass-border); background: var(--base-200); }
 	.seg button { font-size: 12.5px; padding: 3px 10px; border-radius: 9999px; color: var(--base-content-muted); }
-	.seg button.on { background: var(--card); color: var(--base-heading); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
-	.mapwrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--base-300); }
+	.seg button.on { background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-heading); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / 0.2); }
+	.mapwrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--glass-border); }
 	.map { height: 214px; background: var(--base-200); z-index: 0; }
 	:global(html[data-theme='dark']) .map :global(.leaflet-tile-pane) { filter: invert(1) hue-rotate(195deg) brightness(0.78) contrast(0.92) saturate(0.55); }
 	.map :global(.leaflet-control-attribution) { font-size: 10px; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--base-content-muted); }
 	.map :global(.leaflet-control-attribution a) { color: var(--base-content-muted); }
-	.zoom { position: absolute; right: 8px; top: 8px; z-index: 500; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; border: 1px solid var(--base-300); }
-	.zoom button { display: grid; place-items: center; width: 28px; height: 28px; background: var(--card); color: var(--base-heading); }
-	.zoom button + button { border-top: 1px solid var(--base-300); }
+	.zoom { position: absolute; right: 8px; top: 8px; z-index: 500; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; border: 1px solid var(--glass-border); }
+	.zoom button { display: grid; place-items: center; width: 28px; height: 28px; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-heading); }
+	.zoom button + button { border-top: 1px solid var(--glass-border); }
 	.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12px; color: var(--base-content-muted); }
 	.legend span { display: flex; align-items: center; gap: 5px; }
 	.legend i { width: 9px; height: 9px; border-radius: 9999px; display: inline-block; }
