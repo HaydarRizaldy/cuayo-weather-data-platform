@@ -1,6 +1,11 @@
 ---
 title: How accurate are BMKG's forecasts?
+hide_title: true
 ---
+
+<!-- Overview: hero + latest quake, info strip,
+     temperature error + error by lead time, highlights, next hours + rain map, accuracy over
+     time + place ranking, read this first, derived-data label and attribution. -->
 
 ```sql status
 select * from cuayo.data_status
@@ -26,6 +31,12 @@ where not _placeholder and is_active
 group by 1
 ```
 
+```sql lead_all
+select sum(temperature_mae_c * n_pairs) / sum(n_pairs) as mae_c, sum(n_pairs) as scored_hours
+from cuayo.accuracy_daily
+where not _placeholder and is_active
+```
+
 ```sql rain_headline
 select
     sum(rain_hits) as hits, sum(rain_misses) as misses,
@@ -49,7 +60,7 @@ rain as (
     select * from (
         select run_date_wib, precipitation_null_rate,
             row_number() over (order by run_date_wib desc) as rn,
-            count(*) over () as cnt
+            count(*) over as cnt
         from f where precipitation_null_rate is not null
     ) where rn = least(2, cnt)
 )
@@ -60,22 +71,39 @@ select
     (select coalesce(sum(quarantined), 0) from days) as quarantined_2d
 ```
 
-```sql places
-with t as (
-    select city, sum(n_pairs) as n from cuayo.accuracy_daily
-    where not _placeholder and is_active group by 1
-)
-select count(*) as places, count(*) filter (where n >= 100) as ranked, min(n) as min_hours from t
+```sql daily_trend
+-- One point per forecast day, 0–24 h ahead. BMKG and the naive guess are compared on the
+-- same hours (the skill sample), so the two lines are like for like.
+select
+    strftime(strptime(valid_date, '%Y-%m-%d'), '%-d %b') as day_label,
+    valid_date,
+    sum(skill_bmkg_abs_error_sum_c) / nullif(sum(skill_n), 0) as bmkg_mae,
+    sum(skill_persistence_abs_error_sum_c) / nullif(sum(skill_n), 0) as naive_mae,
+    sum(rain_hits)::double / nullif(sum(rain_hits) + sum(rain_misses), 0) as hit_rate,
+    sum(rain_false_alarms)::double / nullif(sum(rain_hits) + sum(rain_false_alarms), 0) as false_alarm_ratio,
+    sum(n_pairs) as n
+from cuayo.accuracy_daily
+where not _placeholder and is_active and lead_bucket = '0-24h'
+group by valid_date
+order by valid_date
 ```
 
-```sql next_hours
-select
-    regexp_extract(local_time, '([0-9][0-9]:[0-9][0-9] [A-Z]+)$', 1) as hour_label,
-    location_name, weather, temperature_c, humidity, rainfall
-from cuayo.latest_forecast
-where not _placeholder and city = 'Kota Adm. Jakarta Pusat'
-order by valid_at_utc
-limit 6
+```sql place_rank
+select city, sum(temperature_mae_c * n_pairs) / sum(n_pairs) as mae_c, sum(n_pairs) as n
+from cuayo.accuracy_daily
+where not _placeholder and is_active
+group by city
+```
+
+```sql hours
+-- Every upcoming hour for every place, with coordinates for the rain map. The components
+-- drop hours already past in the visitor's clock (the site is rebuilt daily).
+select f.city, f.location_name, f.local_time, f.valid_at_utc, f.weather, f.temperature_c,
+    f.humidity, l.lat, l.lon
+from cuayo.latest_forecast f
+join cuayo.locations l on l.city = f.city and l.location_name = f.location_name and l.is_active
+where not f._placeholder
+order by f.valid_at_utc
 ```
 
 ```sql quake
@@ -87,85 +115,67 @@ order by event_time desc
 limit 1
 ```
 
-<p class="cuayo-subtitle">BMKG's public forecasts for 20 places — 12 across Jabodetabek and 8 major cities — collected every hour and scored against what the weather turned out to be.</p>
+<CuayoHero quake={quake.length > 0 ? quake[0] : null} />
 
-<div class="cuayo-chips">
-  <span class="cuayo-chip">Collecting since {status[0].since_label}</span>
-  <span class="cuayo-chip">Data as of {status[0].access_label}</span>
-  <span class="cuayo-chip">Reanalysis to {status[0].reanalysis_label}</span>
-  <span class="cuayo-chip accent">CUAYO analysis · derived from BMKG</span>
-</div>
+<CuayoInfoStrip items={[
+  { icon: 'calendar', label: 'Data period', value: status[0].period_label },
+  { icon: 'refresh', label: 'Last updated', value: status[0].updated_label },
+  { icon: 'layers', label: 'Data sources', value: 'BMKG (forecast), Open-Meteo (reanalysis)' },
+  { icon: 'info', label: 'Collection', value: 'Hourly · 20 places' }
+]} />
 
 {#if headline.length > 0 && headline[0].scored_hours > 0}
 
 <div class="cuayo-grid two">
-  <div class="cuayo-card cuayo-hero">
-    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center">
-      <span style="font-size:14px;color:var(--base-content-muted)">Temperature error · 0–24 h ahead</span>
+  <div class="cuayo-card cuayo-hero cuayo-temp">
+    <div class="cuayo-row">
+      <span class="cuayo-card-title">Temperature error <span class="cuayo-muted">· 0–24 h ahead</span></span>
       <span class="cuayo-pill-warn">Early results</span>
     </div>
-    <div style="font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;font-size:60px;line-height:1.1;color:var(--base-heading);margin:18px 0 6px;font-variant-numeric:tabular-nums">{headline[0].mae_c.toFixed(2)} °C</div>
-    <div style="font-size:16px;color:var(--base-content)">BMKG runs {Math.abs(headline[0].bias_c).toFixed(2)} °C {headline[0].bias_c < 0 ? 'cooler' : 'warmer'} than reanalysis. A naive "same as yesterday" guess is off by {headline[0].persistence_mae_c.toFixed(2)} °C, so BMKG's skill is <b style="color:{headline[0].skill < 0 ? 'var(--warning)' : 'var(--positive)'}">{headline[0].skill > 0 ? '+' : '−'}{Math.abs(Math.round(headline[0].skill * 100))}%</b>.</div>
-    <div style="border-top:1px solid var(--base-300);margin-top:18px;padding-top:12px;font-size:13.5px;color:var(--base-content-muted)">{headline[0].scored_hours.toLocaleString('en')} forecast hours scored over {headline[0].days} days · <a href="/accuracy">How to read this →</a></div>
-  </div>
-  <div class="cuayo-card">
-    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px">
-      <span style="font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:700;font-size:18px;color:var(--base-heading)">Error by lead time</span>
-      <span style="font-size:13px;color:var(--base-content-muted)">Mean absolute error</span>
+    <div class="cuayo-temp-main">
+      <span class="cuayo-thermo"><CuayoIcon name="thermo" size={26} /></span>
+      <div>
+        <div class="cuayo-bignum">{headline[0].mae_c.toFixed(2)} °C</div>
+        <div class="cuayo-temp-text">BMKG runs {Math.abs(headline[0].bias_c).toFixed(2)} °C {headline[0].bias_c < 0 ? 'cooler' : 'warmer'} than reanalysis. A naive "same as yesterday" guess is off by {headline[0].persistence_mae_c.toFixed(2)} °C, so BMKG's skill is <b style="color:{headline[0].skill < 0 ? 'var(--warning)' : 'var(--positive)'}">{headline[0].skill > 0 ? '+' : '−'}{Math.abs(Math.round(headline[0].skill * 100))}%</b>.</div>
+      </div>
     </div>
-    <CuayoLeadBars data={by_lead} max={2} />
-    <p style="margin:16px 0 0;font-size:13.5px;color:var(--base-content-muted)">Error should grow the further ahead BMKG forecasts.</p>
+    <svg class="cuayo-wave" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 42 C60 30 110 54 170 44 S290 18 340 30 S390 40 400 36 V60 H0Z" /><path class="line" d="M0 42 C60 30 110 54 170 44 S290 18 340 30 S390 40 400 36" /></svg>
+  </div>
+  <div class="cuayo-card cuayo-lead">
+    <div>
+      <div class="cuayo-card-title" style="margin-bottom:16px">Error by lead time</div>
+      <CuayoLeadBars data={by_lead} max={2} />
+      <p class="cuayo-foot">{#if by_lead.filter(r => r.mae_c != null).length == 3 && Math.max(...by_lead.map(r => r.mae_c)) - Math.min(...by_lead.map(r => r.mae_c)) < 0.05}Error usually grows the further ahead a forecast is; so far BMKG's 3-day forecasts score about the same as next-day ones.{:else}Error should grow the further ahead BMKG forecasts.{/if}</p>
+    </div>
+    <div class="cuayo-lead-side">
+      <div class="cuayo-muted">Mean absolute error</div>
+      <div class="cuayo-midnum">{lead_all[0].mae_c.toFixed(2)} °C</div>
+      <div class="cuayo-muted" style="font-size:12.5px">all lead times · {lead_all[0].scored_hours.toLocaleString('en')} hours scored</div>
+    </div>
   </div>
 </div>
 
-## Highlights
+<div class="cuayo-section"><h2>Highlights</h2><a href="/accuracy">View details →</a></div>
 
 <div class="cuayo-grid six">
-  <CuayoStat title="Forecast hours collected" value={status[0].forecast_hours} caption="{status[0].forecast_issues} BMKG forecast issues" />
-  <CuayoStat title="Forecast hours scored" value={status[0].matched_pairs} caption="the rest await reanalysis" gauge={status[0].matched_pairs / status[0].forecast_hours} />
-  <CuayoStat title="Rain hit rate, 0–24 h" value={rain_headline[0].hit_rate} percent caption="{rain_headline[0].hits} hits · {rain_headline[0].misses} misses" gauge={rain_headline[0].hit_rate} />
-  <CuayoStat title="Rain false alarms, 0–24 h" value={rain_headline[0].false_alarm_ratio} percent caption="{rain_headline[0].false_alarms} false alarms · {rain_headline[0].correct_dry} correct dry" gauge={rain_headline[0].false_alarm_ratio} gaugeTone="muted" />
-  <CuayoStat title="Rainfall not reported" value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 ? 'warning' : 'default'} caption="{health[0].rain_missing_day}; alert above 60%" gauge={health[0].rain_missing} gaugeTone="warning" threshold={0.6} />
-  <CuayoStat title="Collection health" value={health[0].failed_2d} suffix=" failed" caption="{health[0].quarantined_2d} quarantined, last 2 days" dot={health[0].failed_2d > 0 ? 'negative' : health[0].quarantined_2d > 0 ? 'warning' : 'positive'} />
+  <CuayoStat icon="bars" title="Forecast hours collected" value={status[0].forecast_hours} caption="{status[0].forecast_issues} BMKG forecast issues" />
+  <CuayoStat icon="layers" title="Forecast hours scored" value={status[0].matched_pairs} caption="the rest await reanalysis" />
+  <CuayoStat icon="rain" title="Rain hit rate (0–24 h)" value={rain_headline[0].hit_rate} percent caption="{rain_headline[0].hits} hits · {rain_headline[0].misses} misses" />
+  <CuayoStat icon="alert" title="Rain false alarms (0–24 h)" value={rain_headline[0].false_alarm_ratio} percent caption="{rain_headline[0].false_alarms} false alarms · {rain_headline[0].correct_dry} correct dry" />
+  <CuayoStat icon="bell" title="Rainfall not reported" value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 ? 'warning' : 'default'} caption="{health[0].rain_missing_day}; alert above 60%" />
+  <CuayoStat icon="shield" title="Collection health" value={health[0].failed_2d} suffix=" failed" caption="{health[0].quarantined_2d} quarantined, last 2 days" dot={health[0].failed_2d > 0 ? 'negative' : health[0].quarantined_2d > 0 ? 'warning' : 'positive'} />
 </div>
 
 {/if}
 
-{#if next_hours.length > 0}
+<div class="cuayo-grid split cuayo-mt">
+  <CuayoNextHours data={hours} />
+  <CuayoRainMap data={hours} />
+</div>
 
-## Next hours · {next_hours[0].location_name}, Jakarta Pusat
-
-<CuayoHours data={next_hours} />
-
-<p style="font-size:13.5px;color:var(--base-content-muted);margin-top:10px">BMKG's newest forecast, local time. Other places on <a href="/forecast">Latest forecast</a>.</p>
-
-{/if}
-
-<div class="cuayo-grid split" style="margin-top:44px">
-  <div class="cuayo-card">
-    <div style="font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:700;font-size:18px;color:var(--base-heading)">Which place does BMKG forecast best?</div>
-    {#if places.length > 0 && places[0].places > 0 && places[0].ranked == 0}
-      <p style="margin:10px 0 14px;color:var(--base-content)">Not ranked yet. With {places[0].min_hours}–100 hours per place, the differences are still mostly noise, so CUAYO waits until every place has <b>100 scored hours</b>.</p>
-      <div style="height:10px;border-radius:9999px;background:var(--base-200);overflow:hidden"><div style="height:100%;width:{Math.min(100, places[0].min_hours)}%;background:var(--primary);border-radius:9999px"></div></div>
-      <p style="margin:8px 0 0;font-size:13px;color:var(--base-content-muted)">Fewest scored hours so far: {places[0].min_hours} of 100 · <a href="/accuracy">Every place with its ± range →</a></p>
-    {:else if places.length > 0 && places[0].places > 0}
-      <p style="margin:10px 0 0">{places[0].ranked} of {places[0].places} places have enough data to rank. <a href="/accuracy">See the ranking →</a></p>
-    {:else}
-      <p style="margin:10px 0 0;color:var(--base-content-muted)">No scored hours yet.</p>
-    {/if}
-  </div>
-  {#if quake.length > 0}
-  <div class="cuayo-card">
-    <div style="display:flex;justify-content:space-between;align-items:center">
-      <span style="font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:700;font-size:18px;color:var(--base-heading)">Latest earthquake</span>
-      <span class="cuayo-chip" style="margin:0">BMKG</span>
-    </div>
-    <div style="font-family:'Plus Jakarta Sans',Inter,sans-serif;font-weight:800;font-size:44px;color:var(--base-heading);margin:10px 0 2px">M{Number(quake[0].magnitude).toFixed(1)}</div>
-    <div style="color:var(--base-content)">{quake[0].region}</div>
-    <div style="font-size:13.5px;color:var(--base-content-muted);margin-top:4px">{quake[0].time_wib} · {quake[0].depth_km} km deep{quake[0].felt_report && quake[0].felt_report !== '—' ? ' · felt ' + quake[0].felt_report : ''}</div>
-    <div style="font-size:13.5px;margin-top:12px"><a href="/earthquakes">{quake[0].events} events collected →</a></div>
-  </div>
-  {/if}
+<div class="cuayo-grid split cuayo-mt">
+  <CuayoTrend data={daily_trend} />
+  <CuayoRank data={place_rank} />
 </div>
 
 {#if status[0].matched_pairs == 0}
@@ -181,21 +191,22 @@ arrives.
 {#if status[0].missing_actual > 0}
 
 <Alert status=warning>
-<Value data={status} column=missing_actual /> forecast hours fall inside the reanalysis period
+{status[0].missing_actual.toLocaleString('en')} forecast hours fall inside the reanalysis period
 but have no reanalysis row. They are excluded from accuracy and listed on the About the data page.
 </Alert>
 
 {/if}
 
-## Read this first
+<div class="cuayo-section"><h2>Read this first</h2></div>
 
-<div class="cuayo-grid three">
-  <div class="cuayo-card"><b style="color:var(--base-heading)">Forecast vs reanalysis, not ground truth.</b><br/><span style="color:var(--base-content-muted)">"Actual" weather is Open-Meteo's reanalysis, a model estimate. Errors are BMKG minus that estimate.</span></div>
-  <div class="cuayo-card"><b style="color:var(--base-heading)">Missing stays missing.</b><br/><span style="color:var(--base-content-muted)">Rainfall BMKG omits is shown as <i>not reported</i>, never 0 mm, and left out of rain scores.</span></div>
-  <div class="cuayo-card"><b style="color:var(--base-heading)">Local time.</b><br/><span style="color:var(--base-content-muted)">Stored in UTC, shown in each place's local time (WIB, WITA or WIT).</span></div>
+<div class="cuayo-grid four">
+  <div class="cuayo-card cuayo-note"><CuayoIcon name="target" size={24} /><div><b>Forecast vs reanalysis</b><span>"Actual" weather is Open-Meteo's reanalysis, a model estimate. Errors are BMKG minus that estimate.</span></div></div>
+  <div class="cuayo-card cuayo-note"><CuayoIcon name="layers" size={24} /><div><b>Missing stays missing</b><span>Rainfall BMKG omits is shown as <i>not reported</i>, never 0 mm, and left out of rain scores.</span></div></div>
+  <div class="cuayo-card cuayo-note"><CuayoIcon name="clock" size={24} /><div><b>Local time</b><span>Stored in UTC, shown in each place's local time (WIB, WITA or WIT).</span></div></div>
+  <a class="cuayo-card cuayo-note cuayo-note-link" href="/data-quality"><CuayoIcon name="database" size={24} /><div><b>About the data</b><span>How the data is collected, processed, and what each metric means.</span><em><CuayoIcon name="arrow" size={18} /></em></div></a>
 </div>
 
-<div style="margin-top:28px"></div>
+<div class="cuayo-mt"></div>
 
 <DataLabel kind=derived />
 

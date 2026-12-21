@@ -101,7 +101,8 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - [ ] Daily automatic updates of the live site (`PUBLISH_DASHBOARD`)
 - [x] Redesign: top-bar menu, light/dark mode, custom cards and gauges
 - [ ] Card styling on the inner pages (Accuracy, Latest forecast, Earthquakes)
-- [ ] Remembered place across pages, Bahasa Indonesia toggle
+- [x] Overview: place search (⌘K), next hours, rain map timeline, accuracy over time, place ranking
+- [ ] Bahasa Indonesia toggle
 - [ ] Re-read skill and rain reliability after 2–4 weeks of data; climatology baseline
 - [ ] Case study write-up (M8)
 

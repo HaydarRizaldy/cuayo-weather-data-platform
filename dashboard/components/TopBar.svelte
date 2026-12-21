@@ -1,9 +1,14 @@
-<!-- Sticky top bar: CUAYO logo top-left, section menu, light/dark toggle.
-     The toggle sets <html data-theme>; Evidence watches that attribute and switches its own
-     theme (charts, tables) and remembers the choice. -->
+<!-- Sticky top bar: CUAYO logo, pill section menu, place search
+     (⌘K / Ctrl+K) and the light/dark toggle. The toggle sets <html data-theme>; Evidence
+     watches that attribute, switches its own theme (charts, tables) and remembers it.
+     Picking a place stores it (place-store.js) and opens the Overview's Next hours. -->
 <script>
 	import { page } from '$app/stores';
-	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { onMount, tick } from 'svelte';
+	import CuayoIcon from './CuayoIcon.svelte';
+	import { PLACES, shortCity } from './places.js';
+	import { place, startPlace } from './place-store.js';
 
 	const links = [
 		{ href: '/', label: 'Overview' },
@@ -14,18 +19,64 @@
 	];
 
 	let theme = 'light';
+	let mac = true;
 	onMount(() => {
+		startPlace();
+		mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 		const html = document.documentElement;
 		const read = => (theme = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 		read();
 		const obs = new MutationObserver(read);
 		obs.observe(html, { attributeFilter: ['data-theme'] });
-		return => obs.disconnect();
+		const onKey = (e) => {
+			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+		};
+		window.addEventListener('keydown', onKey);
+		return => { obs.disconnect(); window.removeEventListener('keydown', onKey); };
 	});
 	const setTheme = (t) => document.documentElement.setAttribute('data-theme', t);
 
 	$: path = ($page.url.pathname.replace(/\/+$/, '') || '/');
 	const isActive = (href, p) => (href === '/' ? p === '/' : p === href || p.startsWith(href + '/'));
+
+	// Search: places first, then pages
+	let q = '';
+	let open = false;
+	let active = 0;
+	let input;
+	const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+	$: results = (() => {
+		const t = norm(q.trim());
+		const places = PLACES.filter((p) => !t || norm(p.location + ' ' + p.city).includes(t))
+			.map((p) => ({ kind: 'place', key: p.city, title: p.location, sub: p.city, p }));
+		const pages = links.filter((l) => t && norm(l.label).includes(t))
+			.map((l) => ({ kind: 'page', key: l.href, title: l.label, sub: 'Page', href: l.href }));
+		return [...places, ...pages].slice(0, 9);
+	})();
+	$: if (active >= results.length) active = 0;
+
+	async function openSearch() {
+		open = true;
+		await tick();
+		input?.focus();
+		input?.select();
+	}
+	function choose(r) {
+		if (!r) return;
+		open = false;
+		q = '';
+		input?.blur();
+		if (r.kind === 'place') {
+			place.set(r.p.city);
+			goto('/#next-hours');
+		} else goto(r.href);
+	}
+	function onInputKey(e) {
+		if (e.key === 'ArrowDown') { e.preventDefault(); active = (active + 1) % Math.max(1, results.length); }
+		else if (e.key === 'ArrowUp') { e.preventDefault(); active = (active - 1 + results.length) % Math.max(1, results.length); }
+		else if (e.key === 'Enter') { e.preventDefault(); choose(results[active]); }
+		else if (e.key === 'Escape') { open = false; input?.blur(); }
+	}
 </script>
 
 <header class="cuayo-topbar">
@@ -47,6 +98,35 @@
 			{/each}
 		</nav>
 
+		<div class="cuayo-search" class:open>
+			<button type="button" class="search-btn" aria-label="Search places" on:click={openSearch}>
+				<CuayoIcon name="search" size={17} />
+			</button>
+			<label class="search-box">
+				<CuayoIcon name="search" size={17} />
+				<span class="sr-only">Search city or place</span>
+				<input bind:this={input} bind:value={q} type="search" placeholder="Search city or place…" autocomplete="off"
+					role="combobox" aria-expanded={open} aria-controls="cuayo-search-list"
+					aria-activedescendant={open && results[active] ? 'cuayo-r-' + active : undefined}
+					on:focus={() => (open = true)} on:blur={() => setTimeout(() => (open = false), 120)} on:keydown={onInputKey} />
+				<kbd>{mac ? '⌘K' : 'Ctrl K'}</kbd>
+			</label>
+			{#if open}
+				<ul class="results" id="cuayo-search-list" role="listbox">
+					{#each results as r, i (r.kind + r.key)}
+						<li id={'cuayo-r-' + i} role="option" aria-selected={i === active} class:sel={i === active}
+							on:mousedown|preventDefault={() => choose(r)} on:mouseenter={() => (active = i)}>
+							<CuayoIcon name={r.kind === 'place' ? 'pin' : 'page'} size={16} />
+							<span class="t">{r.title}</span>
+							<span class="s">{r.kind === 'place' ? shortCity(r.sub) : r.sub}</span>
+						</li>
+					{:else}
+						<li class="empty">No place or page matches “{q}”.</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+
 		<div class="cuayo-toggle" role="group" aria-label="Colour theme">
 			<button type="button" class:on={theme === 'light'} aria-pressed={theme === 'light'} title="Light mode" on:click={() => setTheme('light')}>
 				<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -62,14 +142,14 @@
 
 <style>
 	.cuayo-topbar {
-		position: sticky; top: 0; z-index: 40;
-		background: color-mix(in srgb, var(--base-100) 88%, transparent);
-		backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+		position: sticky; top: 0; z-index: 1000;
+		background: color-mix(in srgb, var(--base-100) 86%, transparent);
+		backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
 		border-bottom: 1px solid var(--base-300);
 	}
 	.cuayo-topbar-inner {
 		max-width: 1200px; margin: 0 auto; height: 64px;
-		display: flex; align-items: center; gap: 28px; padding: 0 24px;
+		display: flex; align-items: center; gap: 20px; padding: 0 24px;
 	}
 	.cuayo-brand {
 		display: flex; align-items: center; gap: 10px; flex: none; text-decoration: none;
@@ -77,17 +157,55 @@
 		font-size: 19px; letter-spacing: 0.02em; color: var(--base-heading);
 	}
 	.cuayo-nav {
-		display: flex; gap: 4px; height: 100%; align-items: stretch; flex: 1; min-width: 0;
-		overflow-x: auto; scrollbar-width: none;
+		display: flex; gap: 2px; align-items: center; flex: 1; min-width: 0;
+		overflow-x: auto; scrollbar-width: none; padding: 4px 0;
 	}
 	.cuayo-nav::-webkit-scrollbar { display: none; }
 	.cuayo-nav a {
-		display: flex; align-items: center; padding: 0 12px; white-space: nowrap;
-		font-size: 15px; font-weight: 500; color: var(--base-content-muted); text-decoration: none;
-		border-bottom: 2px solid transparent; transition: color 120ms ease-out, border-color 220ms ease-out;
+		display: flex; align-items: center; padding: 7px 14px; white-space: nowrap; border-radius: 9999px;
+		font-size: 14.5px; font-weight: 500; color: var(--base-content-muted); text-decoration: none;
+		border: 1px solid transparent; transition: color 120ms ease-out, background 160ms ease-out, border-color 160ms ease-out;
 	}
-	.cuayo-nav a:hover { color: var(--base-heading); }
-	.cuayo-nav a.active { color: var(--base-heading); font-weight: 700; border-bottom-color: var(--primary); }
+	.cuayo-nav a:hover { color: var(--base-heading); background: color-mix(in srgb, var(--base-300) 45%, transparent); }
+	.cuayo-nav a.active {
+		color: var(--base-heading); font-weight: 600;
+		background: color-mix(in srgb, var(--primary) 16%, var(--card));
+		border-color: color-mix(in srgb, var(--primary) 35%, var(--base-300));
+	}
+
+	.cuayo-search { position: relative; flex: none; }
+	.search-btn { display: none; }
+	.search-box {
+		display: flex; align-items: center; gap: 8px; width: 228px; height: 38px; padding: 0 8px 0 12px;
+		border-radius: 10px; border: 1px solid var(--base-300); background: var(--card);
+		color: var(--base-content-muted); cursor: text; transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+	}
+	.search-box:focus-within { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent); }
+	.search-box input {
+		flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14px;
+		color: var(--base-content); padding: 0;
+	}
+	.search-box input::placeholder { color: var(--base-content-muted); }
+	.search-box input::-webkit-search-cancel-button { display: none; }
+	kbd {
+		font-family: Inter, sans-serif; font-size: 11px; padding: 2px 6px; border-radius: 6px;
+		border: 1px solid var(--base-300); color: var(--base-content-muted); background: var(--base-200);
+	}
+	.results {
+		position: absolute; right: 0; top: 44px; width: 320px; max-height: 380px; overflow: auto; z-index: 50;
+		list-style: none; margin: 0; padding: 6px; border-radius: 12px;
+		background: var(--card); border: 1px solid var(--base-300);
+		box-shadow: 0 16px 40px -16px rgb(0 0 0 / 0.45);
+	}
+	.results li {
+		display: grid; grid-template-columns: 16px 1fr auto; align-items: center; gap: 10px;
+		padding: 8px 10px; border-radius: 8px; cursor: pointer; color: var(--base-content-muted); font-size: 14px;
+	}
+	.results li.sel { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); }
+	.results .t { color: var(--base-heading); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+	.results .s { font-size: 12.5px; white-space: nowrap; }
+	.results li.empty { display: block; cursor: default; }
+
 	.cuayo-toggle {
 		display: flex; flex: none; gap: 2px; padding: 3px; border-radius: 9999px;
 		border: 1px solid var(--base-300); background: var(--card);
@@ -97,12 +215,29 @@
 		color: var(--base-content-muted); transition: background 120ms ease-out, color 120ms ease-out;
 	}
 	.cuayo-toggle button.on { background: var(--primary); color: var(--primary-content); }
+
+	@media (max-width: 1080px) {
+		.search-box { width: 180px; }
+		.search-box kbd { display: none; }
+	}
+	@media (max-width: 900px) {
+		.cuayo-topbar-inner { gap: 10px; padding: 0 16px; }
+		.search-btn {
+			display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+			border: 1px solid var(--base-300); background: var(--card); color: var(--base-content-muted);
+		}
+		.search-box { display: none; }
+		.cuayo-search.open { position: static; }
+		.cuayo-search.open .search-box {
+			display: flex; position: absolute; left: 16px; right: 16px; top: 13px; width: auto; z-index: 51;
+		}
+		.cuayo-search.open .results { left: 16px; right: 16px; width: auto; top: 58px; }
+	}
 	@media (max-width: 720px) {
-		.cuayo-topbar-inner { gap: 12px; padding: 0 16px; }
 		.cuayo-brand span { display: none; }
-		.cuayo-nav a { padding: 0 8px; font-size: 14px; }
+		.cuayo-nav a { padding: 6px 10px; font-size: 14px; }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.cuayo-nav a, .cuayo-toggle button { transition: none; }
+		.cuayo-nav a, .cuayo-toggle button, .search-box { transition: none; }
 	}
 </style>

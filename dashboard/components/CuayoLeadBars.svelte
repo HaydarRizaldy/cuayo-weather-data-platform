@@ -24,16 +24,16 @@
 			{/if}
 		</div>
 	{/each}
-	<div class="axis"><span>0</span><span>{max / 2}</span><span>{max} °C</span></div>
+	<div class="axis">{#each [0, 0.25, 0.5, 0.75, 1] as f}<span>{(max * f).toFixed(1)}{f === 1 ? ' °C' : ''}</span>{/each}</div>
 </div>
 
 <style>
 	.cuayo-leadbars { display: flex; flex-direction: column; gap: 14px; }
 	.row { display: grid; grid-template-columns: 64px 1fr 72px; align-items: center; gap: 12px; }
 	.lbl { font-size: 14px; color: var(--base-content); }
-	.track { height: 22px; border-radius: 8px; background: var(--base-200); overflow: hidden; }
+	.track { height: 18px; border-radius: 6px; background: var(--base-200); overflow: hidden; }
 	.track.empty { background: transparent; border: 1px dashed var(--base-300); display: flex; align-items: center; padding-left: 10px; font-size: 13px; color: var(--base-content-muted); }
-	.bar { height: 100%; border-radius: 8px; background: var(--primary); transition: width 900ms cubic-bezier(0.2, 0, 0, 1); }
+	.bar { height: 100%; border-radius: 6px; background: var(--primary); transition: width 900ms cubic-bezier(0.2, 0, 0, 1); }
 	.val { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--base-heading); font-size: 14px; }
 	.muted { color: var(--base-content-muted); }
 	.axis { display: flex; justify-content: space-between; margin-left: 76px; margin-right: 84px; font-size: 12px; color: var(--base-content-muted); font-variant-numeric: tabular-nums; }

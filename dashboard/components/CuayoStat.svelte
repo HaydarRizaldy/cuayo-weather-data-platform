@@ -5,6 +5,7 @@
 	import { tweened } from 'svelte/motion';
 	import { cubicOut } from 'svelte/easing';
 	import CuayoGauge from './CuayoGauge.svelte';
+	import CuayoIcon from './CuayoIcon.svelte';
 
 	export let title = '';
 	export let value = null;     // number
@@ -19,6 +20,7 @@
 	export let threshold = null;
 	export let dot = null;       // 'positive' | 'warning' | 'negative'
 	export let big = false;
+	export let icon = null;      // CuayoIcon name, shown left of the title
 
 	const n = tweened(0, { duration: 900, easing: cubicOut });
 	onMount(() => {
@@ -34,6 +36,7 @@
 
 <div class="cuayo-card cuayo-stat" class:big>
 	<div class="top">
+		{#if icon}<span class="ic"><CuayoIcon name={icon} size={22} /></span>{/if}
 		<span class="title">{title}</span>
 		{#if gauge != null}<CuayoGauge value={gauge} tone={gaugeTone} {threshold} />{/if}
 		{#if dot}<span class="dot" style="background: var(--{dot})"></span>{/if}
@@ -44,9 +47,10 @@
 </div>
 
 <style>
-	.cuayo-stat { display: flex; flex-direction: column; gap: 6px; min-height: 148px; }
-	.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-	.title { font-size: 14px; font-weight: 500; color: var(--base-content-muted); line-height: 1.35; }
+	.cuayo-stat { display: flex; flex-direction: column; gap: 6px; min-height: 150px; padding: 18px; }
+	.top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+	.ic { color: var(--primary); display: flex; margin-top: 1px; }
+	.title { flex: 1; font-size: 13.5px; font-weight: 500; color: var(--base-content); line-height: 1.35; }
 	.value {
 		margin-top: auto; font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 700;
 		font-size: 30px; line-height: 1.1; color: var(--base-heading); font-variant-numeric: tabular-nums;

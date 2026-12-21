@@ -98,6 +98,48 @@
 		color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent);
 	}
 
+	/* Overview  */
+	:global(.cuayo-grid.four) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+	@media (max-width: 1000px) { :global(.cuayo-grid.four) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+	@media (max-width: 560px) { :global(.cuayo-grid.four) { grid-template-columns: 1fr; } }
+	:global(.cuayo-mt) { margin-top: 28px; }
+	:global(.cuayo-row) { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+	:global(.cuayo-card-title) { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 700; font-size: 17px; color: var(--base-heading); }
+	:global(.cuayo-muted) { color: var(--base-content-muted); font-weight: 400; font-size: 14px; }
+	:global(.cuayo-foot) { margin: 14px 0 0; font-size: 13px; color: var(--base-content-muted); }
+	:global(.cuayo-section) { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 34px 0 14px; }
+	:global(#evidence-main-article .cuayo-section h2) { margin: 0; }
+	:global(.cuayo-section a) { font-size: 14px; font-weight: 600; text-decoration: none; }
+	:global(.cuayo-temp) { position: relative; overflow: hidden; padding-bottom: 54px; }
+	:global(.cuayo-temp-main) { display: flex; gap: 18px; align-items: flex-start; margin-top: 16px; position: relative; z-index: 1; }
+	:global(.cuayo-thermo) {
+		display: grid; place-items: center; flex: none; width: 54px; height: 54px; border-radius: 9999px; margin-top: 8px;
+		color: var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--base-200));
+	}
+	:global(.cuayo-bignum) {
+		font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 800; font-size: 56px; line-height: 1.05;
+		color: var(--base-heading); font-variant-numeric: tabular-nums; letter-spacing: -0.02em;
+	}
+	:global(.cuayo-temp-text) { margin-top: 8px; font-size: 15px; color: var(--base-content); line-height: 1.5; }
+	:global(.cuayo-wave) { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 56px; }
+	:global(.cuayo-wave path) { fill: color-mix(in srgb, var(--primary) 12%, transparent); }
+	:global(.cuayo-wave path.line) { fill: none; stroke: var(--primary); stroke-width: 2; opacity: 0.8; vector-effect: non-scaling-stroke; }
+	:global(.cuayo-lead) { display: grid; grid-template-columns: minmax(0, 1fr) 170px; gap: 22px; }
+	:global(.cuayo-lead:hover), :global(.cuayo-temp:hover) { transform: none; }
+	:global(.cuayo-lead-side) { border-left: 1px solid var(--base-300); padding-left: 20px; display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+	:global(.cuayo-midnum) { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 700; font-size: 28px; color: var(--base-heading); font-variant-numeric: tabular-nums; }
+	@media (max-width: 640px) {
+		:global(.cuayo-lead) { grid-template-columns: 1fr; }
+		:global(.cuayo-lead-side) { border-left: 0; border-top: 1px solid var(--base-300); padding: 12px 0 0; }
+		:global(.cuayo-bignum) { font-size: 44px; }
+	}
+	:global(.cuayo-note) { display: flex; gap: 14px; align-items: flex-start; color: var(--primary); }
+	:global(.cuayo-note > div) { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+	:global(.cuayo-note b) { color: var(--base-heading); font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-size: 15px; }
+	:global(.cuayo-note span) { color: var(--base-content-muted); font-size: 13.5px; line-height: 1.5; }
+	:global(.cuayo-note em) { align-self: flex-end; color: var(--primary); margin-top: auto; }
+	:global(a.cuayo-note-link) { text-decoration: none !important; }
+
 	@media (prefers-reduced-motion: reduce) {
 		:global(html), :global(.cuayo-card) { transition: none; }
 		:global(.cuayo-card:hover) { transform: none; }
