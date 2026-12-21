@@ -15,7 +15,7 @@
 <footer class="cuayo-attr">
 	<div>
 		<p>
-			<strong>Sumber: BMKG</strong> — <em>{title}</em>, Badan Meteorologi, Klimatologi, dan
+			<strong>Sumber: BMKG</strong>, <em>{title}</em>, Badan Meteorologi, Klimatologi, dan
 			Geofisika, <En inline>diakses {accessDate}</En><Id inline>diakses {idDate(accessDate)}</Id>,
 			<a href={link} target="_blank" rel="noopener">{link}</a>.
 		</p>
@@ -27,9 +27,9 @@
 		<div>
 			<p>
 				<En inline>Historical weather: reanalysis from
-				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) —
+				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). This is
 				a weather model's best estimate of what happened, not weather-station readings.</En><Id inline>Cuaca historis: reanalisis dari
-				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0) —
+				<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Ini adalah
 				perkiraan terbaik model cuaca tentang apa yang terjadi, bukan pembacaan stasiun cuaca.</Id>
 			</p>
 		</div>

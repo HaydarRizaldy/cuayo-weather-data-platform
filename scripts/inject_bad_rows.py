@@ -20,7 +20,7 @@ EXPECTED_FAILURES = {
     "relationships_stg_bmkg__forecast_step_adm4",
     # negative rainfall in reanalysis
     "accepted_range_stg_openmeteo__hourly_precipitation_mm",
-    # R1: forecast time at :30 — would silently miss the hourly join
+    # R1: forecast time at :30; it would silently miss the hourly join
     "is_whole_hour_stg_bmkg__forecast_step_valid_at",
     # R2: local clock time one hour off from UTC + the location's zone (WIB)
     "assert_bmkg_local_time_matches_timezone",

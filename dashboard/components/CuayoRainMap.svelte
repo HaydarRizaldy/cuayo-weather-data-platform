@@ -34,7 +34,7 @@
 	const opts = { timeZone: 'Asia/Jakarta', weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' };
 	$: fmt = new Intl.DateTimeFormat($lang === 'id' ? 'id-ID' : 'en-GB', opts);
 	$: label = at ? fmt.format(new Date(at)).replace(/,/g, '').replace(/(\d{2})\.(\d{2})$/, '$1:$2') + ' WIB' : '';
-	$: wx = (r) => ($lang === 'id' ? r.weather_id : null) ?? r.weather ?? '—';
+	$: wx = (r) => ($lang === 'id' ? r.weather_id : null) ?? r.weather ?? '–';
 	$: color = (w) => RAIN_CLASSES.find((c) => c.key === rainClass(w))?.color;
 
 	onMount(async => {

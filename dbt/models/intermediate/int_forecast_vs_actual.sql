@@ -1,6 +1,6 @@
 -- Every BMKG forecast step paired with Open-Meteo reanalysis at the same hour.
 -- Grain: location x issue time x valid time (same as the forecast; the actual side is
--- unique on location x hour, so the join cannot fan out — tested).
+-- unique on location x hour, so the join cannot fan out; tested).
 -- Inner join: forecast hours without reanalysis are excluded here and counted, by
 -- reason, in mart_forecast_match_coverage.
 with forecast as (

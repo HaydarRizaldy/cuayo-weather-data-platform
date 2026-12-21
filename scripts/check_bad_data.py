@@ -1,4 +1,4 @@
-"""CI only (F4): after inject_bad_rows.py, `dbt test` must have failed — and on the
+"""CI only (F4): after inject_bad_rows.py, `dbt test` must have failed, and on the
 expected tests, not on something else. Reads dbt's run_results.json."""
 
 from __future__ import annotations

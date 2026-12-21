@@ -32,13 +32,13 @@ order by valid_at_utc, location_name
 <En>
 
 The newest BMKG forecast for each upcoming hour. **"not reported"** means BMKG left rainfall out
-of the forecast — it is not the same as 0 mm.
+of the forecast. It is not the same as 0 mm.
 
 </En>
 <Id>
 
 Prakiraan BMKG terbaru untuk setiap jam ke depan, dengan keterangan cuaca asli dari BMKG.
-**"tidak dilaporkan"** berarti BMKG tidak menyertakan curah hujan dalam prakiraan — bukan berarti
+**"tidak dilaporkan"** berarti BMKG tidak menyertakan curah hujan dalam prakiraan, bukan berarti
 0 mm.
 
 </Id>

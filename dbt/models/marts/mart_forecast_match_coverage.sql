@@ -2,7 +2,7 @@
 -- Grain: location x issue time.
 --   awaiting_actual: forecast hour is later than the newest reanalysis hour for that
 --                    location (normal: the future, or Open-Meteo's ~1-day lag)
---   missing_actual:  forecast hour is inside the reanalysis range but has no row (a gap —
+--   missing_actual:  forecast hour is inside the reanalysis range but has no row (a gap;
 --                    should be 0; warned by a test)
 --   negative_lead:   forecast hour before its issue time (excluded from accuracy)
 {{ config(materialized='view') }}

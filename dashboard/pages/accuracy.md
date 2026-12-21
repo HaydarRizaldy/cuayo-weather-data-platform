@@ -7,7 +7,7 @@ hide_title: true
 <script>
 	import { tr, lang } from '../../components/i18n.js';
 	$: ID = $lang === 'id';
-	const signed = (r) => (r == null ? '—' : (r > 0 ? '+' : '') + r.toFixed(2));
+	const signed = (r) => (r == null ? '–' : (r > 0 ? '+' : '') + r.toFixed(2));
 	const LEAD = { '0-24h': '0–24 jam', '24-48h': '24–48 jam', '48-72h': '48–72 jam' };
 	$: lead = (rows) => (ID ? rows.map((r) => ({ ...r, lead_bucket: LEAD[r.lead_bucket] ?? r.lead_bucket })) : rows);
 	const LINE = { 'What happened (reanalysis)': 'Yang terjadi (reanalisis)', 'BMKG, 0–24 h ahead': 'BMKG, 0–24 jam sebelumnya', 'BMKG, 24–48 h ahead': 'BMKG, 24–48 jam sebelumnya', 'Same hour yesterday (baseline)': 'Jam yang sama kemarin (pembanding)' };

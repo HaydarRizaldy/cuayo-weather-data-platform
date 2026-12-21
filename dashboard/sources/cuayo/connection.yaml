@@ -1,5 +1,5 @@
 # The connection comes from EVIDENCE_SOURCE__cuayo__connectionString, a full Postgres URL
-# with its own sslmode (require for Neon, disable for CI's local Postgres) — see
+# with its own sslmode (require for Neon, disable for CI's local Postgres); see
 # scripts/dashboard_env.py. Production uses the read-only cuayo_reader role.
 name: cuayo
 type: postgres

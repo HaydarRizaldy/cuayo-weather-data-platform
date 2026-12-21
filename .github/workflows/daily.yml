@@ -1,6 +1,6 @@
 name: daily
 
-# Daily: Open-Meteo reanalysis, dbt build (models + tests), raw retention — via Dagster —
+# Daily: Open-Meteo reanalysis, dbt build (models + tests), raw retention (via Dagster),
 # then source freshness (F7), the status report, and the private dashboard build.
 #
 # Trigger: cron-job.org calls workflow_dispatch at 01:37 UTC = 08:37 WIB (yesterday's

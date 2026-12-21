@@ -2,7 +2,7 @@
 
 Writes a Markdown summary to stdout (daily.yml appends it to $GITHUB_STEP_SUMMARY, shown on
 the run page) and prints `::warning::` annotations for anything that needs a look. Warnings
-don't fail the run — failures already email; these are the quiet signals that wouldn't.
+don't fail the run. Failures already email; these are the quiet signals that wouldn't.
 
 Thresholds (also in the PRD):
 - BMKG rainfall missing rate > 60% (same as the dbt warning)

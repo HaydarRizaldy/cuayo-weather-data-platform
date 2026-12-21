@@ -37,7 +37,7 @@ def migrate(conn: psycopg.Connection) -> list[str]:
 
 
 def migration_url() -> str:
-    """DDL goes over Neon's direct (unpooled) endpoint — but only when that endpoint is the
+    """DDL goes over Neon's direct (unpooled) endpoint, but only when that endpoint is the
     SAME database as DATABASE_URL. Otherwise (e.g. DATABASE_URL pointed at a dev branch
     while .env.local's unpooled URL is production) use DATABASE_URL itself, so a migration
     can never land on a different database than the one you selected."""

@@ -73,14 +73,14 @@ couldn't be scored, and how often BMKG leaves rainfall out.
 
 ## How this site is built
 
-1. **Collect** — every hour, BMKG's public forecast and earthquake feeds are fetched for 20 places; every day, Open-Meteo's reanalysis for the previous days. Each response is checked; bad ones are quarantined, never loaded.
-2. **Store** — raw responses and typed tables in PostgreSQL (Neon). Loading twice adds nothing (idempotent).
-3. **Model** — dbt turns raw data into the tables behind each page, with automated tests on every run (grain, joins, time zones, missing values).
-4. **Publish** — this static site is rebuilt from those tables once a day, after the tests pass.
+1. **Collect:** every hour, BMKG's public forecast and earthquake feeds are fetched for 20 places; every day, Open-Meteo's reanalysis for the previous days. Each response is checked; bad ones are quarantined, never loaded.
+2. **Store:** raw responses and typed tables in PostgreSQL (Neon). Loading twice adds nothing (idempotent).
+3. **Model:** dbt turns raw data into the tables behind each page, with automated tests on every run (grain, joins, time zones, missing values).
+4. **Publish:** this static site is rebuilt from those tables once a day, after the tests pass.
 
 ## Collection timeline (BMKG forecast, hourly)
 
-Every hour should have a collection run. Hours with none are gaps — shown here, not hidden.
+Every hour should have a collection run. Hours with none are gaps, and they are shown here, not hidden.
 {gap_summary[0].gap_hours} of {gap_summary[0].hours} hours
 since collection began had no run ({Math.round(gap_summary[0].gap_share * 100)}%).
 Missing hours lose that hour's forecast snapshot; BMKG issues new forecasts only twice a day, so
@@ -108,14 +108,14 @@ bisa dinilai, dan seberapa sering BMKG tidak menyertakan curah hujan.
 
 ## Cara situs ini dibuat
 
-1. **Kumpulkan** — setiap jam, feed prakiraan dan gempa publik BMKG diambil untuk 20 tempat; setiap hari, reanalisis Open-Meteo untuk hari-hari sebelumnya. Setiap respons diperiksa; yang rusak dikarantina, tidak pernah dimuat.
-2. **Simpan** — respons mentah dan tabel bertipe di PostgreSQL (Neon). Memuat dua kali tidak menambah apa pun (idempoten).
-3. **Modelkan** — dbt mengubah data mentah menjadi tabel di balik setiap halaman, dengan uji otomatis di setiap proses (grain, join, zona waktu, nilai kosong).
-4. **Publikasikan** — situs statis ini dibangun ulang dari tabel-tabel itu sekali sehari, setelah semua uji lolos.
+1. **Kumpulkan:** setiap jam, feed prakiraan dan gempa publik BMKG diambil untuk 20 tempat; setiap hari, reanalisis Open-Meteo untuk hari-hari sebelumnya. Setiap respons diperiksa; yang rusak dikarantina, tidak pernah dimuat.
+2. **Simpan:** respons mentah dan tabel bertipe di PostgreSQL (Neon). Memuat dua kali tidak menambah apa pun (idempoten).
+3. **Modelkan:** dbt mengubah data mentah menjadi tabel di balik setiap halaman, dengan uji otomatis di setiap proses (grain, join, zona waktu, nilai kosong).
+4. **Publikasikan:** situs statis ini dibangun ulang dari tabel-tabel itu sekali sehari, setelah semua uji lolos.
 
 ## Linimasa pengumpulan (prakiraan BMKG, per jam)
 
-Setiap jam semestinya ada pengambilan data. Jam tanpa pengambilan adalah celah — ditampilkan di sini,
+Setiap jam semestinya ada pengambilan data. Jam tanpa pengambilan adalah celah, dan celah itu ditampilkan di sini,
 tidak disembunyikan. {gap_summary[0].gap_hours} dari {gap_summary[0].hours} jam sejak pengumpulan
 dimulai tidak punya pengambilan ({Math.round(gap_summary[0].gap_share * 100)}%). Jam yang terlewat
 kehilangan snapshot prakiraan jam itu; BMKG hanya merilis prakiraan baru dua kali sehari, jadi
@@ -176,17 +176,17 @@ tidak pernah sebagai 0 mm.
 ## Which forecast hours were scored
 
 Every forecast hour is accounted for: **matched** (scored), **awaiting** (reanalysis not
-available yet — normal), **missing** (inside the reanalysis period but no reanalysis row — should
-be 0), or **negative lead** (forecast time before issue time — excluded).
+available yet, which is normal), **missing** (inside the reanalysis period but no reanalysis row; this
+should be 0), or **negative lead** (forecast time before issue time; excluded).
 
 </En>
 <Id>
 
 ## Jam prakiraan mana yang dinilai
 
-Setiap jam prakiraan tercatat: **cocok** (dinilai), **menunggu** (reanalisis belum tersedia — wajar),
-**hilang** (dalam periode reanalisis tetapi tanpa baris reanalisis — seharusnya 0), atau **jarak
-negatif** (jam prakiraan sebelum jam rilis — dikecualikan).
+Setiap jam prakiraan tercatat: **cocok** (dinilai), **menunggu** (reanalisis belum tersedia, ini wajar),
+**hilang** (dalam periode reanalisis tetapi tanpa baris reanalisis; seharusnya 0), atau **jarak
+negatif** (jam prakiraan sebelum jam rilis; dikecualikan).
 
 </Id>
 

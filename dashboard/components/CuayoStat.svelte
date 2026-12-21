@@ -44,7 +44,7 @@
 		{#if gauge != null}<CuayoGauge value={gauge} tone={gaugeTone} {threshold} />{/if}
 		{#if dot}<span class="dot" style="background: var(--{dot})"></span>{/if}
 	</div>
-	<div class="value tone-{tone}">{value == null ? '—' : fmt($n)}</div>
+	<div class="value tone-{tone}">{value == null ? '–' : fmt($n)}</div>
 	{#if caption}<div class="caption">{caption}</div>{/if}
 	<slot />
 </div>

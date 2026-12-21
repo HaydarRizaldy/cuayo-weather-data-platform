@@ -1,4 +1,4 @@
-<!-- "Which place does BMKG forecast best?": places by temperature MAE, best first —
+<!-- "Which place does BMKG forecast best?": places by temperature MAE, best first:
      top 3, then the worst. Until every place has `minHours` scored hours the list is marked
      provisional, because small samples make the order mostly noise. -->
 <script>

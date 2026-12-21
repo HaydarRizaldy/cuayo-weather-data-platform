@@ -33,7 +33,7 @@
 		const v = data.map((r) => r[col]).filter((x) => x != null).map(Number);
 		return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 	};
-	const f = (v, t) => (v == null ? '—' : t.pct ? Math.round(v * 100) + '%' : v.toFixed(2) + ' °C');
+	const f = (v, t) => (v == null ? '–' : t.pct ? Math.round(v * 100) + '%' : v.toFixed(2) + ' °C');
 	const tickf = (v, t) => (t.pct ? Math.round(v * 100) + '%' : v.toFixed(1) + (v === 0 ? '' : ''));
 
 	function niceMax(v) {

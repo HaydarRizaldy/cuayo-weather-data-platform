@@ -1,5 +1,5 @@
--- 004: BMKG earthquakes (M9). Three feeds — latest (autogempa), recent M5+ (m5), recent
--- felt (dirasakan) — overlap, so one event can arrive from several feeds and many runs.
+-- 004: BMKG earthquakes (M9). Three feeds (latest/autogempa, recent M5+/m5, recent
+-- felt/dirasakan) overlap, so one event can arrive from several feeds and many runs.
 
 -- Raw feed responses, kept 90 days (ingestion.maintenance).
 create table if not exists raw.bmkg_earthquake_response (
@@ -35,4 +35,4 @@ create table if not exists raw.bmkg_earthquake (
 
 create index if not exists bmkg_earthquake_seen_idx on raw.bmkg_earthquake (first_seen_at);
 
--- Allow the new source in run-log statuses (unchanged list) — nothing to alter.
+-- Allow the new source in run-log statuses (unchanged list): nothing to alter.

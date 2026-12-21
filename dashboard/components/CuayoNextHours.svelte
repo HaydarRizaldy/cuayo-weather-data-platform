@@ -65,9 +65,9 @@
 								{#if k === 'partly'}<circle cx="17" cy="5.5" r="2.5" fill="none" stroke="var(--warning)" stroke-width="1.6"/>{/if}
 							{/if}
 						</svg>
-						<div class="temp">{h.temperature_c == null ? '—' : Math.round(h.temperature_c) + '°'}</div>
-						<div class="cond">{($lang === 'id' ? h.weather_id : null) ?? h.weather ?? '—'}</div>
-						<div class="hum" title={$tr('Relative humidity', 'Kelembapan relatif')}><CuayoIcon name="drop" size={13} /> {h.humidity == null ? '—' : Math.round(h.humidity) + '%'}</div>
+						<div class="temp">{h.temperature_c == null ? '–' : Math.round(h.temperature_c) + '°'}</div>
+						<div class="cond">{($lang === 'id' ? h.weather_id : null) ?? h.weather ?? '–'}</div>
+						<div class="hum" title={$tr('Relative humidity', 'Kelembapan relatif')}><CuayoIcon name="drop" size={13} /> {h.humidity == null ? '–' : Math.round(h.humidity) + '%'}</div>
 					</div>
 				{/each}
 			</div>

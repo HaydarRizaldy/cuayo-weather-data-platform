@@ -46,7 +46,7 @@
 	<div class="copy">
 		<div class="eyebrow"><CuayoIcon name="layers" size={15} /> <En inline>BMKG Weather Analysis</En><Id inline>Analisis Cuaca BMKG</Id></div>
 		<h1 class="title"><En inline>How accurate are BMKG’s forecasts?</En><Id inline>Seberapa akurat prakiraan BMKG?</Id></h1>
-		<p class="intro"><En inline>A transparent look at BMKG’s public forecasts for 20 places — 12 across Jabodetabek and 8 major cities — collected hourly and scored against what the weather turned out to be.</En><Id inline>Tinjauan terbuka atas prakiraan publik BMKG untuk 20 tempat — 12 di Jabodetabek dan 8 kota besar — dikumpulkan setiap jam dan dinilai terhadap cuaca yang benar-benar terjadi.</Id></p>
+		<p class="intro"><En inline>A transparent look at BMKG’s public forecasts for 20 places (12 across Jabodetabek and 8 major cities), collected hourly and scored against what the weather turned out to be.</En><Id inline>Tinjauan terbuka atas prakiraan publik BMKG untuk 20 tempat (12 di Jabodetabek dan 8 kota besar), dikumpulkan setiap jam dan dinilai terhadap cuaca yang benar-benar terjadi.</Id></p>
 		<div class="actions">
 			<a class="btn primary" href="/accuracy"><En inline>Explore accuracy</En><Id inline>Lihat akurasi</Id> <CuayoIcon name="arrow" size={16} /></a>
 			<a class="btn" href="/forecast"><En inline>See latest forecast</En><Id inline>Prakiraan terbaru</Id></a>

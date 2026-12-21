@@ -23,7 +23,7 @@
 				<span class="val">{r.mae_c.toFixed(2)} °C</span>
 			{:else}
 				<div class="track empty"><span>{$tr('Awaiting reanalysis', 'Menunggu reanalisis')}</span></div>
-				<span class="val muted">—</span>
+				<span class="val muted">–</span>
 			{/if}
 		</div>
 	{/each}

@@ -1,5 +1,5 @@
 -- R1: the forecast/actual join returns exactly one row per forecast hour that has
--- reanalysis — no duplicates (fan-out) and no losses. Returns a row on mismatch.
+-- reanalysis, with no duplicates (fan-out) and no losses. Returns a row on mismatch.
 with expected as (
     select count(*) as n
     from {{ ref('stg_bmkg__forecast_step') }} f

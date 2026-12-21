@@ -1,4 +1,4 @@
-# CUAYO — Weather Data Platform
+# CUAYO: Weather Data Platform
 
 An end-to-end data platform and dashboard that checks **how accurate Indonesia's official BMKG weather forecasts are**, for anyone who relies on them (and for data engineers curious how it's built).
 
@@ -108,7 +108,7 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - [ ] Case study write-up (M8)
 
 ## 📊 Data Sources & Attribution
-- **Sumber: BMKG** — *Prakiraan Cuaca* and *Gempabumi* data, Badan Meteorologi, Klimatologi,
+- **Sumber: BMKG.** *Prakiraan Cuaca* and *Gempabumi* data, Badan Meteorologi, Klimatologi,
   dan Geofisika, https://www.bmkg.go.id/ (forecast API:
   https://api.bmkg.go.id/publik/prakiraan-cuaca). Accessed from 2026-12-17 onward; each stored
   forecast records when it was fetched. Used non-commercially under BMKG's Open Data terms;

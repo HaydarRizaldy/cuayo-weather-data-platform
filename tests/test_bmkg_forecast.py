@@ -295,7 +295,7 @@ def test_concurrent_run_matches_sequential_semantics(db, bmkg_payload):
 
 @respx.mock
 def test_retries_count_against_the_rate_limit():
-    """Every attempt takes a limiter slot — retries during an outage can't exceed the
+    """Every attempt takes a limiter slot, so retries during an outage can't exceed the
     per-minute budget."""
     from ingestion.http import RateLimiter
 

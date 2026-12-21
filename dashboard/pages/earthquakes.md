@@ -52,14 +52,14 @@ where not _placeholder
 
 <En>
 
-Earthquakes reported by BMKG, collected every hour from its three public feeds — the latest
+Earthquakes reported by BMKG, collected every hour from its three public feeds: the latest
 event, recent magnitude 5+ events, and recent felt events. One event can appear in several
 feeds and in many hourly runs; it is stored **once**.
 
 </En>
 <Id>
 
-Gempa bumi yang dilaporkan BMKG, dikumpulkan setiap jam dari tiga feed publiknya — gempa terkini,
+Gempa bumi yang dilaporkan BMKG, dikumpulkan setiap jam dari tiga feed publiknya: gempa terkini,
 gempa magnitudo 5+ terbaru, dan gempa dirasakan terbaru. Satu kejadian bisa muncul di beberapa feed
 dan di banyak pengambilan per jam; kejadian itu disimpan **sekali saja**.
 
@@ -190,16 +190,17 @@ Indonesia.
 
 <En>
 
-Times are BMKG's origin times, stored in UTC and shown in WIB. "—" means the feed an event came
-from doesn't carry that field (felt reports come from the felt feed; BMKG's *Potensi* note — usually
-tsunami potential — from the M5+ and latest feeds); it is not a "no".
+Times are BMKG's origin times, stored in UTC and shown in WIB. A dash (–) in a cell means the feed an
+event came from doesn't carry that field. Felt reports come from the felt feed, and BMKG's *Potensi*
+note (usually tsunami potential) comes from the M5+ and latest feeds. A dash is not a "no".
 
 </En>
 <Id>
 
-Waktu adalah waktu kejadian dari BMKG, disimpan dalam UTC dan ditampilkan dalam WIB. "—" berarti feed
-asal kejadian tidak memuat kolom itu (laporan dirasakan berasal dari feed gempa dirasakan; catatan
-*Potensi* BMKG — biasanya potensi tsunami — dari feed M5+ dan terkini); itu bukan berarti "tidak".
+Waktu adalah waktu kejadian dari BMKG, disimpan dalam UTC dan ditampilkan dalam WIB. Tanda strip (–)
+di sel berarti feed asal kejadian tidak memuat kolom itu. Laporan dirasakan berasal dari feed gempa
+dirasakan, dan catatan *Potensi* BMKG (biasanya potensi tsunami) berasal dari feed M5+ dan terkini.
+Tanda strip bukan berarti "tidak".
 
 </Id>
 
