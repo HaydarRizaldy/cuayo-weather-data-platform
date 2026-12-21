@@ -79,7 +79,10 @@ jobs:
       - name: Deploy to production
         id: deploy
         run: |
-          url=$(npx --yes vercel@39.3.0 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN")
+          # vercel >= 47.2.2 is required by Vercel's API; recent versions print JSON on stdout.
+          out=$(npx --yes vercel@68.10.0 deploy --prebuilt --prod --yes --token "$VERCEL_TOKEN")
+          url=$(printf '%s' "$out" | jq -r '.deployment.url // empty' 2>/dev/null || true)
+          [ -n "$url" ] || url=$(printf '%s' "$out" | grep -Eo 'https://[^" ]+' | head -1)
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
       - name: Smoke test every page (production domain)

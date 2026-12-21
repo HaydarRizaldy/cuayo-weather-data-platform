@@ -20,6 +20,8 @@ production domain and fails if any returns something other than 200.
 
 ## One-time setup (about 10 minutes)
 
+**Done 2026-12-21:** project `cuayo`, live at https://cuayo.vercel.app; the token, org/project IDs and `DASHBOARD_URL` are in GitHub. Repeat these steps only to rotate the token or recreate the project.
+
 Everything below uses a token, so `vercel login` and `vercel link` aren't needed.
 
 1. **Create a token:** vercel.com → Account Settings → Tokens → Create.
