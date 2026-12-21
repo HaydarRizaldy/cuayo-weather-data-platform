@@ -8,10 +8,9 @@
 
 {#if kind === 'original'}
 	<p class="cuayo-label mb-6 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-900 dark:border-sky-800/60 dark:bg-sky-950/40 dark:text-sky-100">
-		<En inline><strong>BMKG original data.</strong> Values appear exactly as BMKG published them: not rounded,
-corrected or filled in. Missing values stay missing. Times are converted from UTC for display
+		<En inline><strong>BMKG original data.</strong> Values appear exactly as BMKG published them: not rounded, corrected or filled in, so missing values stay missing. Times are converted from UTC for display
 only.</En><Id inline><strong>Data asli BMKG.</strong> Nilai ditampilkan persis seperti yang dipublikasikan BMKG:
-tidak dibulatkan, dikoreksi, atau diisi. Nilai yang kosong tetap kosong. Waktu dikonversi dari UTC
+tidak dibulatkan, dikoreksi, atau diisi, jadi nilai yang kosong tetap kosong. Waktu dikonversi dari UTC
 hanya untuk tampilan. Label kolom dan keterangan diterjemahkan oleh CUAYO.</Id>
 	</p>
 {:else}

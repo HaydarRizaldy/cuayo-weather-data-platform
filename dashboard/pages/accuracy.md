@@ -271,8 +271,7 @@ menunjukkan seberapa banyak data di balik tiap angka.</Id>
 
 ## Does BMKG beat a naive guess?
 
-An error of 0.8 °C doesn’t say much by itself. The real question is whether BMKG beats the
-simplest possible forecast: **"the same temperature as this hour yesterday"** (to be exact, the
+An error of 0.8 °C doesn’t say much by itself, so we check whether BMKG beats the simplest possible forecast: **"the same temperature as this hour yesterday"** (to be exact, the
 same clock hour on the last full day before BMKG issued its forecast, so the guess only uses what
 was known at the time). **Skill** compares the two: above 0 means BMKG is better than the guess,
 0 means no better, below 0 means worse.
@@ -282,8 +281,7 @@ was known at the time). **Skill** compares the two: above 0 means BMKG is better
 
 ## Apakah BMKG lebih baik dari tebakan naif?
 
-Error 0.8 °C tidak banyak artinya kalau berdiri sendiri. Pertanyaan sebenarnya: apakah BMKG bisa
-mengalahkan forecast paling sederhana, yaitu **"suhu sama seperti jam ini kemarin"** (tepatnya, jam
+Error 0.8 °C tidak banyak artinya kalau berdiri sendiri, jadi kami cek apakah BMKG bisa mengalahkan forecast paling sederhana, yaitu **"suhu sama seperti jam ini kemarin"** (tepatnya, jam
 yang sama pada hari penuh terakhir sebelum BMKG merilis forecast-nya, jadi tebakan ini hanya memakai
 info yang sudah ada saat itu). **Skill** membandingkan keduanya: di atas 0 berarti BMKG lebih baik
 dari tebakan, 0 berarti sama saja, di bawah 0 berarti lebih buruk.
@@ -316,15 +314,14 @@ seperti kemarin". Perbandingan ini baru bermakna setelah beberapa minggu, saat c
 
 ## Forecast vs what happened
 
-The clearest way to see accuracy: BMKG’s forecast for each hour next to the reanalysis for that
-hour, for one place over the last 7 days of reanalysis.
+Here BMKG’s forecast for each hour sits next to the reanalysis for that hour, for one place over the last 7 days of reanalysis.
 
 </En>
 <Id>
 
 ## Forecast vs yang terjadi
 
-Cara paling jelas melihat akurasi: forecast BMKG untuk tiap jam disandingkan dengan reanalysis untuk
+Di sini forecast BMKG untuk tiap jam disandingkan dengan reanalysis untuk
 jam yang sama, di satu tempat selama 7 hari reanalysis terakhir.
 
 </Id>
@@ -343,14 +340,13 @@ jam yang sama, di satu tempat selama 7 hari reanalysis terakhir.
 
 <En>
 
-A gap in a BMKG line means BMKG published no forecast for that hour at that lead time (CUAYO
-started collecting on 17 Dec 2026). It isn’t a value of zero.
+A gap in a BMKG line means BMKG published no forecast for that hour at that lead time (CUAYO started collecting on 17 Dec 2026), not that the value was zero.
 
 </En>
 <Id>
 
 Celah di garis BMKG berarti BMKG tidak merilis forecast untuk jam itu pada lead time tersebut
-(CUAYO mulai mengumpulkan data pada 17 Des 2026). Itu bukan nilai nol.
+(CUAYO mulai mengumpulkan data pada 17 Des 2026), bukan berarti nilainya nol.
 
 </Id>
 
@@ -564,8 +560,7 @@ Cloud cover sits near 100% on both sides in the rainy season, so its small error
 ## Rain
 
 Forecast rain = BMKG’s rain, thunder or drizzle category. Actual rain = at least 0.2 mm in the 3
-hours ending at the forecast time. If either side is unknown, the hour is **counted as unknown and
-left out** of the scores. It’s never treated as dry.
+hours ending at the forecast time. If either side is unknown, the hour is **counted as unknown and left out** of the scores instead of being treated as dry.
 
 </En>
 <Id>
@@ -577,7 +572,7 @@ banyak berarti.
 
 Hujan di forecast = kategori hujan, badai petir, atau gerimis dari BMKG. Hujan sebenarnya = minimal
 0.2 mm dalam 3 jam yang berakhir pada jam forecast. Kalau salah satu sisinya tidak diketahui, jam itu
-**dihitung sebagai tidak diketahui dan tidak dimasukkan** ke skor. Jam itu tidak pernah dianggap kering.
+**dihitung sebagai tidak diketahui dan tidak dimasukkan** ke skor, bukan dianggap kering.
 
 </Id>
 

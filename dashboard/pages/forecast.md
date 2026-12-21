@@ -31,8 +31,7 @@ order by valid_at_utc, location_name
 
 <En>
 
-BMKG’s newest forecast for every upcoming hour. **"not reported"** means BMKG left rainfall out
-of the forecast. That’s not the same as 0 mm.
+BMKG’s newest forecast for every upcoming hour. **"not reported"** means BMKG left rainfall out of the forecast, which is different from 0 mm.
 
 </En>
 <Id>

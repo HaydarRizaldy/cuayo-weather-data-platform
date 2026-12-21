@@ -191,17 +191,16 @@ gempa di Indonesia.
 
 <En>
 
-Times are BMKG’s origin times, stored in UTC and shown in WIB. A dash (–) in a cell means the feed
-that event came from doesn’t include that field. Felt reports come from the felt feed, and BMKG’s
-*Potensi* note (usually tsunami potential) comes from the M5+ and latest feeds. A dash doesn’t mean "no".
+Times are BMKG’s origin times, stored in UTC and shown in WIB. A dash (–) in a cell means the feed that event came from doesn’t include that field, not that the answer is "no". Felt reports come from the felt feed, and BMKG’s
+*Potensi* note (usually tsunami potential) comes from the M5+ and latest feeds.
 
 </En>
 <Id>
 
 Waktu adalah waktu kejadian dari BMKG, disimpan dalam UTC dan ditampilkan dalam WIB. Tanda strip (–)
-di sel berarti feed asal kejadian itu tidak memuat kolom tersebut. Laporan dirasakan berasal dari feed
+di sel berarti feed asal kejadian itu tidak memuat kolom tersebut, bukan berarti jawabannya "tidak". Laporan dirasakan berasal dari feed
 gempa dirasakan, dan catatan *Potensi* BMKG (biasanya potensi tsunami) berasal dari feed M5+ dan
-terbaru. Tanda strip bukan berarti "tidak".
+terbaru.
 
 </Id>
 
