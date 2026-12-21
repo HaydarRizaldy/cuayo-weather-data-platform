@@ -32,8 +32,9 @@ theme:
     card: { light: "#FFFFFF", dark: "#111C2D" }
   colorPalettes:
     default:
+      # Slots 1-4 checked for contrast and colour-blind separation in both modes (dark shades sit in the dark band)
       light: ["#0B6BAF", "#D97706", "#047857", "#7C3AED", "#B91C1C", "#0891B2"]
-      dark: ["#93CCFF", "#FBBF24", "#34D399", "#C4B5FD", "#FCA5A5", "#67E8F9"]
+      dark: ["#3D8FE0", "#D98A1C", "#14A37A", "#9580F0", "#E5534B", "#1FA3C2"]
   colorScales:
     default:
       light: ["#DCEBF7", "#0B6BAF"]

@@ -165,6 +165,31 @@
 	:global(.cuayo-label.bg-amber-50) { background: rgb(254 243 199 / 0.6) !important; }
 	:global(html[data-theme='dark'] .cuayo-label.bg-blue-50) { background: rgb(12 74 110 / 0.3) !important; }
 	:global(html[data-theme='dark'] .cuayo-label.bg-amber-50) { background: rgb(120 53 15 / 0.28) !important; }
+
+	/* Chart tooltips: glass card (ECharts writes inline styles, hence !important) */
+	:global(.cuayo-chart-tip) {
+		background: var(--glass-strong) !important; color: var(--base-content) !important;
+		border: 1px solid var(--glass-border) !important; border-radius: 10px !important; padding: 8px 11px !important;
+		box-shadow: 0 10px 28px -14px rgb(15 40 80 / 0.45) !important;
+		backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur);
+		font: 12.5px/1.45 Inter, sans-serif !important; font-variant-numeric: tabular-nums;
+	}
+	:global(.cuayo-chart-tip:empty) { display: none !important; }
+	/* Markdown tables (the glossary): left-aligned reading text, not centred cells */
+	:global(.cuayo-panel table.markdown) { width: 100%; border-collapse: collapse; }
+	:global(.cuayo-panel table.markdown :is(th, td)) { text-align: left !important; vertical-align: top; padding: 9px 16px 9px 0; border-bottom: 1px solid color-mix(in srgb, var(--base-300) 55%, transparent); }
+	:global(.cuayo-panel table.markdown th) { font-size: 12px; font-weight: 600; color: var(--base-content-muted); border-bottom-color: var(--base-300); }
+	:global(.cuayo-panel table.markdown td:first-child) { white-space: nowrap; color: var(--base-heading); }
+	/* Tables: quiet header, tabular figures, row lines and a hover tint so long rows stay trackable */
+	:global(.cuayo-panel .table-container table) { font-variant-numeric: tabular-nums; border-collapse: separate; border-spacing: 0; }
+	:global(.cuayo-panel .table-container th) {
+		font-size: 12px; font-weight: 600; color: var(--base-content-muted); letter-spacing: 0.01em;
+		padding-top: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--base-300) !important;
+	}
+	:global(.cuayo-panel .table-container td) { padding-top: 7px !important; padding-bottom: 7px !important; border-bottom: 1px solid color-mix(in srgb, var(--base-300) 55%, transparent); }
+	:global(.cuayo-panel .table-container tbody tr:last-child td) { border-bottom: 0; }
+	:global(.cuayo-panel .table-container tbody tr) { transition: background-color 120ms ease-out; }
+	:global(.cuayo-panel .table-container tbody tr:hover) { background: color-mix(in srgb, var(--primary) 7%, transparent); }
 	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 		:global(html) { --glass: rgb(255 255 255 / 0.92); }
 		:global(html[data-theme='dark']) { --glass: rgb(17 28 45 / 0.95); }

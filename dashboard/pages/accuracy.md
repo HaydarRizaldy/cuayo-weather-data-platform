@@ -5,17 +5,21 @@ hide_title: true
 ---
 
 <script>
-	import { tr, lang } from '../../components/i18n.js';
+	import { tr, lang, idDate } from '../../components/i18n.js';
+	import { chart, bars, barsSigned, SERIES, BIAS, dayLabel, hourly } from '../../components/chart-style.js';
 	$: ID = $lang === 'id';
 	const signed = (r) => (r == null ? '–' : (r > 0 ? '+' : '') + r.toFixed(2));
 	const LEAD = { '0-24h': '0–24 jam', '24-48h': '24–48 jam', '48-72h': '48–72 jam' };
 	$: lead = (rows) => (ID ? rows.map((r) => ({ ...r, lead_bucket: LEAD[r.lead_bucket] ?? r.lead_bucket })) : rows);
 	const LINE = { 'What happened (reanalysis)': 'Yang terjadi (reanalysis)', 'BMKG, 0–24 h ahead': 'BMKG, 0–24 jam sebelumnya', 'BMKG, 24–48 h ahead': 'BMKG, 24–48 jam sebelumnya', 'Same hour yesterday (baseline)': 'Jam yang sama kemarin (baseline)' };
-	const LINE_COLORS = ['#10B981', '#3B82F6', '#A855F7', '#F59E0B'];
+	// What happened is the reference line, in ink; the BMKG lead times use the same blue/amber as everywhere else.
+	const LINE_COLORS = [SERIES.ink, SERIES.blue, SERIES.amber, SERIES.violet];
 	$: lineName = (en) => (ID ? LINE[en] ?? en : en);
 	$: lineOrder = Object.keys(LINE).map(lineName);
 	$: lineColors = Object.fromEntries(Object.keys(LINE).map((k, i) => [lineName(k), LINE_COLORS[i]]));
 	$: fvaL = (rows) => (ID ? rows.map((r) => ({ ...r, line: lineName(r.line) })) : rows);
+	$: fvaH = hourly(fvaL(fva), { label: (s) => (ID ? idDate(s) : s) });
+	$: dayL = (rows) => rows.map((r) => ({ ...r, valid_date: ID ? idDate(dayLabel(r.valid_date)) : dayLabel(r.valid_date) }));
 	const SET = { Jabodetabek: 'Jabodetabek', National: 'Nasional', 'National + Jabodetabek': 'Nasional + Jabodetabek' };
 	$: cityL = (rows) => (ID ? rows.map((r) => ({ ...r, location_set: SET[r.location_set] ?? r.location_set, ranked_label: r.ranked_label === 'Yes' ? 'Ya' : 'Belum' })) : rows);
 	const VAR = { Humidity: 'Kelembapan', 'Wind speed': 'Kecepatan angin', 'Cloud cover': 'Tutupan awan' };
@@ -330,10 +334,10 @@ jam yang sama, di satu tempat selama 7 hari reanalysis terakhir.
 {#if fva.length > 0}
 
 {#key $lang}
-<LineChart data={fvaL(fva)} x=local_time y=temperature_c series=line
+<LineChart data={fvaH.data} x=h y=temperature_c series=line
   seriesOrder={lineOrder}
   seriesColors={lineColors}
-  yAxisTitle={$tr('Temperature (°C)', 'Suhu (°C)')} yMin=20 sort=false
+  yAxisTitle={$tr('Temperature (°C)', 'Suhu (°C)')} yMin=20 sort=false yFmt="0" echartsOptions={fvaH.options}
   title={`${fva_place[0].location_name} · ${$tr('local time', 'waktu setempat')}`} />
 {/key}
 
@@ -374,7 +378,7 @@ ke depan forecast dibuat. Bias di atas 0 berarti BMKG memprakirakan terlalu hang
 </Id>
 
 {#key $lang}
-<BarChart data={lead(by_lead)} x=lead_bucket y=mae_c sort=false yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} />
+<BarChart data={lead(by_lead)} x=lead_bucket y=mae_c sort=false yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} yFmt="0.0" labels=true labelFmt="0.00" echartsOptions={chart} seriesOptions={bars} />
 
 <DataTable data={lead(by_lead)}>
   <Column id=lead_bucket title={$tr('Lead time', 'Lead time')} />
@@ -404,7 +408,7 @@ sini bisa jadi tanda BMKG mengganti model forecast-nya.
 </Id>
 
 {#key $lang}
-<LineChart data={lead(over_time)} x=valid_date y=mae_c series=lead_bucket yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} yMin=0 sort=false />
+<LineChart data={dayL(lead(over_time))} x=valid_date y=mae_c series=lead_bucket yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} yMin=0 yFmt="0.0" markers=true markerSize=7 sort=false echartsOptions={chart} />
 {/key}
 
 <En>
@@ -425,9 +429,9 @@ lokasi. Bias di bawah 0 berarti BMKG memprakirakan terlalu dingin pada jam itu.
 </Id>
 
 {#key $lang}
-<BarChart data={by_hour} x=hour y=bias_c yAxisTitle="Bias (°C)" xAxisTitle={$tr('Local hour', 'Jam setempat')} yFmt="+0.0;-0.0" sort=false />
+<BarChart data={by_hour.map((r) => ({ ...r, hour: r.hour.slice(0, 2) }))} x=hour y=bias_c yAxisTitle="Bias (°C)" xAxisTitle={$tr('Local hour', 'Jam setempat')} yFmt="+0.0;-0.0" sort=false echartsOptions={chart} seriesOptions={barsSigned} />
 
-<Heatmap data={by_hour_city} x=hour y=city value=bias_c xSort=hour_sort ySort=city ySortOrder=asc valueFmt="+0.0;-0.0" min=-3 max=3 colorPalette={['#3B82F6', '#94A3B8', '#F59E0B']} title={$tr('Bias by place and local hour (°C) · blue = too cool, amber = too warm', 'Bias per tempat dan jam setempat (°C) · biru = terlalu dingin, kuning = terlalu hangat')} />
+<Heatmap data={by_hour_city} x=hour y=city value=bias_c xSort=hour_sort ySort=city ySortOrder=asc valueFmt="+0.0;-0.0" min=-3 max=3 colorPalette={BIAS} echartsOptions={chart} title={$tr('Bias by place and local hour (°C) · blue = too cool, amber = too warm', 'Bias per tempat dan jam setempat (°C) · biru = terlalu dingin, kuning = terlalu hangat')} />
 {/key}
 
 <En>
@@ -470,9 +474,9 @@ besar cuma noise.</Id>
   <Column id=region title={$tr('Region', 'Wilayah')} />
   <Column id=location_set title={$tr('Group', 'Kelompok')} />
   <Column id=scored_hours title={$tr('Scored hours', 'Jam dinilai')} fmt="#,##0" />
-  <Column id=mae_c title="MAE (°C)" fmt="0.00" />
+  <Column id=mae_c title="MAE (°C)" fmt="0.00" contentType=bar barColor={SERIES.blue[0] + '40'} />
   <Column id=ci95_c title="± (95%)" fmt="0.00" />
-  <Column id=bias_c title="Bias (°C)" fmt="+0.00;-0.00" />
+  <Column id=bias_c title="Bias (°C)" fmt="+0.00;-0.00" contentType=colorscale colorScale={BIAS} colorMin={-1.5} colorMid={0} colorMax={1.5} />
   <Column id=ranked_label title={$tr('Ranked', 'Masuk ranking')} />
 </DataTable>
 {/key}
@@ -494,7 +498,7 @@ kalau terlalu hangat.
 </Id>
 
 <PointMap data={error_map} lat=lat long=lon value="Bias (°C)" valueFmt="+0.00;-0.00" min=-2 max=2 pointName=city height=380
-  colorPalette={['#3B82F6', '#94A3B8', '#F59E0B']}
+  colorPalette={BIAS}
   basemap={'https://tile.openstreetmap.org/{z}/{x}/{y}.png'}
   attribution="© OpenStreetMap contributors" />
 
@@ -522,7 +526,7 @@ di dataran rendah sama dinginnya dengan kota perbukitan, ketinggian bukan penyeb
 </Id>
 
 {#key $lang}
-<ScatterPlot data={elevation} x=elevation_m y=bias_c xAxisTitle={$tr('Elevation (m)', 'Ketinggian (m)')} yAxisTitle="Bias (°C)" yFmt="+0.0;-0.0" tooltipTitle=city />
+<ScatterPlot data={elevation} x=elevation_m y=bias_c xMin=0 xAxisTitle={$tr('Elevation (m)', 'Ketinggian (m)')} yAxisTitle="Bias (°C)" yFmt="+0.0;-0.0" tooltipTitle=city pointSize=11 echartsOptions={chart} />
 {/key}
 
 <En>

@@ -5,7 +5,9 @@ hide_title: true
 ---
 
 <script>
-	import { tr, lang } from '../../components/i18n.js';
+	import { tr, lang, idDate } from '../../components/i18n.js';
+	import { chart, bars, hourly } from '../../components/chart-style.js';
+	$: tl = hourly(timeline.map((r) => ({ ...r, local_time: r.hour_wib })), { time: 'hour_utc', unit: '', digits: 0, label: (s) => ($lang === 'id' ? idDate(s) : s) });
 </script>
 
 ```sql status
@@ -24,7 +26,7 @@ order by run_date_wib
 ```
 
 ```sql timeline
-select hour_wib, source, location_runs, is_gap
+select hour_utc, hour_wib, source, location_runs, is_gap
 from cuayo.collection_hourly
 where not _placeholder and source = 'bmkg_forecast'
 order by hour_utc
@@ -124,7 +126,7 @@ forecast-nya sendiri jarang hilang.
 </Id>
 
 {#key $lang}
-<BarChart data={timeline} x=hour_wib y=location_runs yAxisTitle={$tr('Runs per location', 'Pengambilan per lokasi')} xAxisTitle={$tr('Hour (WIB)', 'Jam (WIB)')} sort=false />
+<BarChart data={tl.data} x=h y=location_runs yAxisTitle={$tr('Runs per location', 'Pengambilan per lokasi')} xAxisTitle={$tr('Hour (WIB)', 'Jam (WIB)')} sort=false echartsOptions={tl.options} seriesOptions={{ ...bars, barMaxWidth: 7 }} />
 {/key}
 
 <En>
@@ -168,7 +170,7 @@ diketahui*, tidak pernah sebagai 0 mm.
 </Id>
 
 {#key $lang}
-<BarChart data={rain_missing} x=run_date_wib y=precipitation_null_rate yFmt="0%" yMax=1 yAxisTitle={$tr('Rainfall missing (WIB date)', 'Curah hujan kosong (tanggal WIB)')} />
+<BarChart data={rain_missing} x=run_date_wib y=precipitation_null_rate yFmt="0%" yMax=1 echartsOptions={chart} seriesOptions={bars} yAxisTitle={$tr('Rainfall missing (WIB date)', 'Curah hujan kosong (tanggal WIB)')} />
 {/key}
 
 <En>

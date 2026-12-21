@@ -6,6 +6,7 @@ hide_title: true
 
 <script>
 	import { tr, lang } from '../../components/i18n.js';
+	import { chart, bars } from '../../components/chart-style.js';
 </script>
 
 ```sql quakes
@@ -92,9 +93,9 @@ Kejadian seperti ini ditandai di bawah, tidak digabung.</Id>
   attribution="© OpenStreetMap contributors" />
 
 {#key $lang}
-<DataTable data={$lang === 'id' ? quakes.map(r => ({ ...r, possible_duplicate: r.possible_duplicate ? 'Ya' : 'Tidak' })) : quakes} rows=25 search=true>
+<DataTable data={quakes.map(r => ({ ...r, possible_duplicate: r.possible_duplicate ? $tr('Yes', 'Ya') : $tr('No', 'Tidak') }))} rows=25 search=true>
   <Column id=time_wib title={$tr('Time (WIB)', 'Waktu (WIB)')} />
-  <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} />
+  <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} fmt="0.0" />
   <Column id=depth_km title={$tr('Depth (km)', 'Kedalaman (km)')} />
   <Column id=region title={$tr('Region', 'Wilayah')} wrap=true />
   <Column id=felt_report title={$tr('Felt (MMI)', 'Dirasakan (MMI)')} wrap=true />
@@ -132,7 +133,7 @@ menit di antaranya bisa jadi karena interval polling kami, bukan BMKG.
 
 <DataTable data={live_list}>
   <Column id=time_wib title={$tr('Time (WIB)', 'Waktu (WIB)')} />
-  <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} />
+  <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} fmt="0.0" />
   <Column id=region title={$tr('Region', 'Wilayah')} wrap=true />
   <Column id=seen_after_minutes title={$tr('First seen after (min)', 'Pertama terlihat setelah (menit)')} />
   <Column id=feeds title="Feeds" />
@@ -163,9 +164,9 @@ Sebagian besar kecil dan dangkal; gempa dalam biasanya gempa di zona subduksi.
 </Id>
 
 {#key $lang}
-<BarChart data={mag_bins} x=magnitude_from y=events xAxisTitle={$tr('Magnitude (from)', 'Magnitudo (dari)')} yAxisTitle={$tr('Events', 'Kejadian')} sort=false />
+<BarChart data={mag_bins} x=magnitude_from y=events xAxisTitle={$tr('Magnitude (from)', 'Magnitudo (dari)')} yAxisTitle={$tr('Events', 'Kejadian')} sort=false echartsOptions={chart} seriesOptions={bars} />
 
-<ScatterPlot data={quakes} x=magnitude y=depth_km xAxisTitle={$tr('Magnitude', 'Magnitudo')} yAxisTitle={$tr('Depth (km)', 'Kedalaman (km)')} tooltipTitle=region />
+<ScatterPlot data={quakes} x=magnitude y=depth_km xAxisTitle={$tr('Magnitude', 'Magnitudo')} yAxisTitle={$tr('Depth (km)', 'Kedalaman (km)')} tooltipTitle=region echartsOptions={{ ...chart, yAxis: { inverse: true } }} />
 {/key}
 
 <En>
