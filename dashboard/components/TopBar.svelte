@@ -231,7 +231,7 @@
 		border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--base-300));
 		box-shadow: 0 4px 14px -8px color-mix(in srgb, var(--primary) 60%, transparent);
 	}
-	.ind.ready { transition: transform 420ms cubic-bezier(0.3, 1.25, 0.5, 1), width 420ms cubic-bezier(0.3, 1.25, 0.5, 1), opacity 200ms ease-out; }
+	.ind.ready { transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1), width 420ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out; }
 	.results li { animation: cuayo-pop 220ms cubic-bezier(0.2, 0, 0, 1) backwards; }
 	.results li:nth-child(2) { animation-delay: 20ms; } .results li:nth-child(3) { animation-delay: 40ms; }
 	.results li:nth-child(4) { animation-delay: 60ms; } .results li:nth-child(n + 5) { animation-delay: 80ms; }

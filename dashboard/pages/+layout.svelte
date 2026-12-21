@@ -97,6 +97,13 @@
 	:global(#evidence-main-article h1) { font-size: 32px; font-weight: 800; line-height: 1.2; margin-top: 8px; }
 	:global(#evidence-main-article h2) { font-size: 22px; font-weight: 700; margin-top: 44px; }
 	:global(#evidence-main-article h3) { font-size: 17px; font-weight: 700; margin-top: 28px; }
+	:global(#evidence-main-article :is(h1, h2, h3)) { text-wrap: balance; }
+	:global(#evidence-main-article :is(p, li)) { text-wrap: pretty; }
+	/* Prose stays at a readable measure; tables and charts keep the full panel width */
+	:global(.cuayo-panel :is(p.markdown, ol.markdown, ul.markdown, .alert > div)) { max-width: 62ch; }
+	/* Evidence's map legends and table search ship 10px text and a 4.3:1 placeholder */
+	:global(#evidence-main-article .text-\[10px\]) { font-size: 11px; }
+	:global(#evidence-main-article input::placeholder) { color: color-mix(in srgb, var(--base-content-muted) 75%, var(--base-content)); }
 	:global(#evidence-main-article a) { color: var(--primary); }
 	/* Evidence wraps each heading in an anchor link: keep headings in the heading colour */
 	:global(#evidence-main-article :is(h1, h2, h3, h4) a) { color: inherit !important; text-decoration: none; }
@@ -141,7 +148,7 @@
 	:global(.cuayo-subtitle) { font-size: 17px; color: var(--base-content-muted); margin: -4px 0 12px; max-width: 760px; }
 	:global(.cuayo-pill-warn) {
 		font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 9999px;
-		color: var(--warning); background: color-mix(in srgb, var(--warning) 14%, transparent);
+		color: color-mix(in srgb, var(--warning) 72%, var(--base-content)); background: color-mix(in srgb, var(--warning) 14%, transparent);
 	}
 
 	/* Evidence's own wrappers must stay transparent so the glows show through */

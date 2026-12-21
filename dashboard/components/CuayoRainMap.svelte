@@ -125,7 +125,7 @@
 	.mapwrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--glass-border); }
 	.map { height: 214px; background: var(--base-200); z-index: 0; }
 	:global(html[data-theme='dark']) .map :global(.leaflet-tile-pane) { filter: invert(1) hue-rotate(195deg) brightness(0.78) contrast(0.92) saturate(0.55); }
-	.map :global(.leaflet-control-attribution) { font-size: 10px; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--base-content-muted); }
+	.map :global(.leaflet-control-attribution) { font-size: 11px; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--base-content-muted); }
 	.map :global(.leaflet-control-attribution a) { color: var(--base-content-muted); }
 	.zoom { position: absolute; right: 8px; top: 8px; z-index: 500; display: flex; flex-direction: column; border-radius: 8px; overflow: hidden; border: 1px solid var(--glass-border); }
 	.zoom button { display: grid; place-items: center; width: 28px; height: 28px; background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); color: var(--base-heading); }
