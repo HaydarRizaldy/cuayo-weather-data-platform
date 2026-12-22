@@ -7,7 +7,7 @@
 	import CuayoIcon from './CuayoIcon.svelte';
 	import { PLACES, shortCity } from './places.js';
 	import { place, startPlace, setScope } from './place-store.js';
-	import { weatherKind, splitLocal } from './weather.js';
+	import { weatherIcon, splitLocal } from './weather.js';
 	import { lang, tr } from './i18n.js';
 
 	export let data = []; // rows: city, location_name, local_time, valid_at_utc, weather, weather_id, temperature_c, humidity
@@ -51,20 +51,9 @@
 			<div class="strip" bind:this={strip} data-fade>
 				{#each upcoming as h, i (h.valid_at_utc)}
 					{@const t = splitLocal(h.local_time)}
-					{@const k = weatherKind(h.weather)}
 					<div class="tile" class:first={i === 0} style="animation-delay: {i * 45}ms">
 						<div class="time">{#if i === 0}<b>{$tr('Next', 'Selanjutnya')}</b><br />{/if}{t.hm}{i === 0 ? ' ' + t.zone : ''}</div>
-						<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true" class="ic" class:sun={k === 'sun'}>
-							{#if k === 'sun'}
-								<circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M12 2v2.5M12 19.5V22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M2 12h2.5M19.5 12H22M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
-							{:else}
-								<path d="M7 16h10a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9a3.5 3.5 0 0 0 0 7z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>
-								{#if ['rain', 'moderate', 'heavy', 'storm'].includes(k)}<path d="M9 19l-.8 1.8M13 19l-.8 1.8M17 19l-.8 1.8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>{/if}
-								{#if k === 'storm'}<path d="M12.5 11l-2 3h3l-2 3" fill="none" stroke="var(--warning)" stroke-width="1.3" stroke-linejoin="round"/>{/if}
-								{#if k === 'mist'}<path d="M5 19.5h14M7 22h10" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>{/if}
-								{#if k === 'partly'}<circle cx="17" cy="5.5" r="2.5" fill="none" stroke="var(--warning)" stroke-width="1.3"/>{/if}
-							{/if}
-						</svg>
+						<img class="ic" src={weatherIcon(h.weather, h.local_time)} alt="" width="52" height="52" loading="lazy" decoding="async" />
 						<div class="temp">{h.temperature_c == null ? '–' : Math.round(h.temperature_c) + '°'}</div>
 						<div class="cond">{($lang === 'id' ? h.weather_id : null) ?? h.weather ?? '–'}</div>
 						<div class="hum" title={$tr('Relative humidity', 'Kelembapan relatif')}><CuayoIcon name="drop" size={13} /> {h.humidity == null ? '–' : Math.round(h.humidity) + '%'}</div>
@@ -117,8 +106,9 @@
 	}
 	.time { font-size: 13px; color: var(--base-content-muted); font-variant-numeric: tabular-nums; line-height: 1.3; min-height: 34px; }
 	.time b { color: var(--base-heading); font-weight: 700; }
-	.ic { color: var(--primary); }
-	.ic.sun { color: var(--warning); }
+	/* The icons' clouds are near-white: a soft shadow keeps them visible on light glass tiles */
+	.ic { display: block; margin: -6px 0 -8px -6px; filter: drop-shadow(0 2px 3px rgb(15 40 80 / 0.22)); }
+	:global(html[data-theme='dark']) .ic { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.35)); }
 	.temp { font-family: 'Plus Jakarta Sans', Inter, sans-serif; font-weight: 700; font-size: 24px; color: var(--base-heading); line-height: 1.15; }
 	.cond { font-size: 13px; color: var(--base-content); line-height: 1.3; }
 	.hum { margin-top: auto; display: flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--base-content-muted); font-variant-numeric: tabular-nums; }

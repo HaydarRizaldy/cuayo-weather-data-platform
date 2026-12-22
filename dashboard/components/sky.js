@@ -1,7 +1,7 @@
 // Background mood from BMKG's forecast for the focused place's current hour (a forecast, not an
 // observation). The layout sets <html data-sky="…">; the CSS maps each mood to the glow tokens.
 import { writable } from 'svelte/store';
-import { weatherKind, splitLocal } from './weather.js';
+import { weatherKind, isNight } from './weather.js';
 
 // Same shared-store trick as place-store.js: Evidence can load this module twice.
 const G = (globalThis.__cuayoSky ??= { sky: writable(null) });
@@ -20,9 +20,7 @@ export function skyFor(rows, now = Date.now()) {
 	}
 	if (!best?.r.weather) return null;
 	const day = DAY[weatherKind(best.r.weather)];
-	const h = parseInt(splitLocal(best.r.local_time).hm, 10);
-	const night = !(h >= 6 && h < 18);
-	return { mood: night ? NIGHT[day] : day, weather: best.r.weather, local_time: best.r.local_time, location: best.r.location_name };
+	return { mood: isNight(best.r.local_time) ? NIGHT[day] : day, weather: best.r.weather, local_time: best.r.local_time, location: best.r.location_name };
 }
 
 // Registers the glow tokens as colours so the background can fade between moods (CSS @property).

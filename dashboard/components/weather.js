@@ -26,6 +26,19 @@ export function rainClass(w) {
 	return 'dry';
 }
 
+// Night = local 18:00-05:59, from BMKG's local time text (shared by the icons and the background).
+export function isNight(localTime) {
+	const h = parseInt(splitLocal(localTime).hm, 10);
+	return !(h >= 6 && h < 18);
+}
+
+// Colour weather icons (Meteocons by Bas Milius, MIT, animation removed; static/weather/LICENSE.txt).
+const ICON = { sun: 'clear', partly: 'partly-cloudy', cloud: 'cloudy', mist: 'mist', rain: 'drizzle', moderate: 'rain', heavy: 'rain', storm: 'thunderstorms-rain' };
+export function weatherIcon(weather, localTime) {
+	const n = ICON[weatherKind(weather)];
+	return `/weather/${n === 'clear' || n === 'partly-cloudy' ? `${n}-${isNight(localTime) ? 'night' : 'day'}` : n}.svg`;
+}
+
 // "Mon 21 Dec 12:00 WIB" -> { hm: "12:00", zone: "WIB", day: "Mon 21 Dec" }
 export function splitLocal(t = '') {
 	const m = (t || '').match(/^(.*) (\d{2}:\d{2}) ([A-Z]+)$/);
