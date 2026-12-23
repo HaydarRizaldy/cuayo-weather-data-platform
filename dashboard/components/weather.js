@@ -32,11 +32,12 @@ export function isNight(localTime) {
 	return !(h >= 6 && h < 18);
 }
 
-// Colour weather icons (Meteocons by Bas Milius, MIT, animation removed; static/weather/LICENSE.txt).
+// Colour weather icons (Meteocons by Bas Milius, MIT; static/weather/LICENSE.txt). Still by default;
+// the original animated files in /weather/anim/ are swapped in while Next hours is hovered.
 const ICON = { sun: 'clear', partly: 'partly-cloudy', cloud: 'cloudy', mist: 'mist', rain: 'drizzle', moderate: 'rain', heavy: 'rain', storm: 'thunderstorms-rain' };
-export function weatherIcon(weather, localTime) {
+export function weatherIcon(weather, localTime, animated = false) {
 	const n = ICON[weatherKind(weather)];
-	return `/weather/${n === 'clear' || n === 'partly-cloudy' ? `${n}-${isNight(localTime) ? 'night' : 'day'}` : n}.svg`;
+	return `/weather/${animated ? 'anim/' : ''}${n === 'clear' || n === 'partly-cloudy' ? `${n}-${isNight(localTime) ? 'night' : 'day'}` : n}.svg`;
 }
 
 // "Mon 21 Dec 12:00 WIB" -> { hm: "12:00", zone: "WIB", day: "Mon 21 Dec" }

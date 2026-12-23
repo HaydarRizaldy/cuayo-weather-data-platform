@@ -15,6 +15,9 @@
 
 	let now = Date.now();
 	let strip;
+	// Weather icons animate only while the section is hovered or focused (never with reduced motion)
+	let animate = false;
+	const play = (on) => (animate = on && !matchMedia('(prefers-reduced-motion: reduce)').matches);
 	onMount(() => {
 		startPlace();
 		now = Date.now();
@@ -32,7 +35,7 @@
 	const scroll = (dir) => strip?.scrollBy({ left: dir * strip.clientWidth * 0.8, behavior: 'smooth' });
 </script>
 
-<div class="nh cuayo-reveal" id="next-hours">
+<div class="nh cuayo-reveal" id="next-hours" role="group" on:mouseenter={() => play(true)} on:mouseleave={() => play(false)} on:focusin={() => play(true)} on:focusout={() => play(false)}>
 	<div class="head">
 		<h2 class="h"><span class="pin"><CuayoIcon name="pin" size={20} /></span> {$tr('Next hours', 'Jam ke depan')} <span class="dot">·</span>
 			<span class="place">{current ? `${current.location}, ${shortCity(current.city)}` : shortCity($place)}</span></h2>
@@ -53,7 +56,7 @@
 					{@const t = splitLocal(h.local_time)}
 					<div class="tile" class:first={i === 0} style="animation-delay: {i * 45}ms">
 						<div class="time">{#if i === 0}<b>{$tr('Next', 'Selanjutnya')}</b><br />{/if}{t.hm}{i === 0 ? ' ' + t.zone : ''}</div>
-						<img class="ic" src={weatherIcon(h.weather, h.local_time)} alt="" width="52" height="52" loading="lazy" decoding="async" />
+						<img class="ic" src={weatherIcon(h.weather, h.local_time, animate)} alt="" width="52" height="52" loading="lazy" decoding="async" />
 						<div class="temp">{h.temperature_c == null ? '–' : Math.round(h.temperature_c) + '°'}</div>
 						<div class="cond">{($lang === 'id' ? h.weather_id : null) ?? h.weather ?? '–'}</div>
 						<div class="hum" title={$tr('Relative humidity', 'Kelembapan relatif')}><CuayoIcon name="drop" size={13} /> {h.humidity == null ? '–' : Math.round(h.humidity) + '%'}</div>
