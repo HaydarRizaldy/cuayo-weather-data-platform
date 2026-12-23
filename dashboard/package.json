@@ -8,7 +8,7 @@
   },
   "scripts": {
     "sources": "evidence sources",
-    "build": "evidence build",
+    "build": "evidence build && find build -name '*.html' -exec perl -pi -e 's/<meta name=\"twitter:site\"[^>]*>//' {} +",
     "dev": "evidence dev --open /",
     "preview": "evidence preview"
   },

@@ -202,6 +202,24 @@
 	:global(html[data-theme='dark'] .cuayo-label.bg-blue-50) { background: rgb(12 74 110 / 0.3) !important; }
 	:global(html[data-theme='dark'] .cuayo-label.bg-amber-50) { background: rgb(120 53 15 / 0.28) !important; }
 
+	/* Earthquake tables become a compact list on phones; search and paging keep working */
+	@media (max-width: 640px) {
+		:global(.quake-cards thead) { display: none; }
+		:global(.quake-cards tr:not(thead tr)) { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--base-300) 55%, transparent); }
+		:global(.cuayo-panel .quake-cards .table-container td) { grid-column: 2; padding: 1px 0 !important; border: 0; text-align: left !important; white-space: normal; color: var(--base-content-muted); }
+		:global(.cuayo-panel .quake-cards .table-container td:nth-child(2)) { grid-column: 1; grid-row: 1 / span 6; font-size: 18px; font-weight: 700; color: var(--base-heading); }
+		:global(.cuayo-panel .quake-cards.all td:nth-child(4)), :global(.cuayo-panel .quake-cards.live td:nth-child(3)) { order: -1; font-size: 14px; color: var(--base-heading) !important; }
+		:global(.quake-cards.all td:nth-child(3)::before) { content: 'Depth (km): '; }
+		:global(.quake-cards.all td:nth-child(5)::before) { content: 'Felt (MMI): '; }
+		:global(.quake-cards.all td:nth-child(6)::before) { content: 'Potensi: '; }
+		:global(.quake-cards.live td:nth-child(4)::before) { content: 'First seen after (min): '; }
+		:global(html[lang='id'] .quake-cards.all td:nth-child(3)::before) { content: 'Kedalaman (km): '; }
+		:global(html[lang='id'] .quake-cards.all td:nth-child(5)::before) { content: 'Dirasakan (MMI): '; }
+		:global(html[lang='id'] .quake-cards.live td:nth-child(4)::before) { content: 'Pertama terlihat setelah (menit): '; }
+		:global(.quake-cards.all td:nth-child(7)::before), :global(.quake-cards.live td:nth-child(5)::before) { content: 'Feeds: '; }
+		:global(.quake-cards.all td:nth-child(8)::before) { content: 'Possible duplicate: '; }
+		:global(html[lang='id'] .quake-cards.all td:nth-child(8)::before) { content: 'Kemungkinan duplikat: '; }
+	}
 	/* Chart tooltips: glass card (ECharts writes inline styles, hence !important) */
 	:global(.cuayo-chart-tip) {
 		background: var(--glass-strong) !important; color: var(--base-content) !important;
@@ -223,9 +241,9 @@
 		padding-top: 6px; padding-bottom: 8px; border-bottom: 1px solid var(--base-300) !important;
 	}
 	:global(.cuayo-panel .table-container td) { padding-top: 7px !important; padding-bottom: 7px !important; border-bottom: 1px solid color-mix(in srgb, var(--base-300) 55%, transparent); }
-	:global(.cuayo-panel .table-container tbody tr:last-child td) { border-bottom: 0; }
-	:global(.cuayo-panel .table-container tbody tr) { transition: background-color 120ms ease-out; }
-	:global(.cuayo-panel .table-container tbody tr:hover) { background: color-mix(in srgb, var(--primary) 7%, transparent); }
+	:global(.cuayo-panel .table-container tr:last-child td) { border-bottom: 0; }
+	:global(.cuayo-panel .table-container tr) { transition: background-color 120ms ease-out; }
+	:global(.cuayo-panel .table-container tr:not(thead tr):hover) { background: color-mix(in srgb, var(--primary) 7%, transparent); }
 	@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
 		:global(html) { --glass: rgb(255 255 255 / 0.92); }
 		:global(html[data-theme='dark']) { --glass: rgb(17 28 45 / 0.95); }

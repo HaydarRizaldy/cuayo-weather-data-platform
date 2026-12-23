@@ -5,8 +5,11 @@ const tooltip = { className: 'cuayo-chart-tip', backgroundColor: 'transparent', 
 
 export const chart = { backgroundColor: 'transparent', tooltip };
 
-// Category x axis whose labels must not be squeezed into "1 1 1": show every nth label in full.
-export const xLabels = (axisLabel) => ({ ...chart, xAxis: { axisLabel: { overflow: 'none', hideOverlap: true, ...axisLabel } } });
+// Hour of day (0-23) on a numeric axis: a label every 3 h, so phones don't cut '13' to '1'.
+export const hourOfDay = {
+	...chart,
+	xAxis: { min: -1, max: 24, interval: 1, axisLabel: { formatter: (v) => (v >= 0 && v < 24 && v % 3 === 0 ? String(v).padStart(2, '0') : '') } }
+};
 
 // Bars: thin, with 4px rounded ends. Only for all-positive values (ECharts rounds screen corners).
 export const bars = { barMaxWidth: 44, itemStyle: { borderRadius: [4, 4, 0, 0] } };
@@ -47,7 +50,7 @@ export function hourly(rows, { time = 'valid_at_utc', label = (s) => s, unit = '
 	const num = (v) => (v == null ? '–' : (+v).toFixed(digits) + unit);
 	const options = {
 		...chart,
-		xAxis: { min: 0, max: (e) => e.max, interval: 24, axisLabel: { formatter: (v) => day(v) } },
+		xAxis: { min: 0, max: (e) => e.max, interval: 24, axisLabel: { hideOverlap: true, alignMaxLabel: 'right', formatter: (v) => day(v) } },
 		tooltip: {
 			...chart.tooltip,
 			trigger: 'axis',
@@ -57,3 +60,7 @@ export function hourly(rows, { time = 'valid_at_utc', label = (s) => s, unit = '
 	};
 	return { data, options };
 }
+
+// Daily series (valid_date 'YYYY-MM-DD') on the same axis, so crowded day labels thin out too.
+export const daily = (rows, label = (s) => s) =>
+	hourly(rows.map((r) => ({ ...r, local_time: `${dayLabel(r.valid_date)} 00h` })), { time: 'valid_date', digits: 2, label: (s) => label(s.replace(/ 00h$/, '')) });

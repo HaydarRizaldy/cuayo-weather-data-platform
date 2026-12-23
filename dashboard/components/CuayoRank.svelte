@@ -76,5 +76,6 @@
 	.bar { display: block; height: 100%; border-radius: 6px; background: var(--primary); transition: width 900ms cubic-bezier(0.2, 0, 0, 1); }
 	.v { text-align: right; font-weight: 600; color: var(--base-heading); font-variant-numeric: tabular-nums; }
 	.foot { margin: auto 0 0; font-size: 12.5px; color: var(--base-content-muted); }
+	@media (max-width: 480px) { li { grid-template-columns: 26px 118px 1fr 58px; gap: 8px; font-size: 13.5px; } }
 	@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
 </style>

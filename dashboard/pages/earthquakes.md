@@ -2,6 +2,8 @@
 title: Earthquakes
 sidebar_position: 3
 hide_title: true
+og:
+  image: https://cuayo.vercel.app/og.png
 ---
 
 <script>
@@ -93,6 +95,7 @@ Kejadian seperti ini ditandai di bawah, tidak digabung.</Id>
   attribution="© OpenStreetMap contributors" />
 
 {#key $lang}
+<div class="quake-cards all">
 <DataTable data={quakes.map(r => ({ ...r, possible_duplicate: r.possible_duplicate ? $tr('Yes', 'Ya') : $tr('No', 'Tidak') }))} rows=25 search=true>
   <Column id=time_wib title={$tr('Time (WIB)', 'Waktu (WIB)')} />
   <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} fmt="0.0" />
@@ -103,6 +106,7 @@ Kejadian seperti ini ditandai di bawah, tidak digabung.</Id>
   <Column id=feeds title="Feeds" />
   <Column id=possible_duplicate title={$tr('Possible duplicate (CUAYO check)', 'Kemungkinan duplikat (pemeriksaan CUAYO)')} />
 </DataTable>
+</div>
 {/key}
 
 <En>
@@ -131,6 +135,7 @@ menit di antaranya bisa jadi karena interval polling kami, bukan BMKG.
 <BigValue data={live} value=median_min title={$tr('Median time to appear (min)', 'Median waktu muncul (menit)')} fmt="0" />
 <BigValue data={live} value=max_min title={$tr('Slowest (min)', 'Paling lambat (menit)')} fmt="0" />
 
+<div class="quake-cards live">
 <DataTable data={live_list}>
   <Column id=time_wib title={$tr('Time (WIB)', 'Waktu (WIB)')} />
   <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} fmt="0.0" />
@@ -138,6 +143,7 @@ menit di antaranya bisa jadi karena interval polling kami, bukan BMKG.
   <Column id=seen_after_minutes title={$tr('First seen after (min)', 'Pertama terlihat setelah (menit)')} />
   <Column id=feeds title="Feeds" />
 </DataTable>
+</div>
 {/key}
 
 {:else}
@@ -164,9 +170,9 @@ Sebagian besar kecil dan dangkal; gempa dalam biasanya gempa di zona subduksi.
 </Id>
 
 {#key $lang}
-<BarChart data={mag_bins} x=magnitude_from y=events xAxisTitle={$tr('Magnitude (from)', 'Magnitudo (dari)')} yAxisTitle={$tr('Events', 'Kejadian')} sort=false echartsOptions={chart} seriesOptions={bars} />
+<BarChart data={mag_bins} x=magnitude_from y=events xAxisTitle={$tr('Magnitude (from)', 'Magnitudo (dari)')} yAxisTitle={$tr('Events', 'Kejadian')} sort=false xFmt="0.0" echartsOptions={chart} seriesOptions={bars} />
 
-<ScatterPlot data={quakes} x=magnitude y=depth_km xAxisTitle={$tr('Magnitude', 'Magnitudo')} yAxisTitle={$tr('Depth (km)', 'Kedalaman (km)')} tooltipTitle=region echartsOptions={{ ...chart, yAxis: { inverse: true } }} />
+<ScatterPlot data={quakes} x=magnitude y=depth_km xAxisTitle={$tr('Magnitude', 'Magnitudo')} yAxisTitle={$tr('Depth (km)', 'Kedalaman (km)')} tooltipTitle=region xFmt="0.0" yMin=0 echartsOptions={{ ...chart, grid: { top: 30 }, yAxis: { inverse: true, nameLocation: 'start', nameTextStyle: { verticalAlign: 'bottom', padding: [0, 5, 6, 0] } } }} />
 {/key}
 
 <En>

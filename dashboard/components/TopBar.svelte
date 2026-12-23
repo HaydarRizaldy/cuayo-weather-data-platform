@@ -8,7 +8,7 @@
 	import { onMount, tick } from 'svelte';
 	import CuayoIcon from './CuayoIcon.svelte';
 	import { PLACES, shortCity } from './places.js';
-	import { startPlace, setScope, syncScopeFromUrl } from './place-store.js';
+	import { startPlace, setScope, syncScopeFromUrl, ambient } from './place-store.js';
 	import { lang, tr, setLang } from './i18n.js';
 	import { afterNavigate } from '$app/navigation';
 
@@ -143,7 +143,7 @@
 			<span class="ind" class:ready={indReady} aria-hidden="true"
 				style="transform: translate({ind.x}px, {ind.y}px); width: {ind.w}px; height: {ind.h}px; opacity: {ind.w ? 1 : 0}"></span>
 			{#each links as l, i}
-				<a bind:this={linkEls[i]} href={l.href} class:active={isActive(l.href, path)} aria-current={isActive(l.href, path) ? 'page' : undefined} title={l.label}><CuayoIcon name={l.icon} size={18} /><span class="label">{l.label}</span></a>
+				<a bind:this={linkEls[i]} href={l.href === '/' && $ambient ? `/?place=${encodeURIComponent($ambient)}` : l.href} class:active={isActive(l.href, path)} aria-current={isActive(l.href, path) ? 'page' : undefined} title={l.label}><CuayoIcon name={l.icon} size={18} /><span class="label">{l.label}</span></a>
 			{/each}
 		</nav>
 

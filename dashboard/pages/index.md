@@ -1,6 +1,8 @@
 ---
 title: How accurate are BMKG's forecasts?
 hide_title: true
+og:
+  image: https://cuayo.vercel.app/og.png
 ---
 
 <script>
@@ -83,6 +85,11 @@ with f as (
     where not _placeholder and source = 'bmkg_forecast'
 ),
 days as (select * from f order by run_date_wib desc limit 2),
+rain_gap as (
+    -- First day of the current unbroken run of days with no rainfall values at all
+    select min(run_date_wib) as since from f
+    where run_date_wib > coalesce((select max(run_date_wib) from f where precipitation_null_rate < 1), '')
+),
 rain as (
     select * from (
         select run_date_wib, precipitation_null_rate,
@@ -94,6 +101,7 @@ rain as (
 select
     (select precipitation_null_rate from rain) as rain_missing,
     (select strftime(strptime(run_date_wib, '%Y-%m-%d'), '%-d %b') from rain) as rain_missing_day,
+    (select strftime(strptime(since, '%Y-%m-%d'), '%-d %b') from rain_gap) as rain_none_since,
     (select coalesce(sum(failed), 0) from days) as failed_2d,
     (select coalesce(sum(quarantined), 0) from days) as quarantined_2d
 ```
@@ -192,7 +200,7 @@ limit 1
   <CuayoStat icon="check" title={$tr('Forecast hours scored', 'Jam forecast dinilai')} value={V.coverage ? V.coverage.matched : status[0].matched_pairs} caption={$tr('the rest await reanalysis', 'sisanya menunggu reanalysis')} />
   <CuayoStat icon="rain" title={$tr('Rain hit rate (0–24 h)', 'Hit rate hujan (0–24 jam)')} value={V.rain.hit_rate} percent caption={$tr(`${V.rain.hits} hits · ${V.rain.misses} misses`, `${V.rain.hits} tepat · ${V.rain.misses} terlewat`)} />
   <CuayoStat icon="alert" title={$tr('Rain false alarms (0–24 h)', 'False alarm hujan (0–24 jam)')} value={V.rain.false_alarm_ratio} percent caption={$tr(`${V.rain.false_alarms} false alarms · ${V.rain.correct_dry} correct dry`, `${V.rain.false_alarms} false alarm · ${V.rain.correct_dry} kering tepat`)} />
-  <CuayoStat icon="nodrop" title={$tr('Rainfall not reported', 'Curah hujan tidak dilaporkan')} value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 ? 'warning' : 'default'} caption={$tr(`${health[0].rain_missing_day}; alert above 60%`, `${idDate(health[0].rain_missing_day)}; peringatan di atas 60%`) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} />
+  <CuayoStat icon="nodrop" title={$tr('Rainfall not reported', 'Curah hujan tidak dilaporkan')} value={health[0].rain_missing} percent tone={health[0].rain_missing > 0.6 && !health[0].rain_none_since ? 'warning' : 'default'} caption={(health[0].rain_none_since ? $tr(`BMKG has sent no rainfall amounts since ${health[0].rain_none_since}`, `BMKG tidak mengirim angka curah hujan sejak ${idDate(health[0].rain_none_since)}`) : $tr(`${health[0].rain_missing_day}; alert above 60%`, `${idDate(health[0].rain_missing_day)}; peringatan di atas 60%`)) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} />
   <CuayoStat icon="shield" title={$tr('Collection health', 'Kesehatan pengumpulan')} value={health[0].failed_2d} suffix={$tr(' failed', ' gagal')} caption={$tr(`${health[0].quarantined_2d} quarantined, last 2 days`, `${health[0].quarantined_2d} dikarantina, 2 hari terakhir`) + ($scope ? $tr(' · all places', ' · semua tempat') : '')} dot={health[0].failed_2d > 0 ? 'negative' : health[0].quarantined_2d > 0 ? 'warning' : 'positive'} />
 </div>
 

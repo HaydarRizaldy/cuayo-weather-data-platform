@@ -2,11 +2,13 @@
 title: Forecast accuracy
 sidebar_position: 1
 hide_title: true
+og:
+  image: https://cuayo.vercel.app/og.png
 ---
 
 <script>
 	import { tr, lang, idDate } from '../../components/i18n.js';
-	import { chart, bars, barsSigned, SERIES, BIAS, dayLabel, hourly } from '../../components/chart-style.js';
+	import { chart, bars, barsSigned, SERIES, BIAS, hourOfDay, hourly, daily } from '../../components/chart-style.js';
 	$: ID = $lang === 'id';
 	const signed = (r) => (r == null ? '–' : (r > 0 ? '+' : '') + r.toFixed(2));
 	const LEAD = { '0-24h': '0–24 jam', '24-48h': '24–48 jam', '48-72h': '48–72 jam' };
@@ -19,7 +21,7 @@ hide_title: true
 	$: lineColors = Object.fromEntries(Object.keys(LINE).map((k, i) => [lineName(k), LINE_COLORS[i]]));
 	$: fvaL = (rows) => (ID ? rows.map((r) => ({ ...r, line: lineName(r.line) })) : rows);
 	$: fvaH = hourly(fvaL(fva), { label: (s) => (ID ? idDate(s) : s) });
-	$: dayL = (rows) => rows.map((r) => ({ ...r, valid_date: ID ? idDate(dayLabel(r.valid_date)) : dayLabel(r.valid_date) }));
+	$: overTime = daily(lead(over_time), (s) => (ID ? idDate(s) : s));
 	const SET = { Jabodetabek: 'Jabodetabek', National: 'Nasional', 'National + Jabodetabek': 'Nasional + Jabodetabek' };
 	$: cityL = (rows) => (ID ? rows.map((r) => ({ ...r, location_set: SET[r.location_set] ?? r.location_set, ranked_label: r.ranked_label === 'Yes' ? 'Ya' : 'Belum' })) : rows);
 	const VAR = { Humidity: 'Kelembapan', 'Wind speed': 'Kecepatan angin', 'Cloud cover': 'Tutupan awan' };
@@ -301,13 +303,13 @@ dari tebakan, 0 berarti sama saja, di bawah 0 berarti lebih buruk.
 <Alert status=info>
 <En><b>How to read this for now.</b> Two things work against BMKG here. BMKG publishes temperatures
 in whole degrees, which on its own adds about 0.24 °C of error. And the naive guess comes from the
-same reanalysis we use as "what happened", so it shares that model’s quirks. With only a day or
-two of data, a calm spell also flatters "same as yesterday". The comparison starts to mean
-something after a few weeks of changing weather.</En><Id><b>Cara membacanya untuk sekarang.</b> Ada dua hal yang merugikan BMKG di sini. BMKG merilis suhu
+same reanalysis we use as "what happened", so it shares that model’s quirks. A calm spell
+also flatters "same as yesterday", so the comparison only starts to mean something after a few weeks
+of changing weather.</En><Id><b>Cara membacanya untuk sekarang.</b> Ada dua hal yang merugikan BMKG di sini. BMKG merilis suhu
 dalam derajat bulat, yang dengan sendirinya menambah error sekitar 0.24 °C. Selain itu, tebakan naif
 diambil dari reanalysis yang sama dengan yang kami pakai sebagai "yang terjadi", jadi ikut membawa
-kebiasaan model itu. Dengan data baru satu-dua hari, cuaca yang tenang juga menguntungkan "sama
-seperti kemarin". Perbandingan ini baru bermakna setelah beberapa minggu, saat cuaca sudah berganti-ganti.</Id>
+kebiasaan model itu. Cuaca yang tenang juga menguntungkan "sama seperti kemarin", jadi
+perbandingan ini baru bermakna setelah beberapa minggu, saat cuaca sudah berganti-ganti.</Id>
 </Alert>
 
 <En>
@@ -404,7 +406,7 @@ sini bisa jadi tanda BMKG mengganti model forecast-nya.
 </Id>
 
 {#key $lang}
-<LineChart data={dayL(lead(over_time))} x=valid_date y=mae_c series=lead_bucket yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} yMin=0 yFmt="0.0" markers=true markerSize=7 sort=false echartsOptions={chart} />
+<LineChart data={overTime.data} x=h y=mae_c series=lead_bucket yAxisTitle={$tr('MAE (°C)', 'MAE (°C)')} yMin=0 yFmt="0.0" markers=true markerSize=7 sort=false echartsOptions={overTime.options} />
 {/key}
 
 <En>
@@ -425,9 +427,9 @@ lokasi. Bias di bawah 0 berarti BMKG memprakirakan terlalu dingin pada jam itu.
 </Id>
 
 {#key $lang}
-<BarChart data={by_hour.map((r) => ({ ...r, hour: r.hour.slice(0, 2) }))} x=hour y=bias_c yAxisTitle="Bias (°C)" xAxisTitle={$tr('Local hour', 'Jam setempat')} yFmt="+0.0;-0.0" sort=false echartsOptions={chart} seriesOptions={barsSigned} />
+<BarChart data={by_hour} x=hour_sort y=bias_c yAxisTitle="Bias (°C)" xAxisTitle={$tr('Local hour', 'Jam setempat')} yFmt="+0.0;-0.0" sort=false echartsOptions={hourOfDay} seriesOptions={barsSigned} />
 
-<Heatmap data={by_hour_city} x=hour y=city value=bias_c xSort=hour_sort ySort=city ySortOrder=asc valueFmt="+0.0;-0.0" min=-3 max=3 colorPalette={BIAS} echartsOptions={chart} title={$tr('Bias by place and local hour (°C) · blue = too cool, amber = too warm', 'Bias per tempat dan jam setempat (°C) · biru = terlalu dingin, kuning = terlalu hangat')} />
+<Heatmap data={by_hour_city} x=hour y=city value=bias_c xSort=hour_sort ySort=city ySortOrder=asc valueFmt="+0.0;-0.0" min=-3 max=3 colorPalette={BIAS} echartsOptions={chart} title={$tr('Bias by place and local hour (°C)', 'Bias per tempat dan jam setempat (°C)')} subtitle={$tr('Blue = too cool, amber = too warm', 'Biru = terlalu dingin, kuning = terlalu hangat')} />
 {/key}
 
 <En>

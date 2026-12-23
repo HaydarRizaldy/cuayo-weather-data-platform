@@ -2,6 +2,8 @@
 title: About the data
 sidebar_position: 4
 hide_title: true
+og:
+  image: https://cuayo.vercel.app/og.png
 ---
 
 <script>

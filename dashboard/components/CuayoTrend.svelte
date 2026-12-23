@@ -24,6 +24,7 @@
 	$: yMax = T.pct ? 1 : niceMax(Math.max(0.5, ...vals) * 1.15);
 	$: ticks = Array.from({ length: 5 }, (_, i) => (yMax * i) / 4);
 	$: x = (i) => padL + (data.length <= 1 ? (w - padL - padR) / 2 : (i * (w - padL - padR)) / (data.length - 1));
+	$: labelStep = Math.max(1, Math.ceil((data.length * 52) / (w - padL - padR))); // ~52px per '17 Dec'
 	$: y = (v) => padT + (1 - v / yMax) * (h - padT - padB);
 	$: paths = T.series.map((s) => {
 		const pts = data.map((r, i) => (r[s.col] == null ? null : [x(i), y(Number(r[s.col]))])).filter(Boolean);
@@ -81,7 +82,7 @@
 					<text x={padL - 8} y={y(t) + 4} text-anchor="end" class="tick">{tickf(t, T)}{t === ticks[ticks.length - 1] && !T.pct ? ' °C' : ''}</text>
 				{/each}
 				{#each data as r, i}
-					{#if data.length <= 8 || i % Math.ceil(data.length / 8) === 0}
+					{#if i % labelStep === 0}
 						<text x={x(i)} y={h - 8} text-anchor="middle" class="tick">{dayLabel(r)}</text>
 					{/if}
 				{/each}

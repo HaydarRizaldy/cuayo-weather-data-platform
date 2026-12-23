@@ -123,6 +123,6 @@
 	.note { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin: 10px 0 0; font-size: 13px; color: var(--base-content-muted); }
 	.empty { padding: 18px; border: 1px dashed var(--base-300); border-radius: 14px; color: var(--base-content-muted); }
 	@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-	@media (max-width: 640px) { .pick-label { display: none; } .pick { width: 38px; justify-content: center; padding: 0; } }
+	@media (max-width: 640px) { .dot { display: none; } .place { display: block; } }
 	@media (prefers-reduced-motion: reduce) { .tile { animation: none; } .strip { scroll-behavior: auto; } }
 </style>
