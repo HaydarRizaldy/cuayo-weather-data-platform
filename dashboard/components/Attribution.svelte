@@ -46,6 +46,11 @@ model cuaca tentang apa yang terjadi, bukan hasil pengukuran stasiun cuaca.</Id>
 			</p>
 		</div>
 	{/if}
+	<p class="author">
+		<En inline>Built by Haydar Rizaldy</En><Id inline>Dibuat oleh Haydar Rizaldy</Id> ·
+		<a href="https://github.com/HaydarRizaldy/cuayo-weather-data-platform" target="_blank" rel="noopener"><En inline>Source code</En><Id inline>Kode sumber</Id></a> ·
+		<a href="https://www.linkedin.com/in/haydar-rizaldy/" target="_blank" rel="noopener">LinkedIn</a>
+	</p>
 </footer>
 
 <style>
@@ -56,6 +61,7 @@ model cuaca tentang apa yang terjadi, bukan hasil pengukuran stasiun cuaca.</Id>
 	.cuayo-attr p { margin: 0 0 6px; }
 	.cuayo-attr strong { color: var(--base-heading); }
 	.cuayo-attr > div:nth-child(2) { text-align: right; }
+	.cuayo-attr .author { grid-column: 1 / -1; margin: 0; }
 	@media (max-width: 820px) {
 		.cuayo-attr { grid-template-columns: 1fr; }
 		.cuayo-attr > div:nth-child(2) { text-align: left; }
