@@ -6,8 +6,9 @@ select
     to_char(event_time at time zone 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC'          as time_utc,
     event_time,
     lat, lon, magnitude, depth_km, region,
-    coalesce(tsunami_potential, '–') as tsunami_potential,
-    coalesce(felt_report, '–')       as felt_report,
+    -- BMKG sometimes sends blank text: same dash as missing (Evidence's table search errors on '')
+    coalesce(nullif(trim(tsunami_potential), ''), '–') as tsunami_potential,
+    coalesce(nullif(trim(felt_report), ''), '–')       as felt_report,
     is_felt,
     array_to_string(feeds, ', ')     as feeds,
     possible_duplicate,

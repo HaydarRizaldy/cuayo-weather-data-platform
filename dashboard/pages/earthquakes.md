@@ -12,7 +12,9 @@ og:
 </script>
 
 ```sql quakes
-select * from cuayo.earthquakes where not _placeholder order by event_time desc
+-- Labels live here, not in a .map(): the table's search only works on a query.
+select *, if(possible_duplicate, 'Yes', 'No') as duplicate_en, if(possible_duplicate, 'Ya', 'Tidak') as duplicate_id
+from cuayo.earthquakes where not _placeholder order by event_time desc
 ```
 
 ```sql live
@@ -96,7 +98,7 @@ Kejadian seperti ini ditandai di bawah, tidak digabung.</Id>
 
 {#key $lang}
 <div class="quake-cards all">
-<DataTable data={quakes.map(r => ({ ...r, possible_duplicate: r.possible_duplicate ? $tr('Yes', 'Ya') : $tr('No', 'Tidak') }))} rows=25 search=true>
+<DataTable data={quakes} rows=25 search=true>
   <Column id=time_wib title={$tr('Time (WIB)', 'Waktu (WIB)')} />
   <Column id=magnitude title={$tr('Magnitude', 'Magnitudo')} fmt="0.0" />
   <Column id=depth_km title={$tr('Depth (km)', 'Kedalaman (km)')} />
@@ -104,7 +106,7 @@ Kejadian seperti ini ditandai di bawah, tidak digabung.</Id>
   <Column id=felt_report title={$tr('Felt (MMI)', 'Dirasakan (MMI)')} wrap=true />
   <Column id=tsunami_potential title={$tr('BMKG note (Potensi)', 'Catatan BMKG (Potensi)')} wrap=true />
   <Column id=feeds title="Feeds" />
-  <Column id=possible_duplicate title={$tr('Possible duplicate (CUAYO check)', 'Kemungkinan duplikat (pemeriksaan CUAYO)')} />
+  <Column id={$tr('duplicate_en', 'duplicate_id')} title={$tr('Possible duplicate (CUAYO check)', 'Kemungkinan duplikat (pemeriksaan CUAYO)')} />
 </DataTable>
 </div>
 {/key}
