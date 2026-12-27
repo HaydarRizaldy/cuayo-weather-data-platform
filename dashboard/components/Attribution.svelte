@@ -27,6 +27,7 @@
 			<em>{title}</em>, Badan Meteorologi, Klimatologi, dan Geofisika, diakses {idDate(accessDate)},
 			<a href={link} target="_blank" rel="noopener">{link}</a>.</Id>
 		</p>
+		<p class="map-note"><En inline>The map lines in the background are decorative, not weather data.</En><Id inline>Garis peta di latar belakang hanya hiasan, bukan data cuaca.</Id></p>
 		{#if $sky}
 			<p class="sky"><En inline>The background colours follow BMKG’s forecast for {$sky.location} at {$sky.local_time} ({$sky.weather}), not live observations.</En><Id inline>Warna latar mengikuti forecast BMKG untuk {$sky.location} pada {idDate($sky.local_time)}, bukan pengamatan langsung.</Id></p>
 		{/if}
