@@ -17,7 +17,7 @@
 	onMount(() => {
 		startMotion();
 		const timer = setInterval(() => (now = Date.now()), 5 * 60_000);
-		return => clearInterval(timer);
+		return () => clearInterval(timer);
 	});
 	$: sky.set($ambient ? skyFor($forecast.filter((r) => r.city === $ambient), now) : null);
 	$: if (typeof document !== 'undefined') {
@@ -257,7 +257,7 @@
 
 	:global(#evidence-main-article h1.cuayo-page-title) { margin: 8px 0 18px; }
 
-	/* Overview  */
+	/* Overview */
 	:global(.cuayo-grid.four) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 	@media (max-width: 1000px) { :global(.cuayo-grid.four) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 	@media (max-width: 560px) { :global(.cuayo-grid.four) { grid-template-columns: 1fr; } }

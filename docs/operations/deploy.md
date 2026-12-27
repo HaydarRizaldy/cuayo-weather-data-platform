@@ -13,10 +13,10 @@ production domain and fails if any returns something other than 200.
 
 ## Before going public
 
-- [ ] The analysis branch is merged and production's marts are rebuilt (PRD §12f).
-- [ ] You're comfortable publishing under BMKG's terms (PRD §3a, `docs/compliance/BMKG.md`):
+- [x] Production's marts are rebuilt (PRD §12f).
+- [x] Publishing is fine under BMKG's terms (PRD §3a, `docs/compliance/BMKG.md`):
       every page carries the BMKG attribution and the original-vs-derived label.
-- [ ] The repo can stay private; Vercel doesn't need access to it.
+- [x] Vercel needs no access to the repo.
 
 ## One-time setup (about 10 minutes)
 

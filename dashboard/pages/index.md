@@ -94,7 +94,7 @@ rain as (
     select * from (
         select run_date_wib, precipitation_null_rate,
             row_number() over (order by run_date_wib desc) as rn,
-            count(*) over as cnt
+            count(*) over () as cnt
         from f where precipitation_null_rate is not null
     ) where rn = least(2, cnt)
 )

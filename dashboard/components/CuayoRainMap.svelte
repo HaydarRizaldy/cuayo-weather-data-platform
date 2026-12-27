@@ -37,7 +37,7 @@
 	$: wx = (r) => ($lang === 'id' ? r.weather_id : null) ?? r.weather ?? '–';
 	$: color = (w) => RAIN_CLASSES.find((c) => c.key === rainClass(w))?.color;
 
-	onMount(async => {
+	onMount(async () => {
 		startPlace();
 		now = Date.now();
 		L = (await import('leaflet')).default;
@@ -61,7 +61,7 @@
 				fillColor: color(r.weather), fillOpacity: 0.95
 			})
 				.bindTooltip(`<b>${r.location_name}</b> · ${shortCity(r.city)}<br>${wx(r)}${r.temperature_c == null ? '' : ' · ' + Math.round(r.temperature_c) + '°'}`, { direction: 'top', offset: [0, -6] })
-				.on('click', => focusPlace(r.city))
+				.on('click', () => focusPlace(r.city))
 				.addTo(layer);
 			markers[r.city] = m;
 		}

@@ -1,6 +1,6 @@
 # BMKG data: compliance record
 
-Status: **in force** · last reviewed 2026-12-17
+Status: **in force** · last reviewed 2026-12-27
 
 This file records how CUAYO uses BMKG data, the basis for it, and how each obligation
 is implemented and tested. Update it whenever a source, endpoint, request pattern,
@@ -49,12 +49,12 @@ pages, or if BMKG's terms change.
 ## 4. Public deliverables
 
 With the basis above, public deliverables are **not blocked by a permission request**.
-Each one still needs the owner's go-ahead and the attribution and labels above:
+Each one carries the attribution and labels above:
 
 | Deliverable | State |
 |---|---|
-| GitHub repository | Private. Making it public is the owner's call; it contains small BMKG response samples as test fixtures, attributed in the README |
-| Evidence dashboard | Built daily as a private GitHub artifact; deploying it publicly (e.g. Vercel) is the owner's call |
+| GitHub repository | Contains small BMKG response samples as test fixtures, attributed in the README |
+| Evidence dashboard | Public at https://cuayo.vercel.app since 2026-12-21, rebuilt daily |
 | Portfolio case study | Must use the attribution format and keep original and derived figures distinct |
 
 ## 5. Change log
@@ -65,4 +65,4 @@ Each one still needs the owner's go-ahead and the attribution and labels above:
 | 2026-12-17 | Active locations 27 → 20: 20 forecast requests per run (was 27); budget unchanged |
 | 2026-12-21 | Attribution line follows the ID / EN switch; the English version keeps "(Sumber: BMKG)" and the Indonesian source title |
 | 2026-12-27 | The credit shows one language at a time. The English line is a translation ("Source: BMKG", English title); the literal "Sumber: BMKG" stays in the Indonesian version and the README |
-| 2026-12-17 | A review of the Open Data docs and Terms of Use: no written permission needed within the documented scope; §9.1 attribution and §9.4 data integrity mandatory. Throttle tightened to 45/min, retries included; original/derived labels added; values stored exactly |
+| 2026-12-17 | Review of the Open Data docs and Terms of Use: no written permission needed within the documented scope; §9.1 attribution and §9.4 data integrity mandatory. Throttle tightened to 45/min, retries included; original/derived labels added; values stored exactly |

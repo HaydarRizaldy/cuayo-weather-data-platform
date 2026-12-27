@@ -85,7 +85,7 @@ gh run list --workflow ingest.yml -L 6 --json createdAt,event -q '.[]|.createdAt
 ## Budget
 
 Unchanged from PRD §12d: hourly ~745 min/month (1 billed minute per run), daily ~4 min/run
-including the dashboard, plus CI, inside the 2,000 free minutes. The backup guard job costs
+including the dashboard, plus CI. That fits the 2,000 free minutes of a private repo; public repos aren't metered. The backup guard job costs
 1 billed minute a day (~30/month).
 
 ## Rotating or revoking
@@ -93,5 +93,5 @@ including the dashboard, plus CI, inside the 2,000 free minutes. The backup guar
 Generate a new fine-grained token with the same settings, paste it into both cron-job.org
 jobs' `Authorization` header, then delete the old token on GitHub. If a token leaks,
 delete it on GitHub first. With Actions read/write only, it can start and cancel this
-repo's workflows and read their logs and artifacts (including the private dashboard build),
+repo's workflows and read their logs and artifacts,
 but it cannot read the code or the Actions secrets.

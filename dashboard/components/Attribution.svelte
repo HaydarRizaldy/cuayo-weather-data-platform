@@ -2,7 +2,7 @@
      direct link, on every page that shows BMKG data. See docs/compliance/BMKG.md.
      Follows the ID / EN switch: "Source: BMKG" with English titles, or "Sumber: BMKG" with
      BMKG's own titles.
-     Layout : BMKG credit left, reanalysis credit right. -->
+     Layout: BMKG credit left, reanalysis credit right. -->
 <script>
 	export let accessDate = '';
 	export let title = 'Prakiraan Cuaca';

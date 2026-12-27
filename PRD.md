@@ -34,15 +34,15 @@ An end-to-end data platform that collects BMKG weather forecasts every hour for 
 | Issue time | `analysis_date`, e.g. `2026-12-17T00:00:00`, no offset; treated as UTC (first step is `06:00Z` with `time_index "6-7"`) **(verified; UTC reading to confirm by publish-time observation)** | n/a | No event id: key is `(DateTime, Coordinates)` | Forecasts are updated **2 times a day** (BMKG docs). |
 | History | **None**: starts the day we start collecting (first rows 2026-12-17) | Data available up to **yesterday** (not a 5-day lag); recent days are provisional and can be revised **(verified)** | Only the latest ~15 per feed; accumulate from M9 |
 | Auth | None **(verified)** | None (non-commercial) **(verified)** | None **(verified)** |
-| Limits | **60 requests/minute per IP** (BMKG docs). We send 27 requests per run at ~1/s. Responses are Cloudflare-cached (`s-maxage=60`). Note: GitHub-hosted runners share IPs with other users, so a 429 is possible even at our volume; handled by F2. | `X-RateLimit-Limit: 600` per 60 s **(verified)** | Assumed the same 60/min/IP |
+| Limits | **60 requests/minute per IP** (BMKG docs, checked 2026-12-17). We send 27 requests per run at ~1/s. Responses are Cloudflare-cached (`s-maxage=60`). Note: GitHub-hosted runners share IPs with other users, so a 429 is possible even at our volume; handled by F2. | `X-RateLimit-Limit: 600` per 60 s **(verified)** | Assumed the same 60/min/IP |
 | Attribution | Required wording **"Sumber: BMKG"**, plus the source title, access date, author (if available) and a direct link to the source (BMKG docs). See §3a. | CC BY 4.0 ("Weather data by Open-Meteo.com", with link) | Same BMKG rule |
-| Units | `t` °C, `hu` %, `tcc` %, `tp` mm, `wd_deg` °, **`ws` km/h** (km/jam); visibility is **`vs_text`, in km**; `vs` is not the field to use (confirmed by the owner). **Measures can be missing:** on 2026-12-17, `tp` was absent for 10 of 15 locations (even with \"Hujan Ringan\"); missing = unknown → null, never 0. Only `datetime`, `local_datetime`, `analysis_date` and `t` are required | as above | `Kedalaman` in km, `Magnitude` as text |
+| Units | `t` °C, `hu` %, `tcc` %, `tp` mm, `wd_deg` °, **`ws` km/h** (km/jam); visibility is **`vs_text`, in km**; `vs` is not the field to use. **Measures can be missing:** on 2026-12-17, `tp` was absent for 10 of 15 locations (even with "Hujan Ringan"); missing = unknown → null, never 0. Only `datetime`, `local_datetime`, `analysis_date` and `t` are required | as above | `Kedalaman` in km, `Magnitude` as text |
 
 ## 3a. BMKG terms: compliance (updated 2026-12-17)
 
 **Full record: [`docs/compliance/BMKG.md`](docs/compliance/BMKG.md)**: basis, endpoints, obligations, how each is implemented and tested, change log.
 
-**Basis (A review of BMKG's Open Data documentation and Terms of Use):** automated machine-to-machine access through the official Open Data endpoints is permitted; our `publik/cuaca/{kode_wilayah_tingkat_iv}` endpoint is documented on the *Data Prakiraan Cuaca* page; access must respect request limits and not overload BMKG; **no separate written permission is required within the documented Open Data scope**; **attribution (§9.1) and data integrity (§9.4) remain mandatory.** (This supersedes the v1.0–v1.8 assumption that republication needed written permission.)
+**Basis (review of BMKG's Open Data documentation and Terms of Use):** automated machine-to-machine access through the official Open Data endpoints is permitted; our `publik/cuaca/{kode_wilayah_tingkat_iv}` endpoint is documented on the *Data Prakiraan Cuaca* page; access must respect request limits and not overload BMKG; **no separate written permission is required within the documented Open Data scope**; **attribution (§9.1) and data integrity (§9.4) remain mandatory.** (This supersedes the v1.0–v1.8 assumption that republication needed written permission.)
 
 **Maintained obligations:**
 1. ≤ 60 requests/minute/IP with conservative throttling: collector capped at **45 attempts/min, retries included**, plus ≤ 9 earthquake requests per run (worst case 54).
@@ -57,7 +57,7 @@ An end-to-end data platform that collects BMKG weather forecasts every hour for 
 
 Earthquake pages: *Gempabumi*, https://www.bmkg.go.id/publik/gempa. Derived pages add: "Analysis on this page is by CUAYO, derived from BMKG data; it is not an official BMKG product."
 
-**Public deliverables** (repo, dashboard, case study) are no longer gated on permission; each needs the owner's go-ahead and must keep the attribution and labels. Re-check the basis if use becomes commercial, data is redistributed in bulk, undocumented endpoints are used, or BMKG's terms change.
+**Public deliverables** (repo, dashboard, case study) are not gated on permission; each must keep the attribution and labels. Re-check the basis if use becomes commercial, data is redistributed in bulk, undocumented endpoints are used, or BMKG's terms change.
 
 **Honesty caveat:** Open-Meteo's archive is **reanalysis** (a model's best estimate of the weather that happened), not station readings. The dashboard and case study say "forecast vs reanalysis", never "vs ground truth".
 
@@ -110,12 +110,12 @@ BMKG forecast ─┐                          ┌─ dbt: staging → intermedia
 Open-Meteo ────┼─ Python ingestion ─▶ Postgres raw/ops ─▶                       ├─▶ Evidence.dev ─▶ Vercel (live link)
 BMKG quakes ───┘  (validate, load)     (Neon free tier)                         │   rebuilt daily
          ▲                                                     dbt tests + source freshness
-         └───────── Dagster assets & schedules ◀── GitHub Actions cron ─────────┘
+         └───────── Dagster assets & schedules ◀── GitHub Actions ◀── cron-job.org
 CI (pull requests): ruff → pytest (recorded + broken responses) → migrate → dbt build on a test Postgres
 ```
 
-- **Database:** Neon Postgres, free tier. Separate roles: `ingest` (write raw/ops), `transform` (dbt), `reader` (read-only marts, used by Evidence).
-- **Scheduling:** GitHub Actions cron runs the Dagster job (free for public repos).
+- **Database:** Neon Postgres, free tier. The pipeline uses the owner role; Evidence reads through `cuayo_reader` (read-only, `marts` only).
+- **Scheduling:** cron-job.org starts the GitHub Actions workflows that run the Dagster jobs (§12e).
 - **Local:** no Docker on the dev machine, so local work and tests use a Neon **`test` branch** (`TEST_DATABASE_URL` in `.env.local`, which `neon init` writes and git ignores). Production data lives on the `production` branch. CI uses a throwaway Postgres service container. Dagster UI and Evidence run directly with `uv` / `npm`.
 - **Dashboard:** Evidence project in `dashboard/`, built in GitHub Actions after each daily ingest using the `reader` role, deployed to Vercel as a static site. Data is public, so it's fine to embed in the build.
 
@@ -139,7 +139,7 @@ CI does not touch Neon; it uses a Postgres service container.
 - `.neon`: link file: org, project, current branch. No secrets.
 - `.env.local`: written by `neon init` / `neon checkout`: `DATABASE_URL` (pooled), `DATABASE_URL_UNPOOLED`, `NEON_BRANCH`, `NEON_BRANCH_ID`, `NEON_FUNCTION_HOST_SUFFIX`, plus our `TEST_DATABASE_URL`. Never printed or committed.
 
-**Connections:** app traffic (collector, dbt, Evidence) uses the **pooled** `DATABASE_URL`. Migrations should use `DATABASE_URL_UNPOOLED` (a direct connection is safer for DDL); the M1 migration ran on the pooled URL without issue; switch in M2.
+**Connections:** app traffic (collector, dbt, Evidence) uses the **pooled** `DATABASE_URL`. Migrations should use `DATABASE_URL_UNPOOLED` (a direct connection is safer for DDL); done since M2.
 
 ## 5. Data model
 
@@ -186,8 +186,6 @@ All timestamps stored in **UTC**. BMKG local times (WIB/WITA/WIT) are converted 
 
 Forecast and reanalysis join only at matching hours (inner join). Forecast hours without reanalysis yet (the future, or yesterday's lag) are left out, never filled in.
 
-ERD and dbt-docs lineage go in `docs/`.
-
 ## 6. Idempotency and incremental loading
 
 - **BMKG forecast:** the API has no "changed since", so each run fetches the current forecast for every location; `INSERT … ON CONFLICT DO NOTHING` stores an unchanged forecast once. **Running the same job twice adds zero rows** (acceptance test).
@@ -203,8 +201,8 @@ ERD and dbt-docs lineage go in `docs/`.
 | `bmkg_forecast_raw` | **hourly at :17** (odd minute: GitHub's scheduler is busiest at :00) | 20 requests per run (limit: 60/min/IP). BMKG updates **twice a day**, so most hourly runs find nothing new (stored once, logged as `unchanged`); hourly polling pins each new version's publish time to within an hour via `first_seen_at`. Once a week of data shows the publish times, narrow to ~4 runs/day around them to save GitHub minutes and Neon compute. |
 | `openmeteo_hourly` | **daily 01:37 UTC** (08:37 WIB), with `raw_retention` (`daily_job`) | Watermark-based, not partitioned (see below). Daily runs fetch ~8 days per location (cost ~1 each) |
 | `bmkg_earthquake_raw` | every 1 h (M9) | |
-| `dbt_models` (`dagster-dbt`) | in `daily_job`, after `openmeteo_hourly` | `dbt build` = seeds + models + 49 tests. dbt sources are mapped to the Python assets that fill them, so the Dagster graph shows BMKG / Open-Meteo → staging → marts |
-| `evidence_build` | daily after dbt | Last job of `daily.yml` (`dashboard.yml` via `workflow_call`); private artifact until a deploy is added |
+| `dbt_models` (`dagster-dbt`) | in `daily_job`, after `openmeteo_hourly` | `dbt build` = seeds, models and tests. dbt sources are mapped to the Python assets that fill them, so the Dagster graph shows BMKG / Open-Meteo → staging → marts |
+| `evidence_build` | daily after dbt | Last job of `daily.yml` (`dashboard.yml` via `workflow_call`); then deployed to Vercel |
 
 Retries: per request, 3 attempts with exponential backoff and jitter (`ingestion.http`); per asset, a Dagster `RetryPolicy` (2 retries, 60 s exponential, full jitter) for a run that fails as a whole. A failing location is logged and the rest continue; the asset raises `Failure` (run goes red) only when **every** location failed.
 
@@ -229,21 +227,7 @@ The case study shows real logs from F1, F3 and F4.
 
 ## 9. Repository structure
 
-```
-cuayo-weather-data-platform/
-├─ README.md                 architecture, setup, decisions, screenshots
-├─ PRD.md                    this file
-├─ .neon / .env.local        Neon link + connection strings (git-ignored, see §4a)
-├─ pyproject.toml            uv-managed: ruff, pytest, pydantic, httpx, dagster, dagster-dbt, dbt-postgres
-├─ migrations/               raw + ops DDL (numbered plain SQL)
-├─ ingestion/                clients/{bmkg,openmeteo,earthquake}.py · models.py (pydantic) · load.py
-├─ orchestration/            definitions.py · assets.py · schedules.py · resources.py
-├─ dbt/                      models/{staging,intermediate,marts} · seeds/{locations,weather_codes}.csv · tests/ · macros/
-├─ dashboard/                Evidence project (pages/*.md, sources/)
-├─ tests/                    fixtures/{recorded,broken}/ · test_ingestion.py · test_idempotency.py · test_failures.py
-├─ docs/                     architecture.png · erd.png · case-study screenshots
-└─ .github/workflows/        ci.yml (PRs) · ingest.yml (cron) · dashboard.yml (daily build + deploy)
-```
+See *Project Structure* in the [README](README.md#-project-structure).
 
 ## 10. CI/CD
 
@@ -295,10 +279,10 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 **Order:** integrity fixes first, then dashboard, then earthquakes, then validation. No architectural changes beyond the two noted below; storage impact negligible (views, tests, small tables).
 
-**Dashboard (M7):** classic open-source **Evidence 40.1.8** (MIT). Evidence's official template now targets the hosted Evidence Studio; the classic static build was chosen to keep the PRD plan (no account, data stays in our database, Vercel later). It is unmaintained since Feb 2026, so all supporting packages are pinned (`dashboard/package.json`, `.npmrc legacy-peer-deps`).
+**Dashboard (M7):** classic open-source **Evidence 40.1.8** (MIT). Evidence's official template now targets the hosted Evidence Studio; the classic static build fits this plan better (no account, data stays in our database, deploys to Vercel). It is unmaintained since Feb 2026, so all supporting packages are pinned (`dashboard/package.json`, `.npmrc legacy-peer-deps`).
 - Pages: overview (data status, caveats), accuracy (by lead time, place, rain with unknowns counted), latest forecast, data quality (runs, BMKG rainfall missing rate, match coverage), earthquakes. BMKG attribution on every page in the §3a format.
 - Reads through **`cuayo_reader`** (migration 003): `SELECT` on `marts` only, verified denied on raw data, inserts and DDL. (A first attempt with `neon roles create` without `--access` made the role a `neon_superuser` member; it was deleted unused and recreated in SQL.)
-- **Private only:** CI builds it from fixtures; `dashboard.yml` builds it daily from production as a GitHub artifact (repo members). No public deploy yet (originally gated on BMKG permission; since 2026-12-17 a decision for the owner; see §3a).
+- **At this stage private:** CI builds it from fixtures; `dashboard.yml` builds it daily from production as a GitHub artifact. Public since 2026-12-21 (§12f).
 - Trust fixes found by checking rendered pages: humidity auto-formatted as a percentage (showed 7,700%); dates shifted a day by browser timezone handling (all dates/times now formatted in Postgres with explicit zones); bar chart sorted by value instead of lead time; small samples looked authoritative (warning below 200 scored hours); Carto map tiles now need an API key (OpenStreetMap tiles, attributed); BMKG's `Potensi` field isn't always a tsunami assessment (relabelled).
 - Classic Evidence can't write an empty query result: sources that can be empty return one row marked `_placeholder = true`, which every page query filters out.
 
@@ -308,11 +292,10 @@ First forecast-vs-reanalysis pairs exist ~3–4 days after collection starts (fo
 
 ## 12d. Operations: Actions minutes and monitoring (2026-12-17)
 
-**GitHub Actions budget.** The repo is private (BMKG gate), so it has 2,000 free minutes a month, and each job is billed in whole minutes. Measured before this change: hourly ingest ~1.2–1.7 min (billed 2) → ~1,490 min/month, daily ~3, dashboard ~2, CI ~2 jobs × 2–3 per push, too close to the cap.
+**GitHub Actions budget.** While the repo was private it had 2,000 free minutes a month, and each job is billed in whole minutes. Measured before this change: hourly ingest ~1.2–1.7 min (billed 2) → ~1,490 min/month, daily ~3, dashboard ~2, CI ~2 jobs × 2–3 per push, too close to the cap.
 - The hourly step spent ~68 s collecting 27 locations one by one (1.1 s pause + BMKG request + several Neon round trips from GitHub's US runners each), plus a dbt parse it never used.
 - **Fix:** 5 locations at a time, each worker on its **own connection** (every location is still its own transaction, F5); request starts capped at **50 per rolling minute** by `RateLimiter` (BMKG allows 60/IP; GitHub runners share IPs); `CUAYO_SKIP_DBT=1` keeps the hourly job from parsing dbt; uv cache on all workflows. Locally: 27 locations in ~4 s (was ~68 s on Actions). Target: hourly job < 60 s → billed 1 min → ~745 min/month.
 - Tests: rate-limiter window; parallel run = sequential semantics (each location once, run-twice adds nothing, a failing location doesn't stop others).
-- Not done (not chosen): making the repo public (unlimited minutes); it would need synthetic BMKG fixtures first.
 
 **Monitoring while data builds up.** Failures already email. Quiet signals didn't, so `daily.yml` now ends with `scripts/status_report.py`: a summary on the run page (forecast hours, scored / awaiting / missing reanalysis, BMKG rainfall missing rate, earthquakes, accuracy so far by lead bucket, collection problems, dbt warnings) and `::warning::` annotations when: BMKG rainfall missing > 60% (last 24 h), any reanalysis gap (`missing_actual` > 0), any dbt test/freshness warn or fail, any failed/quarantined location runs in the last 2 days.
 
@@ -371,11 +354,11 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0: 100 dat
 
 **Fixes before publishing (2026-12-18):** CUAYO logo, favicon and touch icons replace Evidence's; "Built with Evidence" and source-query toggles hidden (`pages/+layout.svelte`); menu ordered Overview → Accuracy → Latest forecast → Earthquakes → About the data; stray spaces before punctuation after values removed; wide tables wrap their headers; forecast-vs-actual chart drops empty series, uses distinct colours and short local-time labels; heatmap rows alphabetical, hours in order, scale centred on 0 °C; map scale centred on 0 °C.
 
-**Web deploy prepared (off until the owner switches it on):** `dashboard.yml` has a `deploy` job gated on the repo variable `PUBLISH_DASHBOARD == 'true'`. It packages the built site as a Vercel Build Output API v3 directory (`scripts/prepare_vercel_output.sh`, `deploy/vercel/config.json`: security headers, clean page routes, immutable asset caching), runs `vercel deploy --prebuilt --prod` (CLI pinned 68.10.0; 39.3.0 was rejected by Vercel's API on 2026-12-21, which now requires ≥ 47.2.2; personal-account token, no build or database access on Vercel), then requests every page on `DASHBOARD_URL` and fails on any non-200. Setup and go-live steps: `docs/operations/deploy.md`. **Set up 2026-12-21:** project `cuayo`; `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`, `DASHBOARD_URL` stored in GitHub. A test deploy became production automatically (Vercel promotes a project's first deployment), so https://cuayo.vercel.app is already reachable with the 19 Dec build; `PUBLISH_DASHBOARD` is still unset, so daily runs don't update it.
+**Web deploy:** `dashboard.yml` has a `deploy` job gated on the repo variable `PUBLISH_DASHBOARD == 'true'`. It packages the built site as a Vercel Build Output API v3 directory (`scripts/prepare_vercel_output.sh`, `deploy/vercel/config.json`: security headers, clean page routes, immutable asset caching), runs `vercel deploy --prebuilt --prod` (CLI pinned 68.10.0; 39.3.0 was rejected by Vercel's API on 2026-12-21, which now requires ≥ 47.2.2; personal-account token, no build or database access on Vercel), then requests every page on `DASHBOARD_URL` and fails on any non-200. Setup and go-live steps: `docs/operations/deploy.md`. Live since 2026-12-21 at https://cuayo.vercel.app, updated by every daily run.
 
-**Deferred to the redesign build** (need the custom layout): remembered place across pages, Bahasa Indonesia toggle, mobile-first layout, share images per page. **Waiting for data:** rain-category reliability and accuracy-over-time trends need weeks; revisions grow to ~6 issues per hour.
+**Waiting for data:** rain-category reliability and accuracy-over-time trends need weeks; revisions grow to ~6 issues per hour.
 
-**Dashboard redesign built (2026-12-19).** Built in Evidence: `components/TopBar.svelte` (sticky bar, CUAYO logo top-left, section menu with active underline, sun/moon switch that sets `html[data-theme]`, which Evidence follows and remembers), Evidence's header, sidebar, breadcrumbs and page outline hidden, 1200 px column (`pages/+layout.svelte`); CUAYO light/dark palettes, chart palette and colour scale in `evidence.config.yaml` (`appearance: system`, switcher on); Plus Jakarta Sans + Inter from Google Fonts; Overview rebuilt as cards: hero (MAE, bias, skill), error-by-lead-time bars (`CuayoLeadBars`), six highlight cards with semicircle gauges (`CuayoStat`, `CuayoGauge`), next-hours tiles (`CuayoHours`), place-ranking progress, latest earthquake, read-this-first. Motion: count-up numbers, gauge sweep, bar growth, staggered tiles, card hover lift, theme cross-fade, all off under `prefers-reduced-motion`. Chart colours on Accuracy chosen to read in both modes. Verified: all five pages render in light and dark (1440 px) and the Overview at 390 px with no console or query errors; heading colours checked in both modes. Inner pages keep Evidence's components under the new theme; full card styling there is the next step. README image: Overview, light/dark diagonal split, from the production-data build (site not public yet).
+**Dashboard redesign built (2026-12-19).** Built in Evidence: `components/TopBar.svelte` (sticky bar, CUAYO logo top-left, section menu with active underline, sun/moon switch that sets `html[data-theme]`, which Evidence follows and remembers), Evidence's header, sidebar, breadcrumbs and page outline hidden, 1200 px column (`pages/+layout.svelte`); CUAYO light/dark palettes, chart palette and colour scale in `evidence.config.yaml` (`appearance: system`, switcher on); Plus Jakarta Sans + Inter from Google Fonts; Overview rebuilt as cards: hero (MAE, bias, skill), error-by-lead-time bars (`CuayoLeadBars`), six highlight cards with semicircle gauges (`CuayoStat`, `CuayoGauge`), next-hours tiles (`CuayoHours`), place-ranking progress, latest earthquake, read-this-first. Motion: count-up numbers, gauge sweep, bar growth, staggered tiles, card hover lift, theme cross-fade, all off under `prefers-reduced-motion`. Chart colours on Accuracy chosen to read in both modes. Verified: all five pages render in light and dark (1440 px) and the Overview at 390 px with no console or query errors; heading colours checked in both modes. Inner pages keep Evidence's components under the new theme.
 
 **Motion and scroll fades (2026-12-21).** `components/motion.js`, started once from the layout. Edge fades on everything that scrolls (Evidence tables' `.scrollbox`, Next hours strip, top menu, search results), shown only on the side with more content. Cards and sections rise into view as they scroll in, staggered per row; a head script hides them before first paint and a CSS failsafe shows them after 3 s if the app never starts. Also: page fade-in on navigation (Evidence mounts a new content container per page, so it is pure CSS), a sliding pill under the active menu item, a pointer-following sheen on glass cards, count-up temperature figures, slowly drifting background glows, a pulsing selected place on the map and on the healthy status dot, a glow on the place bar when the focus changes, and animated search results. All motion is off under `prefers-reduced-motion` (content is visible immediately); fades stay, since they are not motion.
 
@@ -385,9 +368,9 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0: 100 dat
 
 **Weather-map background (2026-12-27).** Faint contour lines behind every page and a coloured map in the Overview hero, replacing the drawn cloud. The lines are decorative (`scripts/make_contours.py`), not BMKG data; the colours follow BMKG's forecast for the focused place, read from the hours already in the Overview page so they don't wait for the browser database.
 
-**ID / EN language switch (2026-12-21).** Top-bar ID | EN switch on every page (`components/i18n.js`). The choice is stored in the visitor's browser; first visits follow the browser language (Indonesian browsers get ID). A tiny inline script sets `<html lang>` before first paint, and page prose is written twice in `<En>` / `<Id>` blocks that CSS shows by `<html lang>`, so the static pages never flash the wrong language. Short UI strings use `$tr(en, id)`; tables and charts re-render on switch (`{#key $lang}`). Data values are translated for display only: lead buckets, chart series, place sets, yes/no; BMKG weather categories use BMKG's own Indonesian wording (`weather_desc`, new `weather_id` column in `latest_forecast.sql` and `weather_conditions.sql`); dates ("Sen 21 Des"). Numbers keep the decimal point in both languages, so cards, tables and charts read the same. The BMKG credit stays "Sumber: BMKG" with a translated access date; the "BMKG original data" label in ID notes that column labels are translated by CUAYO.
+**ID / EN language switch (2026-12-21).** Top-bar ID | EN switch on every page (`components/i18n.js`). The choice is stored in the visitor's browser; first visits follow the browser language (Indonesian browsers get ID). A tiny inline script sets `<html lang>` before first paint, and page prose is written twice in `<En>` / `<Id>` blocks that CSS shows by `<html lang>`, so the static pages never flash the wrong language. Short UI strings use `$tr(en, id)`; tables and charts re-render on switch (`{#key $lang}`). Data values are translated for display only: lead buckets, chart series, place sets, yes/no; BMKG weather categories use BMKG's own Indonesian wording (`weather_desc`, new `weather_id` column in `latest_forecast.sql` and `weather_conditions.sql`); dates ("Sen 21 Des"). Numbers keep the decimal point in both languages, so cards, tables and charts read the same. The BMKG credit reads "Sumber: BMKG" in Indonesian and "Source: BMKG" in English; the "BMKG original data" label in ID notes that column labels are translated by CUAYO.
 
-**Overview rebuilt (2026-12-21).** Top bar: pill menu, place search (⌘K / Ctrl K; `components/places.js`, kept in sync with the seed by `tests/test_dashboard_places.py`). Overview: hero with title, actions, drawn SVG cloud and latest-earthquake card (`CuayoHero`); info strip with data period and last update (`CuayoInfoStrip`, new `period_label` / `updated_label` in `data_status.sql`); temperature-error card and error by lead time with overall MAE; six highlight cards with icons (`CuayoIcon`); **Next hours** with a place picker (`CuayoNextHours`) and a **rain map** with hour slider and play (`CuayoRainMap`, Leaflet + OSM tiles, Jabodetabek / Indonesia); **accuracy over time** with Temperature / Rain hit rate / False alarms tabs (`CuayoTrend`); **place ranking** marked provisional until every place has 100 scored hours (`CuayoRank`); four read-this-first cards; two-column attribution footer. The chosen place is remembered in the visitor's browser (`place-store.js`). Three deliberate choices, to stay truthful: the map colours each place by BMKG's forecast weather category (BMKG publishes no radar here); the droplet figure on hour tiles is relative humidity (BMKG gives no rain probability); hours already past in the visitor's clock are dropped, since the site is rebuilt daily. Finding on 21 Dec: MAE is flat across lead times (1.063 / 1.057 / 1.055 °C), so the card says so instead of "error should grow".
+**Overview rebuilt (2026-12-21).** Top bar: pill menu, place search (⌘K / Ctrl K; `components/places.js`, kept in sync with the seed by `tests/test_dashboard_places.py`). Overview: hero with title, actions and latest-earthquake card (`CuayoHero`); info strip with data period and last update (`CuayoInfoStrip`, new `period_label` / `updated_label` in `data_status.sql`); temperature-error card and error by lead time with overall MAE; six highlight cards with icons (`CuayoIcon`); **Next hours** with a place picker (`CuayoNextHours`) and a **rain map** with hour slider and play (`CuayoRainMap`, Leaflet + OSM tiles, Jabodetabek / Indonesia); **accuracy over time** with Temperature / Rain hit rate / False alarms tabs (`CuayoTrend`); **place ranking** marked provisional until every place has 100 scored hours (`CuayoRank`); four read-this-first cards; two-column attribution footer. The chosen place is remembered in the visitor's browser (`place-store.js`). Three deliberate choices, to stay truthful: the map colours each place by BMKG's forecast weather category (BMKG publishes no radar here); the droplet figure on hour tiles is relative humidity (BMKG gives no rain probability); hours already past in the visitor's clock are dropped, since the site is rebuilt daily. Finding on 21 Dec: MAE is flat across lead times (1.063 / 1.057 / 1.055 °C), so the card says so instead of "error should grow".
 
 ## 13. Success criteria
 
@@ -395,7 +378,7 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0: 100 dat
 - Scheduled pipeline has run ≥ 4 weeks with freshness passing (gaps explained).
 - Running twice adds zero rows; full refresh = incremental.
 - The case study states one measured accuracy finding, labelled "vs reanalysis", with its data-point count.
-- The dashboard (once the owner decides to publish it) is reachable at a public URL and carries the §3a attribution and original/derived labels on every BMKG page.
+- The dashboard is reachable at a public URL and carries the §3a attribution and original/derived labels on every BMKG page.
 
 ## 14. Decisions log
 
@@ -408,7 +391,7 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0: 100 dat
 | 2026-12-18 | Headline metric = skill vs persistence, not raw MAE; persistence uses only hours known at issue time; climatology baseline deferred (needs multi-year reanalysis) (§12f) |
 | 2026-12-18 | Places ranked only at ≥ 100 scored hours, every MAE shown with a 95% interval; unranked places listed alphabetically (§12f) |
 | 2026-12-18 | Humidity, wind speed and cloud cover scored alongside temperature; elevation taken from Open-Meteo's response (90 m DEM), not a separate source (§12f) |
-| 2026-12-18 | Dashboard redesign: built in Evidence (not a custom site); top-bar menu, CUAYO logo top-left, Plus Jakarta Sans + Inter, light and dark mode with a switch (§12f) |
+| 2026-12-18 | Dashboard redesign, built in Evidence (not a custom site); top-bar menu, CUAYO logo top-left, Plus Jakarta Sans + Inter, light and dark mode with a switch (§12f) |
 | 2026-12-18 | Workflows triggered by cron-job.org (`workflow_dispatch`, fine-grained token, Actions r/w on this repo only); GitHub schedule kept only as a guarded daily backup; dashboard chained to the daily job; daily run fails if collection is > 2 h stale (§12e) |
 | 2026-12-17 | 15 locations across WIB/WITA/WIT |
 | 2026-12-17 | Dashboard: Evidence.dev, deployed to Vercel (live link) |
@@ -418,10 +401,10 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0: 100 dat
 | 2026-12-17 | BMKG collected hourly at :17, not every 6 h |
 | 2026-12-17 | BMKG facts confirmed from docs: 60 req/min/IP; "Sumber: BMKG" + title, access date, author, direct link; `ws` km/h; visibility = `vs_text` in km; updates 2×/day |
 | 2026-12-17 | Location list → 20 active (12 Jabodetabek + 8 cities); 8 retained, 12 added, 19 retired but kept (`is_active`, `monitored_until`); Open-Meteo backfills the new 12 |
-| 2026-12-17 | BMKG compliance basis (A reading of Open Data docs + Terms): no written permission within documented scope; §9.1 attribution and §9.4 integrity mandatory; record in docs/compliance/BMKG.md |
+| 2026-12-17 | BMKG compliance basis (reading of the Open Data docs + Terms): no written permission within documented scope; §9.1 attribution and §9.4 integrity mandatory; record in docs/compliance/BMKG.md |
 | 2026-12-17 | Throttle 45 attempts/min incl. retries (+ ≤ 9 earthquake) < 60/IP; original vs derived labels on every page; measures stored as numeric (migration 005) |
 | 2026-12-17 | Hourly collection: 5 parallel workers with own connections, ≤ 50 requests/min; hourly job skips dbt; daily status report with warning annotations |
-| 2026-12-17 | Dashboard: classic open-source Evidence 40.1.8 (static, pinned) rather than hosted Evidence Studio; private builds only until BMKG permits |
+| 2026-12-17 | Dashboard: classic open-source Evidence 40.1.8 (static, pinned) rather than hosted Evidence Studio |
 | 2026-12-17 | Dashboard reads via `cuayo_reader` (marts only); dates/times formatted in Postgres; empty sources return a marked placeholder row |
 | 2026-12-17 | R2: keep `local_datetime` as an audit column, tested against UTC + zone on every row |
 | 2026-12-17 | Earthquakes keyed by origin time + coordinates; near-duplicates flagged, not merged |
@@ -443,14 +426,13 @@ Verified on `dev-dbt`: dbt 127 nodes, PASS 126, WARN 1 (known), ERROR 0: 100 dat
 | ~~BMKG rate limit, attribution, units~~ | Closed 2026-12-17 (§3) |
 | BMKG rainfall missing rate rising (36% → 50.5% → 61% on day 1; the 12:00 UTC issue has no `tp` at all) | Watch the daily status report; check whether the 00:00 UTC issue keeps carrying rainfall. If BMKG drops it for good, say so on the dashboard and keep rain scoring on the weather category |
 | No active WIT location after the 20-location change | Accept (priority list) or add one WIT city later |
-| GitHub Actions minutes (private repo, 2,000/month) | Verify the hourly job bills 1 min after the speed-up; revisit if CI usage grows |
 | Evidence 40 is unmaintained | Pinned; revisit (Studio, or another static tool) if a security issue or Node incompatibility appears |
 | `analysis_date` really UTC | Compare `first_seen_at` of new versions with `analysis_date` after a few days of hourly collection |
 | Neon free-tier compute hours vs hourly wake-ups | Check usage in the Neon console after the first week |
 | ~~cron-job.org triggers (§12e)~~ | Done 2026-12-18: token + jobs set up, on-time runs confirmed, `ingest.yml` schedule removed |
-| Public dashboard | Vercel token + project + GitHub settings (`docs/operations/deploy.md`), then `PUBLISH_DASHBOARD=true` |
+| ~~Public dashboard~~ | Done 2026-12-21: https://cuayo.vercel.app, updated daily |
 | Skill result (−56% on day one) | Re-read after 2–4 weeks; consider a bias-corrected comparison and a climatology baseline once more reanalysis is loaded |
-| BMKG rainfall: 100% missing on 18 Dec | First full day with no rainfall values at all; watch whether BMKG has dropped `tp` for good, then say so on the dashboard |
+| BMKG rainfall: 100% missing since 18 Dec | The dashboard says so and since when; it clears by itself if BMKG sends amounts again |
 | ~~Migrations on the unpooled URL~~ | Done in M2 |
 
 ## 16. Data requirements R1–R4 (2026-12-17): resolved

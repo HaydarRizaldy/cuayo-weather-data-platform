@@ -39,7 +39,7 @@
 		startPlace();
 		mac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 		const html = document.documentElement;
-		const read = => (theme = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+		const read = () => (theme = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
 		read();
 		const obs = new MutationObserver(read);
 		obs.observe(html, { attributeFilter: ['data-theme'] });
@@ -47,7 +47,7 @@
 			if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
 		};
 		window.addEventListener('keydown', onKey);
-		return => { obs.disconnect(); window.removeEventListener('keydown', onKey); };
+		return () => { obs.disconnect(); window.removeEventListener('keydown', onKey); };
 	});
 	const setTheme = (t) => document.documentElement.setAttribute('data-theme', t);
 
@@ -70,7 +70,7 @@
 		const ro = new ResizeObserver(() => placeIndicator());
 		if (navEl) ro.observe(navEl);
 		document.fonts?.ready?.then(placeIndicator);
-		return => ro.disconnect();
+		return () => ro.disconnect();
 	});
 	const isActive = (href, p) => (href === '/' ? p === '/' : p === href || p.startsWith(href + '/'));
 
@@ -111,7 +111,7 @@
 	function scrollToFocus() {
 		const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		let tries = 0;
-		const go = => {
+		const go = () => {
 			const el = document.getElementById('place-focus');
 			if (el) el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
 			else if (++tries < 120) requestAnimationFrame(go);

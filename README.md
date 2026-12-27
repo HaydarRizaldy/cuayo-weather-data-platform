@@ -14,10 +14,10 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 * **Forecast accuracy, measured honestly:** every BMKG forecast for 20 places (12 across Jabodetabek, 8 major cities) is scored against Open-Meteo reanalysis by lead time (0–24 / 24–48 / 48–72 h), with temperature, humidity, wind, cloud and rain.
 * **Skill, not just error:** the headline compares BMKG with a naive "same hour yesterday" forecast, so 0.8 °C means something.
 * **Interactive visualizations:** place picker, forecast-vs-actual line chart, error-by-hour heatmap, error map, ranked tables with 95% ranges, rain contingency and per-category reliability.
-* **Custom design:** sticky top-bar menu, CUAYO logo, Plus Jakarta Sans + Inter, card layout with gauges and hourly tiles, **light and dark mode** with a sun/moon switch, subtle motion that respects *reduce motion*, and a phone layout.
+* **Custom design:** sticky top-bar menu, CUAYO logo, Plus Jakarta Sans + Inter, glass cards, hourly tiles and a weather-map background tinted by the forecast, **light and dark mode** with a sun/moon switch, subtle motion that respects *reduce motion*, and a phone layout.
 * **Earthquakes:** BMKG's public quake feeds merged into one clean event list, with publication delay, magnitude and depth.
 * **Automated pipeline:** hourly collection, daily reanalysis + rebuild, with alerts when collection goes stale and a public timeline of any gaps.
-* **Data integrity first:** idempotent loads, bad payloads quarantined, values BMKG omits shown as *not reported* (never 0), BMKG originals and CUAYO's derived figures labelled on every page, 104 dbt tests + 46 Python tests in CI.
+* **Data integrity first:** idempotent loads, bad payloads quarantined, values BMKG omits shown as *not reported* (never 0), BMKG originals and CUAYO's derived figures labelled on every page, 104 dbt tests + 47 Python tests in CI.
 
 ## 🛠️ Tech Stack
 * **Frontend:** [Evidence](https://evidence.dev) 40 (SvelteKit, Tailwind CSS): SQL + Markdown pages built to a static site, with custom Svelte components (top bar, stat cards, gauges, hourly tiles)
@@ -99,9 +99,8 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - [x] Reliable scheduling (cron-job.org) with stale-collection alerts
 - [x] Web deploy pipeline (Vercel, gated)
 - [x] Publish the dashboard publicly ([cuayo.vercel.app](https://cuayo.vercel.app))
-- [ ] Daily automatic updates of the live site (`PUBLISH_DASHBOARD`)
-- [x] Redesign: top-bar menu, light/dark mode, custom cards and gauges
-- [ ] Card styling on the inner pages (Accuracy, Latest forecast, Earthquakes)
+- [x] Daily automatic updates of the live site
+- [x] Redesign: top-bar menu, light/dark mode, custom cards, readable charts and tables on phones
 - [x] Overview: place search (⌘K), next hours, rain map timeline, accuracy over time, place ranking
 - [x] ID / EN language switch on every page (remembered per browser; defaults to the browser's language)
 - [ ] Re-read skill and rain reliability after 2–4 weeks of data; climatology baseline
@@ -110,12 +109,13 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 ## 📊 Data Sources & Attribution
 - **Sumber: BMKG.** *Prakiraan Cuaca* and *Gempabumi* data, Badan Meteorologi, Klimatologi,
   dan Geofisika, https://www.bmkg.go.id/ (forecast API:
-  https://api.bmkg.go.id/publik/prakiraan-cuaca). Accessed from 2026-12-17 onward; each stored
+  https://www.bmkg.go.id/publik/cuaca/). Accessed from 2026-12-17 onward; each stored
   forecast records when it was fetched. Used non-commercially under BMKG's Open Data terms;
   values are kept exactly as published, and CUAYO's own analysis is labelled as derived.
   Compliance record: [docs/compliance/BMKG.md](docs/compliance/BMKG.md).
 - Historical weather (reanalysis): weather data by **Open-Meteo.com**, CC BY 4.0.
 - Map tiles: © OpenStreetMap contributors.
+- Weather icons: [Meteocons](https://github.com/basmilius/weather-icons) by Bas Milius, MIT.
 
 ## 🤝 Contributing & License
 This is a personal portfolio project; issues and suggestions are welcome. Please open an issue or submit a pull request.
