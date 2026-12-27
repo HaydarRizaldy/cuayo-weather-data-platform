@@ -3,15 +3,12 @@
      provisional, because small samples make the order mostly noise. -->
 <script>
 	import CuayoIcon from './CuayoIcon.svelte';
-	import { onMount } from 'svelte';
 	import { shortCity } from './places.js';
 	import { tr } from './i18n.js';
 	export let data = []; // rows: city, mae_c, n
 	export let minHours = 100;
 	export let top = 3;
 	export let selected = null; // city to highlight (Overview place focus)
-	let ready = false;
-	onMount(() => requestAnimationFrame(() => (ready = true)));
 	$: rows = [...data].filter((r) => r.mae_c != null).sort((a, b) => a.mae_c - b.mae_c).map((r, i) => ({ ...r, rank: i + 1 }));
 	// top 3 … worst; a focused place outside those is shown in place of the gap
 	$: shown = (() => {
@@ -39,7 +36,7 @@
 					<li class:sel={r.city === selected}>
 						<span class="n">{r.rank}</span>
 						<span class="c" title={r.city}>{shortCity(r.city)}</span>
-						<span class="track"><span class="bar" style="width: {ready ? (r.mae_c / max) * 100 : 0}%"></span></span>
+						<span class="track"><span class="bar" style="width: {(r.mae_c / max) * 100}%"></span></span>
 						<span class="v">{r.mae_c.toFixed(2)} °C</span>
 					</li>
 				{:else}
@@ -73,9 +70,10 @@
 	li.gap { margin: -6px 0; }
 	.c { color: var(--base-heading); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 	.track { height: 14px; border-radius: 6px; background: var(--base-200); overflow: hidden; }
-	.bar { display: block; height: 100%; border-radius: 6px; background: var(--primary); transition: width 900ms cubic-bezier(0.2, 0, 0, 1); }
+	.bar { display: block; height: 100%; border-radius: 6px; background: var(--primary); transition: width 900ms cubic-bezier(0.2, 0, 0, 1); animation: grow 900ms cubic-bezier(0.2, 0, 0, 1); }
+	@keyframes grow { from { width: 0; } }
 	.v { text-align: right; font-weight: 600; color: var(--base-heading); font-variant-numeric: tabular-nums; }
 	.foot { margin: auto 0 0; font-size: 12.5px; color: var(--base-content-muted); }
 	@media (max-width: 480px) { li { grid-template-columns: 26px 118px 1fr 58px; gap: 8px; font-size: 13.5px; } }
-	@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }
+	@media (prefers-reduced-motion: reduce) { .bar { transition: none; animation: none; } }
 </style>

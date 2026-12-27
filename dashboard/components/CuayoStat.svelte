@@ -29,7 +29,8 @@
 		reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		mounted = true;
 	});
-	$: if (mounted) n.set(Number(value ?? 0) * (percent ? 100 : 1), { duration: reduce ? 0 : 700 });
+	$: target = Number(value ?? 0) * (percent ? 100 : 1);
+	$: if (mounted) n.set(target, { duration: reduce ? 0 : 700 });
 	$: fmt = (x) => {
 		const s = Math.abs(x).toLocaleString('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
 		const sign = x < 0 ? '−' : signed && x > 0 ? '+' : '';
@@ -44,7 +45,7 @@
 		{#if gauge != null}<CuayoGauge value={gauge} tone={gaugeTone} {threshold} />{/if}
 		{#if dot}<span class="dot" style="background: var(--{dot})"></span>{/if}
 	</div>
-	<div class="value tone-{tone}">{value == null ? '–' : fmt($n)}</div>
+	<div class="value tone-{tone}">{value == null ? '–' : fmt(mounted ? $n : target)}</div>
 	{#if caption}<div class="caption">{caption}</div>{/if}
 	<slot />
 </div>
