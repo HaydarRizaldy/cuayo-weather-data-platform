@@ -118,7 +118,7 @@ An end-to-end data platform and dashboard that checks **how accurate Indonesia's
 - Weather icons: [Meteocons](https://github.com/basmilius/weather-icons) by Bas Milius, MIT.
 
 ## 🤝 Contributing & License
-This is a personal portfolio project; issues and suggestions are welcome. Please open an issue or submit a pull request.
+This is a personal portfolio project by **Haydar Rizaldy** ([LinkedIn](https://www.linkedin.com/in/haydar-rizaldy/)); issues and suggestions are welcome. Please open an issue or submit a pull request.
 The code is distributed under the **MIT License**. See [`LICENSE`](LICENSE) for more information.
 The data is not covered by it and stays under its sources' terms: BMKG Open Data terms
 (attribution "Sumber: BMKG", values unaltered) and Open-Meteo (CC BY 4.0).
