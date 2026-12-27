@@ -4,8 +4,11 @@ import { writable } from 'svelte/store';
 import { weatherKind, isNight } from './weather.js';
 
 // Same shared-store trick as place-store.js: Evidence can load this module twice.
-const G = (globalThis.__cuayoSky ??= { sky: writable(null) });
+const G = (globalThis.__cuayoSky ??= { sky: writable(null), forecast: writable([]) });
 export const sky = G.sky;
+// Every place's forecast hours, handed over by Next hours: they ship inside the Overview page, so
+// the colours don't wait for the browser database. Only the Overview can focus a place.
+export const forecast = G.forecast;
 
 const DAY = { sun: 'clear', partly: 'partly', cloud: 'cloud', mist: 'cloud', rain: 'rain', moderate: 'storm', heavy: 'storm', storm: 'storm' };
 const NIGHT = { clear: 'clear-night', partly: 'cloud-night', cloud: 'cloud-night', rain: 'rain-night', storm: 'rain-night' };

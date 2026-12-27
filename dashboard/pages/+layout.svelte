@@ -12,19 +12,14 @@
 	import { MOTION_SCRIPT, startMotion } from '../components/motion.js';
 	export let data;
 	import { ambient } from '../components/place-store.js';
-	import { sky, skyFor, SKY_PROPERTIES } from '../components/sky.js';
-	let forecast = [];
+	import { sky, forecast, skyFor, SKY_PROPERTIES } from '../components/sky.js';
 	let now = Date.now();
 	onMount(() => {
 		startMotion();
-		data.__db
-			.query("select city, location_name, local_time, valid_at_utc, weather from cuayo.latest_forecast where not _placeholder")
-			.then((rows) => (forecast = Array.from(rows)))
-			.catch(() => {}); // no forecast: the brand glows stay
 		const timer = setInterval(() => (now = Date.now()), 5 * 60_000);
 		return => clearInterval(timer);
 	});
-	$: sky.set($ambient ? skyFor(forecast.filter((r) => r.city === $ambient), now) : null);
+	$: sky.set($ambient ? skyFor($forecast.filter((r) => r.city === $ambient), now) : null);
 	$: if (typeof document !== 'undefined') {
 		if ($sky) document.documentElement.dataset.sky = $sky.mood;
 		else delete document.documentElement.dataset.sky;
@@ -71,6 +66,7 @@
 		--glass-highlight: rgb(255 255 255 / 0.9);
 		--glass-blur: blur(18px) saturate(150%);
 		--glass-shadow: 0 1px 0 rgb(255 255 255 / 0.85) inset, 0 10px 30px -14px rgb(15 40 80 / 0.28), 0 0 0 1px rgb(15 40 80 / 0.05);
+		--map-line: rgb(11 80 140 / 0.16);
 		--glow-1: rgb(96 165 250 / 0.45);
 		--glow-2: rgb(103 232 249 / 0.38);
 		--glow-3: rgb(167 139 250 / 0.32);
@@ -84,6 +80,7 @@
 		--glass-border: rgb(255 255 255 / 0.1);
 		--glass-highlight: rgb(255 255 255 / 0.06);
 		--glass-shadow: 0 1px 0 rgb(255 255 255 / 0.07) inset, 0 14px 40px -18px rgb(0 0 0 / 0.7);
+		--map-line: rgb(147 204 255 / 0.13);
 		--glow-1: rgb(37 99 235 / 0.42);
 		--glow-2: rgb(8 145 178 / 0.3);
 		--glow-3: rgb(124 58 237 / 0.3);
@@ -107,9 +104,15 @@
 	:global(html[data-theme='dark'][data-sky='clear-night']) { --glow-1: rgb(30 58 138 / 0.42); --glow-2: rgb(67 56 202 / 0.26); --glow-3: rgb(76 29 149 / 0.26); --glow-4: rgb(14 165 233 / 0.1); }
 	:global(html[data-theme='dark'][data-sky='cloud-night']) { --glow-1: rgb(51 65 85 / 0.4); --glow-2: rgb(30 41 59 / 0.36); --glow-3: rgb(55 48 163 / 0.2); --glow-4: rgb(71 85 105 / 0.16); }
 	:global(html[data-theme='dark'][data-sky='rain-night']) { --glow-1: rgb(30 41 59 / 0.45); --glow-2: rgb(23 37 84 / 0.38); --glow-3: rgb(49 46 129 / 0.24); --glow-4: rgb(51 65 85 / 0.2); }
+	/* Weather-map lines (decorative, scripts/make_contours.py) over the glows, tinted by the weather */
+	:global(body::after) {
+		content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+		background: linear-gradient(115deg, var(--glow-1), var(--map-line) 35%, var(--map-line) 65%, var(--glow-2));
+		-webkit-mask: url('/map/page.svg') center / cover no-repeat; mask: url('/map/page.svg') center / cover no-repeat;
+	}
 	/* Glows on a fixed layer behind everything (works on iOS, where fixed backgrounds don't) */
 	:global(body::before) {
-		content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+		content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.55;
 		background:
 			radial-gradient(42vw 36vw at 6% 4%, var(--glow-1), transparent 70%),
 			radial-gradient(38vw 32vw at 96% 14%, var(--glow-3), transparent 70%),

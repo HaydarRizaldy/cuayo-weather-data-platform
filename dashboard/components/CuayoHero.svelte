@@ -1,5 +1,6 @@
-<!-- Overview hero: eyebrow, title, intro, two actions, drawn cloud artwork and the
-     latest-earthquake card. The cloud is inline SVG (no photo), so it themes with the page. -->
+<!-- Overview hero: eyebrow, title, intro, two actions, a decorative weather map
+     and the latest-earthquake card. The map takes the page's weather colours (sky.js); its shapes are
+     made up (scripts/make_contours.py), not BMKG data. -->
 <script>
 	import CuayoIcon from './CuayoIcon.svelte';
 	import En from './En.svelte';
@@ -16,32 +17,7 @@
 </script>
 
 <section class="hero cuayo-reveal">
-	<svg class="cloud" viewBox="0 0 640 360" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
-		<defs>
-			<radialGradient id="cuayo-glow" cx="50%" cy="50%" r="50%">
-				<stop offset="0%" stop-color="var(--hero-glow)" stop-opacity="0.55" />
-				<stop offset="100%" stop-color="var(--hero-glow)" stop-opacity="0" />
-			</radialGradient>
-			<linearGradient id="cuayo-cloud" x1="0" y1="0" x2="0" y2="1">
-				<stop offset="0%" stop-color="var(--hero-cloud-top)" />
-				<stop offset="100%" stop-color="var(--hero-cloud-bottom)" />
-			</linearGradient>
-			<filter id="cuayo-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="7" /></filter>
-			<filter id="cuayo-softer" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18" /></filter>
-		</defs>
-		<ellipse cx="330" cy="170" rx="300" ry="170" fill="url(#cuayo-glow)" />
-		<g filter="url(#cuayo-softer)" opacity="0.55" fill="url(#cuayo-cloud)">
-			<ellipse cx="200" cy="230" rx="150" ry="50" /><ellipse cx="470" cy="225" rx="140" ry="48" />
-		</g>
-		<g filter="url(#cuayo-soft)" fill="url(#cuayo-cloud)" class="drift">
-			<circle cx="250" cy="190" r="62" /><circle cx="320" cy="150" r="84" /><circle cx="405" cy="170" r="70" />
-			<circle cx="460" cy="205" r="48" /><circle cx="190" cy="215" r="44" />
-			<rect x="170" y="200" width="320" height="58" rx="29" />
-		</g>
-		<g filter="url(#cuayo-soft)" opacity="0.7" fill="var(--hero-cloud-top)" class="drift slow">
-			<circle cx="300" cy="128" r="40" /><circle cx="355" cy="118" r="34" />
-		</g>
-	</svg>
+	<div class="map" aria-hidden="true"></div>
 
 	<div class="copy">
 		<div class="eyebrow"><CuayoIcon name="check" size={15} /> <En inline>BMKG forecast check</En><Id inline>Cek akurasi forecast BMKG</Id></div>
@@ -68,9 +44,7 @@
 
 <style>
 	.hero {
-		--hero-glow: #3b82f6;
-		--hero-cloud-top: #ffffff;
-		--hero-cloud-bottom: #cfdcec;
+		--hero-line: rgb(255 255 255 / 0.95);
 		position: relative; overflow: hidden; isolation: isolate;
 		display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 24px; align-items: end;
 		min-height: 300px; margin: 8px 0 18px; padding: 28px 28px 28px 26px; border-radius: 22px;
@@ -82,19 +56,24 @@
 		box-shadow: var(--glass-shadow);
 	}
 	:global(html[data-theme='dark']) .hero {
-		--hero-glow: #60a5fa;
-		--hero-cloud-top: #c7d7ee;
-		--hero-cloud-bottom: #34486a;
+		--hero-line: rgb(200 228 255 / 0.42);
 		background:
 			radial-gradient(90% 120% at 70% 0%, rgb(59 130 246 / 0.22), transparent 60%),
 			var(--glass);
 	}
-	/* overflow: visible, or the svg frame crops the art in a hard line on tall cards (.hero still clips it) */
-	.cloud { position: absolute; z-index: -1; right: 6%; top: -6%; width: 62%; height: 115%; opacity: 0.95; overflow: visible; }
-	:global(html[data-theme='dark']) .cloud { opacity: 0.8; }
-	.drift { animation: drift 18s ease-in-out infinite alternate; }
-	.drift.slow { animation-duration: 26s; }
-	@keyframes drift { from { transform: translateX(-10px); } to { transform: translateX(12px); } }
+	/* Same 1000 x 420 frame for colour and lines, so each colour spot sits on a high of the map */
+	.map {
+		position: absolute; z-index: -1; right: 0; top: 0; width: 1000px; height: 420px; pointer-events: none;
+		background:
+			radial-gradient(250px 210px at 640px 60px, var(--glow-3), transparent), radial-gradient(360px 300px at 640px 60px, var(--glow-1), transparent),
+			radial-gradient(320px 260px at 900px 350px, var(--glow-2), transparent), radial-gradient(200px 170px at 900px 350px, var(--glow-1), transparent),
+			radial-gradient(280px 230px at 440px 330px, var(--glow-1), transparent);
+		-webkit-mask: linear-gradient(90deg, transparent 18%, #000 55%); mask: linear-gradient(90deg, transparent 18%, #000 55%);
+	}
+	.map::after {
+		content: ''; position: absolute; inset: 0; background: var(--hero-line);
+		-webkit-mask: url('/map/hero.svg') 0 0 / 100% 100%; mask: url('/map/hero.svg') 0 0 / 100% 100%;
+	}
 
 	.copy { max-width: 560px; align-self: center; }
 	.eyebrow { display: flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 500; color: var(--primary); }
@@ -130,14 +109,12 @@
 	.region { color: var(--base-content); font-size: 14.5px; }
 	.meta { color: var(--base-content-muted); font-size: 13px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
-	/* The text reaches the cloud from here down, so dim it in both themes */
-	@media (max-width: 1080px) { .cloud, :global(html[data-theme='dark']) .cloud { opacity: 0.4; } }
+	@media (max-width: 1080px) { .map { -webkit-mask: linear-gradient(90deg, transparent 35%, #000 80%); mask: linear-gradient(90deg, transparent 35%, #000 80%); } }
 	@media (max-width: 820px) {
 		.hero { grid-template-columns: 1fr; padding: 22px 18px; }
-		.cloud, :global(html[data-theme='dark']) .cloud { width: 420px; height: 236px; right: -120px; top: -40px; }
+		.map { right: -60px; opacity: 0.6; -webkit-mask: linear-gradient(#000, transparent 96%); mask: linear-gradient(#000, transparent 96%); }
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.drift { animation: none; }
 		.btn, .quake { transition: none; }
 	}
 </style>

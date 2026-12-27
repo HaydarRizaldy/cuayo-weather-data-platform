@@ -8,6 +8,7 @@
 	import { PLACES, shortCity } from './places.js';
 	import { place, startPlace, setScope } from './place-store.js';
 	import { weatherIcon, splitLocal } from './weather.js';
+	import { forecast } from './sky.js';
 	import { lang, tr } from './i18n.js';
 
 	export let data = []; // rows: city, location_name, local_time, valid_at_utc, weather, weather_id, temperature_c, humidity
@@ -24,6 +25,8 @@
 		const t = setInterval(() => (now = Date.now()), 60_000);
 		return => clearInterval(t);
 	});
+
+	$: forecast.set(Array.from(data));
 
 	const ts = (v) => (v instanceof Date ? v.getTime() : new Date(v).getTime());
 	$: forPlace = data.filter((r) => r.city === $place).sort((a, b) => ts(a.valid_at_utc) - ts(b.valid_at_utc));
