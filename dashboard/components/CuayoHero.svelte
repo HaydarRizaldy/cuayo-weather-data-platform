@@ -89,7 +89,8 @@
 			radial-gradient(90% 120% at 70% 0%, rgb(59 130 246 / 0.22), transparent 60%),
 			var(--glass);
 	}
-	.cloud { position: absolute; z-index: -1; right: 6%; top: -6%; width: 62%; height: 115%; opacity: 0.95; }
+	/* overflow: visible, or the svg frame crops the art in a hard line on tall cards (.hero still clips it) */
+	.cloud { position: absolute; z-index: -1; right: 6%; top: -6%; width: 62%; height: 115%; opacity: 0.95; overflow: visible; }
 	:global(html[data-theme='dark']) .cloud { opacity: 0.8; }
 	.drift { animation: drift 18s ease-in-out infinite alternate; }
 	.drift.slow { animation-duration: 26s; }
@@ -129,9 +130,11 @@
 	.region { color: var(--base-content); font-size: 14.5px; }
 	.meta { color: var(--base-content-muted); font-size: 13px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 
+	/* The text reaches the cloud from here down, so dim it in both themes */
+	@media (max-width: 1080px) { .cloud, :global(html[data-theme='dark']) .cloud { opacity: 0.4; } }
 	@media (max-width: 820px) {
 		.hero { grid-template-columns: 1fr; padding: 22px 18px; }
-		.cloud { width: 100%; right: -20%; opacity: 0.45; }
+		.cloud, :global(html[data-theme='dark']) .cloud { width: 420px; height: 236px; right: -120px; top: -40px; }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.drift { animation: none; }
